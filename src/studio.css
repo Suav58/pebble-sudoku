@@ -1,0 +1,30 @@
+:root {
+  --ground: #E3DDD2; --ground-2: #D6CEBF; --ink: #3B352C; --ink-soft: #6E6556; --moss: #5E7D4A; --no: #B4432C; --card: #F4F0E8; --sun: #FFF3B0;
+  --display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  --body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body.studio { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.5 var(--body); }
+.studio-main { max-width: 900px; margin: 0 auto; padding-block: 20px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+h1 { margin: 0; font: 600 28px var(--display); }
+.studio-head p { margin: 6px 0 12px; max-width: 70ch; }
+kbd { background: var(--card); border: 1px solid var(--ground-2); border-radius: 4px; padding: 0 5px; font-size: 13px; }
+.studio-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.studio-controls button, .studio-controls select { font: inherit; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--ink-soft); background: var(--card); cursor: pointer; }
+.st-note { color: var(--ink-soft); font-size: 14px; }
+.prompter { background: var(--card); border-radius: 24px; padding: 22px; display: grid; gap: 12px; }
+.st-when { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.st-text { margin: 0; font: 500 clamp(22px, 3.4vw, 32px)/1.35 var(--display); text-wrap: balance; }
+.st-other { margin: 0; color: var(--ink-soft); }
+button.rec { background: var(--no); color: var(--card); border-color: var(--no); }
+button.rec.on { animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .6; } }
+.meter { width: 160px; height: 10px; border-radius: 5px; background: var(--ground-2); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--moss); }
+.st-list { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 16px; overflow: hidden; }
+.st-list th, .st-list td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--ground); vertical-align: top; }
+.st-list th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); }
+.st-list td:first-child { font-family: ui-monospace, monospace; font-size: 13px; white-space: nowrap; }
+.st-list tr { cursor: pointer; }
+.st-list tr.here { background: var(--sun); }

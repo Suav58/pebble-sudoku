@@ -1,0 +1,27 @@
+{
+  "name": "sudoku-for-a-5-year-old",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "curriculum": "vite-node tools/printCurriculum.ts",
+    "simulate": "vite-node tools/simulateChild.ts",
+    "small-boards": "vite-node tools/smallBoards.ts",
+    "bank": "vite-node tools/buildBank.ts",
+    "audio-manifest": "vite-node tools/audioManifest.ts",
+    "recording-script": "vite-node tools/recordingScript.ts",
+    "single": "node tools/singleFile.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "puppeteer-core": "^23.11.1",
+    "typescript": "~5.3.3",
+    "vite": "^8.0.13",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.0.3"
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pebble Sudoku Studio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" />
+</head>
+<body class="studio">
+  <main class="studio-main">
+    <header class="studio-head">
+      <h1>Recording studio</h1>
+      <p>Each sentence the child hears, one at a time. Read it slowly and warmly, as to a five-year-old, with a breath of silence before and after.
+        Keys: <kbd>R</kbd> record / stop, <kbd>P</kbd> play, <kbd>↓</kbd> <kbd>↑</kbd> next / previous.</p>
+      <div class="studio-controls">
+        <label for="st-lang">Language
+          <select id="st-lang"><option value="en">English</option><option value="ru">Русский</option></select>
+        </label>
+        <button id="st-folder">Choose the folder public/audio</button>
+        <span id="st-folder-state" class="st-note">No folder chosen: recordings will be downloaded instead.</span>
+        <span id="st-count" class="st-note"></span>
+      </div>
+    </header>
+
+    <section class="prompter">
+      <p id="st-when" class="st-when"></p>
+      <p id="st-text" class="st-text"></p>
+      <p id="st-other" class="st-other"></p>
+      <div class="studio-controls">
+        <button id="st-prev">↑ Previous</button>
+        <button id="st-rec" class="rec">● Record</button>
+        <button id="st-play">▶ Play</button>
+        <button id="st-next">↓ Next</button>
+        <span id="st-meter" class="meter"><i></i></span>
+      </div>
+    </section>
+
+    <table class="st-list">
+      <thead><tr><th>Sentence</th><th>Text</th><th>Recorded</th></tr></thead>
+      <tbody id="st-rows"></tbody>
+    </table>
+  </main>
+  <script type="module" src="/src/studio.ts"></script>
+</body>
+</html>

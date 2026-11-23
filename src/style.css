@@ -1,0 +1,324 @@
+/* A stone garden: river-stone ground, slate wells, moss for "yes".
+   One deliberate look in every theme: the pebble colours are only
+   distinguishable on a known ground, so the ground does not change. */
+:root {
+  --ground: #E3DDD2;
+  --ground-2: #D6CEBF;
+  --well: #B8AE9C;
+  --well-deep: #8F8472;
+  --ink: #3B352C;
+  --ink-soft: #6E6556;
+  --moss: #5E7D4A;
+  --sun: #FFF3B0;
+  --no: #B4432C;
+  --card: #F4F0E8;
+  --seam: #F7F1E3;
+  --display: 'Fredoka', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+  --body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--body);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+#app {
+  min-height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-block: 12px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--moss); outline-offset: 3px; }
+
+/* ---------- path of stones and jar ---------- */
+.top { width: 100%; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.path { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-width: 0; }
+.chapter { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 6px; border-radius: 999px; }
+.chapter.here { background: var(--ground-2); }
+.stone {
+  width: 12px; height: 9px; border-radius: 50% 50% 46% 54%;
+  background: var(--well); box-shadow: inset 0 -1px 0 var(--well-deep);
+  display: inline-flex; gap: 2px; align-items: center; justify-content: center;
+}
+.stone.lit { background: var(--moss); }
+.stone.now { width: auto; min-width: 26px; height: 16px; padding: 0 5px; background: var(--card); outline: 2px solid var(--moss); }
+.stone.now i { width: 6px; height: 6px; border-radius: 50%; background: var(--well); display: block; }
+.stone.now i.got { background: var(--moss); }
+
+.jar {
+  position: relative; flex: none;
+  width: 64px; height: 78px;
+  border: 3px solid var(--ink-soft); border-top-width: 6px; border-radius: 10px 10px 20px 20px;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  overflow: hidden;
+}
+.jar-pebbles { position: absolute; inset: auto 3px 3px 3px; display: flex; flex-wrap: wrap-reverse; gap: 1px; justify-content: center; }
+.jar-count { position: absolute; top: 2px; right: 5px; font: 600 12px var(--display); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* ---------- speech bubble ---------- */
+.bubble {
+  width: 100%; display: flex; gap: 12px; align-items: center;
+  background: var(--card); border-radius: 22px; padding: 10px 16px;
+  min-height: 64px;
+}
+.bubble p { margin: 0; font: 500 clamp(17px, 2.6vw, 22px)/1.35 var(--display); text-wrap: balance; }
+.bubble.pop { animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(.97); } to { transform: none; } }
+.say { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--moss); display: grid; place-items: center; }
+.say svg { width: 24px; height: 24px; fill: var(--card); stroke: var(--card); stroke-width: 2; stroke-linecap: round; }
+
+/* ---------- the garden ---------- */
+.garden { width: 100%; display: flex; justify-content: center; }
+.board {
+  --gap: 6px;
+  --room: 14px;
+  --cell: min(calc((100vw - 64px) / var(--cols)), calc(52vh / var(--rows)), 84px);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), auto);
+  gap: var(--gap);
+  padding: 14px;
+  background: var(--ground-2);
+  border-radius: 26px;
+}
+.board[data-n="9"] { --gap: 3px; --room: 9px; --cell: min(calc((100vw - 90px) / 9), calc(56vh / 9), 62px); }
+.well {
+  width: var(--cell); height: var(--cell);
+  border: 0; padding: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, var(--well-deep), var(--well) 70%);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / .28);
+  display: grid; place-items: center; position: relative;
+  transition: box-shadow .2s, background .2s;
+}
+.well:disabled { cursor: default; }
+.well.room-right { margin-right: calc(var(--room) - var(--gap)); }
+.well.room-below { margin-bottom: calc(var(--room) - var(--gap)); }
+/* The walls between rooms: light cream seams drawn in the room gaps. Each
+   well draws its own piece (a tower wall on its right, a row wall below), long
+   enough to meet its neighbour's piece, so the seams run unbroken. */
+.board { --seam-w: 3px; --edge: 7px; }
+.board[data-n="9"] { --seam-w: 2.5px; --edge: 5px; }
+.well.room-right::after, .well.room-below::before {
+  content: ''; position: absolute; pointer-events: none;
+  background: var(--seam); border-radius: 1px;
+}
+.well.room-right::after {
+  width: var(--seam-w);
+  right: calc(var(--room) / -2 - var(--seam-w) / 2);
+  top: calc(var(--gap) / -2); bottom: calc(var(--gap) / -2);
+}
+.well.room-right.room-below::after { bottom: calc(var(--gap) / 2 - var(--room)); }
+.well.room-right.edge-t::after { top: calc(var(--edge) * -1); }
+.well.room-right.edge-b::after { bottom: calc(var(--edge) * -1); }
+.well.room-below::before {
+  height: var(--seam-w);
+  bottom: calc(var(--room) / -2 - var(--seam-w) / 2);
+  left: calc(var(--gap) / -2); right: calc(var(--gap) / -2);
+}
+.well.room-below.room-right::before { right: calc(var(--gap) / 2 - var(--room)); }
+.well.room-below.edge-l::before { left: calc(var(--edge) * -1); }
+.well.room-below.edge-r::before { right: calc(var(--edge) * -1); }
+.well.room-alt { background: radial-gradient(circle at 50% 38%, var(--well-deep), #A39882 70%); filter: brightness(.94); }
+.well.lit { box-shadow: 0 0 0 4px var(--sun), inset 0 3px 6px rgb(0 0 0 / .2); }
+.well.target { box-shadow: 0 0 0 5px var(--moss), 0 0 18px 4px var(--sun); }
+.well.says-no .pebble { animation: no 0.5s ease-in-out 3; }
+.well.landed .pebble { animation: land .3s ease-out; }
+@keyframes no { 50% { transform: scale(1.18); filter: drop-shadow(0 0 6px var(--no)); } }
+@keyframes land { from { transform: scale(1.35) translateY(-8px); } to { transform: none; } }
+.board.wave .pebble { animation: wave 1.2s ease-in-out; }
+@keyframes wave { 40% { transform: translateY(-6px); } }
+.board.magic .pebble { animation: magic .9s ease-in-out; }
+@keyframes magic { 50% { transform: rotateY(180deg) scale(.85); } }
+
+/* ---------- pebbles ---------- */
+.pebble {
+  --size: 86%;
+  width: var(--size); aspect-ratio: 1.08 / 1; max-width: 100%;
+  border-radius: var(--r1, 50%) var(--r2, 50%) var(--r2, 50%) var(--r1, 50%) / 50% 50% 46% 54%;
+  background:
+    radial-gradient(ellipse 38% 26% at 34% 28%, rgb(255 255 255 / .55), transparent 70%),
+    radial-gradient(circle at 50% 70%, rgb(0 0 0 / .18), transparent 65%),
+    var(--c);
+  box-shadow: 0 2px 3px rgb(0 0 0 / .3);
+  display: grid; place-items: center; position: relative;
+}
+.pebble.given { filter: saturate(.92); }
+.pebble.ghost { position: absolute; animation: roll .6s ease-in forwards; }
+@keyframes roll { 0% { transform: none; opacity: 1; } 30% { transform: translateX(-6px) rotate(-12deg); } 60% { transform: translateX(6px) rotate(12deg); } 100% { transform: translateY(60px) rotate(90deg); opacity: 0; } }
+.pips { position: absolute; inset: 21%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8%; }
+.pips i { border-radius: 50%; }
+.pips i.on { background: rgb(255 255 255 / .9); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+.pebble.mini { --size: 11px; width: 11px; box-shadow: none; }
+.pebble.mini .pips { display: none; }
+.pebble.big { width: 76px; }
+
+/* ---------- tray ---------- */
+.tray { width: 100%; display: flex; flex-wrap: wrap; gap: clamp(4px, 1.2vw, 10px); justify-content: center; }
+.tray.nudge { animation: nudge .6s; }
+@keyframes nudge { 30% { transform: translateY(-6px); } }
+.pile {
+  border: 0; background: var(--ground-2); border-radius: 20px;
+  width: clamp(36px, calc((100vw - 32px - 80px) / 9), 72px); padding: 8px 4px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  transition: transform .15s;
+}
+.pile .pebble.top { --size: 100%; width: 80%; }
+.pile .rest { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; min-height: 11px; }
+.pile.held { background: var(--sun); transform: translateY(-8px); box-shadow: 0 6px 0 var(--moss); }
+.pile.empty { opacity: .25; }
+
+/* ---------- next, overlays, grown-ups ---------- */
+.garden { position: relative; }
+.next {
+  position: absolute; inset: 0; margin: auto;
+  width: 140px; height: 140px; border-radius: 50%;
+  border: 0; padding: 0; background: rgb(244 240 232 / .55);
+  display: grid; place-items: center;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+.next .pebble.big { width: 120px; grid-area: 1 / 1; }
+.next svg { grid-area: 1 / 1; width: 52px; height: 52px; fill: var(--card); }
+@keyframes breathe { 50% { transform: scale(1.1); } }
+
+/* A pebble in hand: the empty wells breathe, waiting for it. */
+.board.awaiting .well:not(:disabled) { animation: await 1.4s ease-in-out infinite; }
+@keyframes await { 50% { box-shadow: 0 0 0 4px var(--moss), inset 0 3px 6px rgb(0 0 0 / .2); } }
+.pile.call { animation: call .8s ease-in-out infinite; background: var(--sun); }
+@keyframes call { 50% { transform: translateY(-8px); } }
+.pebble.flying, .pebble.floating {
+  position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none;
+}
+.pebble.floating { width: 56px; transform: translate(-100px, -100px); box-shadow: 0 10px 14px rgb(0 0 0 / .3); }
+.pile { touch-action: none; }
+
+.walk {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--ink); color: var(--card); font-size: 14px;
+}
+.walk button, .walk select { font: inherit; border: 1px solid var(--ink-soft); background: var(--ground); color: var(--ink); padding: 6px 10px; border-radius: 10px; max-width: 100%; }
+.walk button.primary { background: var(--moss); color: var(--card); border-color: var(--moss); }
+.walk-title { font: 600 15px var(--display); letter-spacing: .03em; }
+.walk-state { color: var(--well); font-variant-numeric: tabular-nums; }
+#app.walking { padding-bottom: 150px; }
+#app.walking .gu-open { display: none; }
+#app.walking .board[data-n="9"] { --cell: min(calc((100vw - 90px) / 9), calc(46vh / 9), 62px); }
+.gu-open {
+  position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--well); background: var(--ground); color: var(--ink-soft);
+  font-size: 12px; padding: 6px 10px; border-radius: 999px; letter-spacing: .03em;
+}
+.gu-open.holding { background: var(--sun); transition: background .9s; }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 10;
+  background: rgb(59 53 44 / .45);
+  display: grid; place-items: center;
+  padding: 16px max(16px, env(safe-area-inset-left, 0px));
+}
+.card { background: var(--card); border-radius: 28px; padding: 24px; display: grid; gap: 16px; justify-items: center; max-width: 100%; }
+.hello-pebbles { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; width: min(80vw, 460px); }
+.hello-pebbles .pebble { --size: 100%; }
+.play { border: 0; background: var(--moss); color: var(--card); font: 600 30px var(--display); padding: 14px 48px; border-radius: 999px; }
+.play.small { font-size: 16px; padding: 10px 20px; }
+.hello-note { margin: 0; font-size: 14px; color: var(--ink-soft); max-width: 40ch; text-align: center; }
+.lookback-board { display: flex; gap: 8px; padding: 14px; background: var(--ground-2); border-radius: 20px; }
+.lookback-board .pebble { width: 64px; }
+.moon { width: 90px; height: 90px; border-radius: 50%; box-shadow: inset -22px -8px 0 0 var(--sun); }
+
+.grownups { justify-items: stretch; width: min(640px, 100%); max-height: 90vh; overflow: auto; font-size: 15px; line-height: 1.45; }
+.grownups h2 { margin: 0; font: 600 22px var(--display); }
+.grownups p { margin: 0; }
+.numbers { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.gu-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.gu-row button { border: 1px solid var(--well); background: var(--ground); padding: 8px 12px; border-radius: 12px; }
+.gu-row button.primary { background: var(--moss); color: var(--card); border-color: var(--moss); margin-left: auto; }
+.gu-row button.quiet { color: var(--ink-soft); }
+.gu-row label { display: flex; gap: 6px; align-items: center; }
+.gu-row select { font: inherit; padding: 4px; border-radius: 8px; }
+.history { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.history th, .history td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--ground-2); }
+.history th { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* ---------- the tour ---------- */
+.tour {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center;
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--ink); color: var(--card);
+}
+.tour-text { display: grid; gap: 2px; min-width: 0; }
+.tour-step { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--well); }
+.tour-title { font: 600 20px var(--display); text-wrap: balance; }
+.tour-figure {
+  margin: 0; font: 500 17px var(--display); font-variant-numeric: tabular-nums;
+  color: var(--sun); white-space: pre-line; text-align: center; min-width: 0;
+}
+.tour-buttons { display: flex; gap: 8px; }
+.tour button { font: inherit; font-size: 14px; border: 1px solid var(--ink-soft); background: var(--ground); color: var(--ink); padding: 6px 12px; border-radius: 10px; }
+.tour button.primary { background: var(--moss); color: var(--card); border-color: var(--moss); }
+#app.touring .gu-open { visibility: hidden; }
+.play.tour-start { font-size: 17px; padding: 10px 22px; background: var(--ground); color: var(--ink); border: 1px solid var(--well); }
+.hello-allow { max-width: 46ch; font-size: 14px; line-height: 1.45; color: var(--ink); background: var(--ground); border-radius: 16px; padding: 12px 16px; display: grid; gap: 8px; }
+.hello-allow p { margin: 0; }
+
+/* ---------- meeting a child ---------- */
+.meet { min-width: min(520px, 100%); min-height: 260px; align-content: center; }
+.faces { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+.face {
+  width: 112px; height: 112px; border-radius: 50%; border: 5px solid var(--ground-2);
+  padding: 0; overflow: hidden; background: var(--ground); display: grid; place-items: center;
+}
+.face img { width: 100%; height: 100%; object-fit: cover; }
+.face .pebble { width: 76%; }
+.face.new { border-style: dashed; border-color: var(--moss); }
+.face.new svg, .face.guest svg { width: 46px; height: 46px; stroke: var(--ink-soft); stroke-width: 2.4; fill: none; stroke-linecap: round; }
+.face.new svg { stroke: var(--moss); }
+.face:focus-visible, .yesno button:focus-visible { outline: 4px solid var(--sun); }
+.yesno { display: flex; gap: 40px; }
+.yesno button {
+  width: 120px; height: 104px; border: 0; padding: 0;
+  border-radius: var(--r1, 50%) var(--r2, 48%) 46% 52% / 52% 46% 54% 48%;
+  display: grid; place-items: center; box-shadow: inset 0 -8px 14px rgb(0 0 0 / .18), 0 6px 10px rgb(0 0 0 / .15);
+}
+.yesno .yes { background: var(--moss); }
+.yesno .no { background: #9A9184; }
+.yesno svg { width: 58px; height: 58px; fill: none; stroke: var(--card); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.mic { border: 0; background: none; padding: 0; width: 160px; height: 160px; display: grid; place-items: center; }
+.mic .pebble.big { width: 120px; transition: transform .08s; transform: scale(calc(1 + var(--level, 0) * .35)); box-shadow: 0 0 calc(10px + var(--level, 0) * 50px) var(--sun); }
+.camera { width: 240px; height: 240px; border-radius: 50%; overflow: hidden; border: 6px solid var(--moss); display: grid; }
+.camera video, .camera img { width: 100%; height: 100%; object-fit: cover; grid-area: 1 / 1; }
+.camera video { transform: scaleX(-1); }
+.pick { display: grid; grid-template-columns: repeat(5, 72px); gap: 12px; justify-content: center; }
+.pick button { border: 0; background: none; padding: 0; width: 72px; height: 72px; display: grid; place-items: center; }
+.pick .pebble { width: 100%; }
+.gu-children { display: flex; flex-wrap: wrap; gap: 12px; }
+.gu-child { display: grid; gap: 6px; justify-items: center; font-size: 13px; }
+.gu-child .face { width: 64px; height: 64px; border-width: 3px; }
+.gu-child .face.now { border-color: var(--moss); }
+.gu-child button.forget { border: 1px solid var(--well); background: var(--ground); padding: 4px 8px; border-radius: 10px; font-size: 12px; }
+.grownups h3 { margin: 6px 0 0; font: 600 17px var(--display); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

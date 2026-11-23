@@ -1,0 +1,157 @@
+/**
+ * children.ts
+ *
+ * What the game remembers about a child, when the child says yes: their
+ * name in their own voice (never turned into text), a picture or a pebble
+ * of their own, and how far along the path they are. All of it stays in
+ * this browser (localStorage for the small things, IndexedDB for the
+ * recording); nothing is ever sent anywhere.
+ *
+ * A child who says no plays as a guest: the game keeps how far the garden
+ * got, not who played it.
+ */
+
+export interface Child {
+  id: string;
+  created: number;
+  /** A small JPEG data URL, when the child wanted a picture. */
+  photo?: string;
+  /** Their own pebble (a colour index), when there is no picture. */
+  pebble?: number;
+  hasName: boolean;
+}
+
+const LIST = 'pebble-sudoku-children';
+const progressKey = (id: string) => `pebble-sudoku-child-${id}`;
+
+export function loadChildren(): Child[] {
+  try { return JSON.parse(localStorage.getItem(LIST) ?? '[]'); } catch { return []; }
+}
+
+export function saveChildren(list: Child[]) {
+  try { localStorage.setItem(LIST, JSON.stringify(list)); } catch { /* full or private */ }
+}
+
+export function loadChildProgress<T>(id: string): T | null {
+  try { const raw = localStorage.getItem(progressKey(id)); return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
+
+export function saveChildProgress(id: string, progress: unknown) {
+  try { localStorage.setItem(progressKey(id), JSON.stringify(progress)); } catch { /* full or private */ }
+}
+
+export async function forgetChild(id: string) {
+  saveChildren(loadChildren().filter(c => c.id !== id));
+  try { localStorage.removeItem(progressKey(id)); } catch { /* private */ }
+  await names('readwrite', s => s.delete(id)).catch(() => undefined);
+  nameUrls.delete(id);
+}
+
+// ---------- names, in the child's own voice ----------
+
+function db(): Promise<IDBDatabase> {
+  return new Promise((ok, fail) => {
+    const r = indexedDB.open('pebble-sudoku', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('names');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+}
+
+async function names<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const d = await db();
+  return new Promise((ok, fail) => {
+    const r = f(d.transaction('names', mode).objectStore('names'));
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => fail(r.error);
+  });
+}
+
+const nameUrls = new Map<string, string>();
+
+export async function keepName(id: string, clip: Blob) {
+  await names('readwrite', s => s.put(clip, id));
+  nameUrls.set(id, URL.createObjectURL(clip));
+}
+
+/** A playable URL of the child's recorded name, if there is one. */
+export async function nameUrl(id: string): Promise<string | undefined> {
+  if (nameUrls.has(id)) return nameUrls.get(id);
+  try {
+    const clip = await names<Blob | undefined>('readonly', s => s.get(id));
+    if (!clip) return undefined;
+    const url = URL.createObjectURL(clip);
+    nameUrls.set(id, url);
+    return url;
+  } catch { return undefined; }
+}
+
+// ---------- the microphone and the camera ----------
+
+/**
+ * Listen for a name: stop a moment after the child stops speaking, or
+ * after a few seconds, or when the glowing pebble is tapped. Null when
+ * there is no microphone (or it is refused).
+ */
+export async function listenForName(stopEarly: Promise<void>, level?: (x: number) => void): Promise<Blob | null> {
+  let stream: MediaStream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return null; }
+  const rec = new MediaRecorder(stream);
+  const parts: Blob[] = [];
+  rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+  const ended = new Promise<void>(r => { rec.onstop = () => r(); });
+  const ctx = new AudioContext();
+  const an = ctx.createAnalyser();
+  an.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const t0 = performance.now();
+  let heard = 0, quietSince = 0;
+  rec.start();
+  await new Promise<void>(done => {
+    let over = false;
+    const finish = () => { if (!over) { over = true; done(); } };
+    void stopEarly.then(finish);
+    const tick = () => {
+      if (over) return;
+      an.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (const x of buf) sum += x * x;
+      const rms = Math.sqrt(sum / buf.length);
+      level?.(Math.min(1, rms * 8));
+      const now = performance.now();
+      if (rms > 0.04) { heard = heard || now; quietSince = 0; } else if (heard && !quietSince) quietSince = now;
+      if ((heard && quietSince && now - quietSince > 900) || now - t0 > 6000) finish();
+      else requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  rec.stop();
+  await ended;
+  stream.getTracks().forEach(t => t.stop());
+  void ctx.close();
+  return parts.length ? new Blob(parts, { type: rec.mimeType || 'audio/webm' }) : null;
+}
+
+/** Start the camera into a video element; null when there is none. */
+export async function openCamera(video: HTMLVideoElement): Promise<MediaStream | null> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 480, facingMode: 'user' } });
+    video.srcObject = stream;
+    await video.play();
+    return stream;
+  } catch { return null; }
+}
+
+/** A small square picture from the middle of the video. */
+export function snap(video: HTMLVideoElement, px = 160): string {
+  const c = document.createElement('canvas');
+  c.width = c.height = px;
+  const side = Math.min(video.videoWidth, video.videoHeight);
+  const g = c.getContext('2d')!;
+  // Mirrored, as the child saw it on the screen.
+  g.translate(px, 0);
+  g.scale(-1, 1);
+  g.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, px, px);
+  return c.toDataURL('image/jpeg', 0.82);
+}

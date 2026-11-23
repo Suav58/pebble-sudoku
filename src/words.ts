@@ -1,0 +1,119 @@
+/**
+ * words.ts
+ *
+ * Everything the child hears, as a fixed catalogue of sentences in English
+ * and Russian. Fixed on purpose: every sentence can be recorded once by a
+ * real voice (audio/<lang>/<id>.<ext>, see the studio), so nothing is
+ * pieced together from fragments. Colours are never named: the pebble that
+ * matters glows, and that says which colour better than a word can.
+ *
+ * One plain fact a sentence, said slowly. The praise names what the child
+ * did (looked at the whole room), never what the child is (clever).
+ * Russian lines avoid gendered past-tense verbs, so they fit every child
+ * and any speaker.
+ */
+
+export type Lang = 'en' | 'ru';
+
+export interface Line {
+  en: string;
+  ru: string;
+  /** When the child hears it: for whoever records it. */
+  when: string;
+}
+
+export const LINES = {
+  welcome: { when: 'The very first screen, after Play.', en: 'Hello! These are your pebbles. Shall we play?', ru: 'Привет! Это твои камешки. Поиграем?' },
+
+  'start.line': { when: 'First puzzle of chapter 1: a line of pebbles.', en: 'Every colour once in the line. One is missing. Which one?', ru: 'В ряду каждый цвет по одному разу. Одного не хватает. Какого?' },
+  'start.square': { when: 'First puzzle of chapter 2: a small square.', en: 'Every row and every tower holds each colour once.', ru: 'В каждом ряду и в каждой башне каждый цвет по одному разу.' },
+  'start.rooms4': { when: 'First puzzle of chapter 3: rooms appear.', en: 'Now there are rooms. Every room holds each colour once, too.', ru: 'Теперь есть комнаты. В каждой комнате тоже каждый цвет по разу.' },
+  'start.rooms6': { when: 'First puzzle of chapter 4.', en: 'Six colours, six rooms.', ru: 'Шесть цветов, шесть комнат.' },
+  'start.garden': { when: 'First puzzle of chapter 5: the full 9×9.', en: 'The big garden. Nine colours, nine rooms, nine of each pebble.', ru: 'Большой сад. Девять цветов, девять комнат, по девять камешков.' },
+  'start.other.1': { when: 'Any later puzzle.', en: 'Here is a new one.', ru: 'Вот новый.' },
+  'start.other.2': { when: 'Any later puzzle.', en: 'Another garden.', ru: 'Ещё один сад.' },
+  'start.other.3': { when: 'Any later puzzle.', en: 'Look, a new one.', ru: 'Смотри, новый.' },
+
+  'how.pick': { when: 'The child tapped a well with no pebble in hand.', en: 'First pick a pebble from the bottom.', ru: 'Сначала возьми камешек снизу.' },
+  'how.put': { when: 'The first pebble picked up in a session.', en: 'Now put it into a well.', ru: 'Теперь положи его в ямку.' },
+
+  'idea.room': { when: 'A new idea: one colour, one room. The room and the pile glow.', en: 'Look at this room. Where can this pebble go? Only one well is left for it.', ru: 'Посмотри на эту комнату. Куда можно положить этот камешек? Для него осталась только одна ямка.' },
+  'idea.row': { when: 'A new idea: one colour, one row.', en: 'Look at this row. Where can this pebble go? Only one well is left for it.', ru: 'Посмотри на этот ряд. Куда можно положить этот камешек? Для него осталась только одна ямка.' },
+  'idea.tower': { when: 'A new idea: one colour, one tower (column).', en: 'Look at this tower. Where can this pebble go? Only one well is left for it.', ru: 'Посмотри на эту башню. Куда можно положить этот камешек? Для него осталась только одна ямка.' },
+  'idea.well': { when: 'A new idea: one well sees every colour but one.', en: 'Look at this well. Its row, its tower and its room have every colour but one.', ru: 'Посмотри на эту ямку. В её ряду, башне и комнате есть все цвета, кроме одного.' },
+
+  'praise.missing.1': { when: 'Right pebble, the last one of a row, tower or room.', en: 'You found who was missing.', ru: 'Вот кого не хватало.' },
+  'praise.missing.2': { when: 'Same.', en: 'Yes. That one was missing.', ru: 'Да. Этого и не хватало.' },
+  'praise.room.1': { when: 'Right pebble, found by asking a room.', en: 'You looked at the whole room.', ru: 'Вся комната проверена.' },
+  'praise.room.2': { when: 'Same.', en: 'Only one place in the room. You found it.', ru: 'В комнате было только одно место. Вот оно.' },
+  'praise.line.1': { when: 'Right pebble, found by asking a row or tower.', en: 'You checked the whole line.', ru: 'Весь ряд проверен.' },
+  'praise.line.2': { when: 'Same.', en: 'Only one place left. You found it.', ru: 'Осталось только одно место. Вот оно.' },
+  'praise.well.1': { when: 'Right pebble, the well could take only one colour.', en: 'That well could take only one colour.', ru: 'Этой ямке подходил только один цвет.' },
+  'praise.well.2': { when: 'Same.', en: 'You looked at row, tower and room.', ru: 'И ряд, и башня, и комната проверены.' },
+
+  'no.row': { when: 'Wrong pebble: the same colour is already in the row. That pebble glows.', en: 'Look. This colour already lives in this row.', ru: 'Смотри. Этот цвет уже живёт в этом ряду.' },
+  'no.tower': { when: 'Wrong pebble: the same colour is already in the tower.', en: 'Look. This colour already lives in this tower.', ru: 'Смотри. Этот цвет уже живёт в этой башне.' },
+  'no.room': { when: 'Wrong pebble: the same colour is already in the room.', en: 'Look. This colour already lives in this room.', ru: 'Смотри. Этот цвет уже живёт в этой комнате.' },
+  'no.other': { when: 'Wrong pebble that breaks no rule yet, but another colour must go there.', en: 'It could fit, but another colour needs this well. Look again.', ru: 'Он бы поместился, но эта ямка нужна другому цвету. Посмотри ещё.' },
+
+  'look.row': { when: 'The child is stuck: a row glows.', en: 'Look at this row.', ru: 'Посмотри на этот ряд.' },
+  'look.tower': { when: 'The child is stuck: a tower glows.', en: 'Look at this tower.', ru: 'Посмотри на эту башню.' },
+  'look.room': { when: 'The child is stuck: a room glows.', en: 'Look at this room.', ru: 'Посмотри на эту комнату.' },
+
+  'done.1': { when: 'The garden is full.', en: 'The garden is full!', ru: 'Сад полон!' },
+  'done.2': { when: 'Same.', en: 'All done. Every pebble is home.', ru: 'Готово. Все камешки дома.' },
+  'again.slip': { when: 'After a garden with slips: the same lesson again.', en: 'Let us do one more like this.', ru: 'Давай ещё один такой.' },
+  'again.one': { when: 'Clean garden; one more clean one passes the lesson.', en: 'No slips! One more like that and you cross a stone.', ru: 'Без ошибок! Ещё один такой, и ты перейдёшь на новый камень.' },
+  'again.two': { when: 'Clean garden; two more clean ones pass the lesson.', en: 'No slips! Two more and you cross a stone.', ru: 'Без ошибок! Ещё два, и ты перейдёшь на новый камень.' },
+  stone: { when: 'A lesson is passed: a stepping stone lights up.', en: 'You crossed a stone! Look how far you have come.', ru: 'Новый камень на тропинке! Смотри, сколько уже пройдено.' },
+  chapter: { when: 'A chapter is finished.', en: 'A new garden is waiting. But first, some pebble magic.', ru: 'Нас ждёт новый сад. Но сначала немного волшебства.' },
+  magic: { when: 'Two colours swap places everywhere on the board.', en: 'Magic! These two colours swap places everywhere. Is the garden still good? Yes, it is!', ru: 'Волшебство! Эти два цвета меняются местами. Сад всё ещё правильный? Да!' },
+  'look-back': { when: 'Every fifth stone: the first garden of three pebbles is shown.', en: 'Remember this? Your very first garden. Three pebbles. Look at you now.', ru: 'Помнишь? Твой самый первый сад. Три камешка. А теперь посмотри!' },
+  'old-game': { when: 'After two hard rounds: one easier lesson.', en: 'Let us play an old game, just for fun.', ru: 'Давай сыграем в старую игру, просто так.' },
+  'back-on-track': { when: 'After the old game: back to the lesson.', en: 'Good. Now back to the new one.', ru: 'Хорошо. Теперь снова к новой.' },
+  'term.hidden': { when: 'Right after a hidden-single idea is first shown (room, row or tower).', en: 'Sudoku solvers call this a hidden single.', ru: 'Любители судоку называют это «скрытый одиночка».' },
+  'term.naked': { when: 'Right after the naked-single idea is first shown.', en: 'Sudoku solvers call this a naked single.', ru: 'Любители судоку называют это «голый одиночка».' },
+
+  'who.ask': { when: 'Meeting: the pictures of the children this game remembers are shown.', en: 'Who is playing today? Find yourself and tap.', ru: 'Кто сегодня играет? Найди себя и нажми.' },
+  'met.before': { when: 'Meeting: after the child\'s own recorded name.', en: 'I think we have met before. Let us go on where we stopped.', ru: 'По-моему, мы уже знакомы. Продолжим с того места, где остановились.' },
+  'remember.ask': { when: 'Meeting someone new. A yes pebble and a no pebble.', en: 'May I remember you? I would keep your name in your own voice, and a picture if you like. Tap yes or no.', ru: 'Можно мне тебя запомнить? Я сохраню твоё имя твоим голосом и, если хочешь, фотографию. Нажми «да» или «нет».' },
+  'remember.no': { when: 'The child said no to being remembered.', en: 'Then I will be blind, deaf and forgetful. Next time I will ask your name again, and you do not have to answer.', ru: 'Тогда я ничего не увижу, не услышу и не запомню. В следующий раз я снова спрошу твоё имя, а ты можешь не отвечать.' },
+  'name.ask': { when: 'The child is asked to say their name; a pebble glows while it listens.', en: 'Tell me your name, then. Speak while the pebble glows.', ru: 'Тогда скажи мне своё имя. Говори, пока камешек светится.' },
+  'name.check': { when: 'After the child\'s name is played back in their own voice.', en: 'Is that your name? Tap yes or no.', ru: 'Это твоё имя? Нажми «да» или «нет».' },
+  'name.again': { when: 'The name was not right: once more.', en: 'Let us try once more. Tell me your name.', ru: 'Давай ещё раз. Скажи своё имя.' },
+  'name.nomic': { when: 'No microphone here.', en: 'My ears do not work here.', ru: 'Здесь мне ничего не слышно.' },
+  'picture.ask': { when: 'Asking for a picture.', en: 'Shall I take a picture of you, so you can find yourself next time? Tap yes or no.', ru: 'Сфотографировать тебя, чтобы в следующий раз было легко себя найти? Нажми «да» или «нет».' },
+  'picture.smile': { when: 'The camera is on.', en: 'Look at the camera. Three, two, one.', ru: 'Посмотри в камеру. Три, два, один.' },
+  'picture.check': { when: 'The picture is shown.', en: 'Do you like this picture? Tap yes or no.', ru: 'Нравится фотография? Нажми «да» или «нет».' },
+  'pebble.ask': { when: 'No picture: the child picks a pebble as their sign.', en: 'Then pick a pebble of your own. It will be your sign.', ru: 'Тогда выбери свой камешек. Это будет твой знак.' },
+  'nice.meet': { when: 'After the child\'s own recorded name, at the end of meeting.', en: 'Nice to meet you!', ru: 'Приятно познакомиться!' },
+
+  'tour.intro': { when: 'Tour: the beginning.', en: 'This is a walk through the whole garden. It takes about four minutes. Just watch.', ru: 'Это прогулка по всему саду. Она займёт минуты четыре. Просто смотри.' },
+  'tour.missing': { when: 'Tour: lines of pebbles fill up.', en: 'First: who is missing? Every colour lives once in a line, so the last empty well is easy. Sudoku solvers call it a full house.', ru: 'Сначала: кого не хватает? В ряду каждый цвет живёт по разу, поэтому последняя ямка — лёгкая. Любители судоку называют это «фулл-хаус».' },
+  'tour.square': { when: 'Tour: the small square.', en: 'Then rows and towers at once. Sometimes a colour has only one place left in a row. That is a hidden single.', ru: 'Потом ряды и башни сразу. Иногда цвету остаётся только одно место в ряду. Это «скрытый одиночка».' },
+  'tour.rooms': { when: 'Tour: four rooms.', en: 'Then rooms. One colour, one room, and only one free well for it: a hidden single in a room.', ru: 'Потом комнаты. Один цвет, одна комната и только одна свободная ямка для него: скрытый одиночка в комнате.' },
+  'tour.naked': { when: 'Tour: six rooms.', en: 'Then the hardest idea: one well whose row, tower and room already hold every colour but one. That is a naked single.', ru: 'Потом самое трудное: ямка, у которой в ряду, башне и комнате уже есть все цвета, кроме одного. Это «голый одиночка».' },
+  'tour.garden': { when: 'Tour: the big garden fills.', en: 'And at the end, a real Sudoku: nine colours, nine rooms, eighty-one pebbles.', ru: 'А в конце — настоящее судоку: девять цветов, девять комнат, восемьдесят один камешек.' },
+  'tour.magic': { when: 'Tour: two colours swap places.', en: 'Pebble magic: swap two colours everywhere, and the garden is still right. Mathematicians call such a change a symmetry.', ru: 'Волшебство камешков: поменяй два цвета местами повсюду, и сад всё ещё правильный. Математики называют такое преобразование симметрией.' },
+  'tour.rules': { when: 'Tour: a row, a tower and a room glow in turn.', en: 'Under it all there are only four rules: every well holds one pebble, and every colour lives once in each row, each tower and each room.', ru: 'Под всем этим всего четыре правила: в каждой ямке один камешек, и каждый цвет живёт по разу в каждом ряду, в каждой башне и в каждой комнате.' },
+  'tour.csp': { when: 'Tour: 729 on the screen.', en: 'A puzzle made of rules like these is called a constraint satisfaction problem. A computer can turn the big garden into seven hundred and twenty-nine yes-or-no questions and give them to a SAT solver.', ru: 'Задача из таких правил называется задачей удовлетворения ограничений. Компьютер может превратить большой сад в семьсот двадцать девять вопросов «да или нет» и отдать их SAT-решателю.' },
+  'tour.count': { when: 'Tour: the two big numbers on the screen.', en: 'Felgenhauer and Jarvis counted every full big garden: almost seven thousand billion billion. Russell and Jarvis then found that, leaving the symmetries out, about five and a half billion truly different ones remain.', ru: 'Фельгенхауэр и Джарвис сосчитали все полные большие сады: почти семь тысяч миллиардов миллиардов. Потом Рассел и Джарвис нашли, что без симметрий остаётся около пяти с половиной миллиардов по-настоящему разных.' },
+  'tour.end': { when: 'Tour: the end.', en: 'That was the walk through the garden. Now you know a little about patterns, rules, symmetry and counting. Shall we play?', ru: 'Вот и вся прогулка по саду. Теперь ты знаешь немного об узорах, правилах, симметрии и счёте. Поиграем?' },
+
+  next: { when: 'The big pebble to go on appears.', en: 'Tap the big pebble when you are ready.', ru: 'Нажми на большой камешек, и пойдём дальше.' },
+  sleepy: { when: 'The day\'s session is over.', en: 'The pebbles are sleepy now. We will play again tomorrow.', ru: 'Камешки устали. Поиграем завтра.' },
+} satisfies Record<string, Line>;
+
+export type LineId = keyof typeof LINES;
+
+export const LINE_IDS = Object.keys(LINES) as LineId[];
+
+export function text(id: LineId, lang: Lang): string {
+  return LINES[id][lang];
+}
+
+/** One of the numbered variants of a line, at random. */
+export function variant(prefix: string): LineId {
+  const ids = LINE_IDS.filter(id => id.startsWith(prefix + '.'));
+  return ids[Math.floor(Math.random() * ids.length)];
+}

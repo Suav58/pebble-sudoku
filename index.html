@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Pebble Sudoku</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cellipse cx=%2216%22 cy=%2217%22 rx=%2213%22 ry=%2211%22 fill=%22%235E7D4A%22/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap" />
+</head>
+<body>
+  <main id="app" data-chapter="0">
+    <header class="top">
+      <div id="path" class="path" aria-label="Stepping stones"></div>
+      <div class="jar" aria-label="Jar of solved gardens">
+        <div id="jar-pebbles" class="jar-pebbles"></div>
+        <span id="jar-count" class="jar-count">0</span>
+      </div>
+    </header>
+
+    <section id="bubble" class="bubble" aria-live="polite">
+      <button id="bubble-say" class="say" aria-label="Say it again">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" /></svg>
+      </button>
+      <p id="bubble-text"></p>
+    </section>
+
+    <section class="garden">
+      <div id="board" class="board"></div>
+      <button id="next" class="next" hidden aria-label="Next garden">
+        <span class="pebble big" style="--c: #5E7D4A"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" /></svg>
+      </button>
+    </section>
+
+    <section id="tray" class="tray" aria-label="Pebbles"></section>
+
+    <button id="gu-open" class="gu-open" aria-label="Grown-ups: hold to open">Grown-ups</button>
+
+    <nav id="walk" class="walk" hidden aria-label="Walk-through">
+      <span class="walk-title">Walk-through</span>
+      <button id="walk-prev" aria-label="Previous lesson">◀</button>
+      <select id="walk-lesson" aria-label="Lesson"></select>
+      <button id="walk-next" aria-label="Next lesson">▶</button>
+      <button id="walk-one">One pebble</button>
+      <button id="walk-wrong">A wrong pebble</button>
+      <button id="walk-garden">Fill the garden</button>
+      <span id="walk-state" class="walk-state"></span>
+      <button id="walk-exit" class="primary">Back to the child's game</button>
+    </nav>
+
+    <aside id="tour" class="tour" hidden aria-label="Tour">
+      <div class="tour-text">
+        <span id="tour-step" class="tour-step"></span>
+        <strong id="tour-title" class="tour-title"></strong>
+      </div>
+      <p id="tour-figure" class="tour-figure" hidden></p>
+      <div class="tour-buttons">
+        <button id="tour-skip" aria-label="Skip this part">Skip ›</button>
+        <button id="tour-stop" class="primary">Stop the tour</button>
+      </div>
+    </aside>
+  </main>
+
+  <div id="hello" class="overlay">
+    <div class="card hello">
+      <div id="hello-pebbles" class="hello-pebbles"></div>
+      <button id="hello-play" class="play">Play</button>
+      <button id="hello-tour" class="play tour-start">Watch the walk through the garden</button>
+      <p class="hello-note">Sound on, please. A grown-up can hold the “Grown-ups” button for settings.</p>
+      <div id="hello-allow" class="hello-allow" hidden>
+        <p><strong>For a grown-up, once:</strong> this game can offer to remember a child by their name, recorded in their own voice, and, if they like, a picture from the camera. It stays in this browser only and is never sent anywhere. The child still decides each time.</p>
+        <div class="gu-row">
+          <button id="allow-yes" class="primary">Allow</button>
+          <button id="allow-no">Not now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="meet" class="overlay" hidden>
+    <div class="card meet">
+      <div id="meet-faces" class="faces" hidden></div>
+      <button id="meet-mic" class="mic" hidden aria-label="Listening; tap when done"><span class="pebble big" style="--c: #E69F00"></span></button>
+      <div id="meet-camera" class="camera" hidden><video id="meet-video" muted playsinline></video><img id="meet-photo" alt="" hidden /></div>
+      <div id="meet-pick" class="pick" hidden></div>
+      <div id="meet-yesno" class="yesno" hidden>
+        <button id="meet-yes" class="yes" aria-label="Yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
+        <button id="meet-no" class="no" aria-label="No"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lookback" class="overlay" hidden>
+    <div class="card">
+      <div id="lookback-board" class="lookback-board"></div>
+      <button id="lookback-ok" class="play">OK</button>
+    </div>
+  </div>
+
+  <div id="sleep" class="overlay" hidden>
+    <div class="card">
+      <div class="moon" aria-hidden="true"></div>
+      <button id="sleep-again" class="play small">One more day (grown-ups)</button>
+    </div>
+  </div>
+
+  <div id="grownups" class="overlay" hidden>
+    <div class="card grownups">
+      <h2>For grown-ups</h2>
+      <p id="gu-lesson"></p>
+      <p id="gu-numbers" class="numbers"></p>
+      <div class="gu-row">
+        <button id="gu-show">Put one pebble in (counts as help)</button>
+        <button id="gu-walk">Walk through the lessons</button>
+        <button id="gu-tour">Watch the tour</button>
+      </div>
+      <p class="numbers">The walk-through lets you step through every lesson, place pebbles, and see what the child sees after a garden. The child's own progress is kept apart and comes back when you leave it.</p>
+      <div class="gu-row">
+        <label for="gu-palette">Pebbles
+          <select id="gu-palette"><option value="okabe-ito">Okabe-Ito extended</option><option value="munsell">Munsell 9 hue</option></select>
+        </label>
+        <label for="gu-lang">Voice language
+          <select id="gu-lang"><option value="en">English</option><option value="ru">Русский</option></select>
+        </label>
+        <label for="gu-dots"><input type="checkbox" id="gu-dots" /> Dots on pebbles</label>
+        <label for="gu-voice"><input type="checkbox" id="gu-voice" /> Voice</label>
+        <button id="gu-test">Test the voice</button>
+      </div>
+      <p id="gu-voices" class="numbers"></p>
+      <h3>Children</h3>
+      <p id="gu-who" class="numbers"></p>
+      <div id="gu-children" class="gu-children"></div>
+      <div class="gu-row">
+        <label for="gu-remember"><input type="checkbox" id="gu-remember" /> Offer to remember a child (their own recorded name, a picture if they like; kept in this browser only)</label>
+        <button id="gu-switch">Who is playing?</button>
+      </div>
+      <table class="history">
+        <thead><tr><th>Lesson</th><th>Wells</th><th>Time</th><th>Wrong tries</th><th>Shown</th></tr></thead>
+        <tbody id="gu-history"></tbody>
+      </table>
+      <div class="gu-row">
+        <button id="gu-reset" class="quiet">Start over</button>
+        <button id="gu-close" class="primary">Back to the garden</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
