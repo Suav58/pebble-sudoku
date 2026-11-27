@@ -12,10 +12,15 @@
  *    or more than three times the expected time) send the child one lesson
  *    back for a single "old game", then on again. Nothing is ever lost:
  *    stones already crossed stay lit and the jar never empties.
- *  - Slow: a session ends after a puzzle (never in the middle of one) once
+ *  - Slow: a sitting ends after a puzzle (never in the middle of one) once
  *    its budget is spent. The budget starts at 6 minutes and grows by one
- *    minute every third session, to 15. A puzzle the child's own pace says
- *    would not fit in what is left is saved for next time.
+ *    minute every third day played, to 15 (or is whatever a grown-up set).
+ *    A daily limit, when set, counts all the sittings of a day. A puzzle
+ *    the child's own pace says would not fit in what is left is saved for
+ *    next time.
+ *  - The child's own say: asked "how is my pace?", a child who wants it
+ *    slower needs one more clean solve per lesson, a child who wants it
+ *    faster one fewer (never fewer than one).
  *  - Progress is shown, never scored: every solved puzzle drops a pebble
  *    into the jar, every passed lesson lights a stepping stone, and every
  *    fifth stone the child is shown the very first board again, to see how
@@ -32,6 +37,12 @@ export interface Attempt {
   /** Pebbles shown by "show me". */
   shown: number;
   holes: number;
+  /** When it was finished (ms since 1970); kept only with consent. */
+  at?: number;
+  /** The child raced (many quick wrong tries). */
+  raced?: boolean;
+  /** The pace question, when it was asked after this garden. */
+  pace?: { signal: 'too-fast' | 'too-slow'; answer: 'slower' | 'right' | 'faster' };
 }
 
 export interface Progress {
@@ -45,7 +56,20 @@ export interface Progress {
   /** Highest lesson index ever reached; stones up to it stay lit. */
   furthest: number;
   jar: number;
+  /** Days played (a grown-up's "play on" the same day is not a new day). */
   sessions: number;
+  /** The last day a session ended, as YYYY-MM-DD. */
+  lastDay?: string;
+  /** The child's own choice of pace: +1 one more clean solve per lesson, -1 one fewer. */
+  tempo?: number;
+  /** Seconds played today, all sittings together. */
+  today?: { day: string; seconds: number };
+  /** The sitting going on: its seconds, and when the child last played (ms since 1970). */
+  sitting?: { seconds: number; last: number };
+  /** A day a supervisor let the child play on past the day's limit. */
+  dailyWaived?: string;
+  /** The day the child was last asked about the pace. */
+  paceAsked?: string;
   /** The child's own seconds per well, per board size n (moving average). */
   pace: Record<number, number>;
   history: Attempt[];
@@ -66,6 +90,11 @@ export type ProgressEvent =
 
 export function allowance(l: Lesson): number {
   return Math.floor(l.holes / 12);
+}
+
+/** Clean solves in a row this child needs to pass this lesson. */
+export function need(l: Lesson, p: Progress): number {
+  return Math.max(1, Math.min(4, l.cleanToPass + (p.tempo ?? 0)));
 }
 
 export function isClean(l: Lesson, a: Attempt): boolean {
@@ -112,7 +141,7 @@ export function record(p0: Progress, a: Attempt): { progress: Progress; events: 
       return { progress: p, events };
     }
     p.streak++;
-    if (p.streak >= l.cleanToPass && p.lesson < LESSONS.length - 1) {
+    if (p.streak >= need(l, p) && p.lesson < LESSONS.length - 1) {
       p.lesson++;
       p.streak = 0;
       if (p.lesson > p.furthest) {
@@ -122,7 +151,7 @@ export function record(p0: Progress, a: Attempt): { progress: Progress; events: 
         if (p.furthest % 5 === 0) events.push({ kind: 'look-back' });
       }
     } else {
-      events.push({ kind: 'again', streak: p.streak, need: l.cleanToPass });
+      events.push({ kind: 'again', streak: p.streak, need: need(l, p) });
     }
     return { progress: p, events };
   }
@@ -135,7 +164,7 @@ export function record(p0: Progress, a: Attempt): { progress: Progress; events: 
     p.hardRounds = 0;
     events.push({ kind: 'old-game', lesson: p.lesson });
   } else {
-    events.push({ kind: 'again', streak: 0, need: l.cleanToPass });
+    events.push({ kind: 'again', streak: 0, need: need(l, p) });
   }
   return { progress: p, events };
 }
@@ -151,4 +180,58 @@ export function shouldRest(p: Progress, elapsedSeconds: number): boolean {
   if (left <= 0) return true;
   // Save a puzzle that would not fit, unless nothing has been played yet.
   return elapsedSeconds > 60 && predictedSeconds(p, LESSONS[p.lesson]) > left;
+}
+
+// ---------- limits a grown-up sets ----------
+
+export interface Limits {
+  /** Minutes per sitting: 'growing' (6 to 15, see sessionBudget), a number, or 0 for none. */
+  sitting: 'growing' | number;
+  /** Minutes per day, all sittings together; 0 for none. */
+  daily: number;
+  /** Minutes of rest after a sitting before the next one may start. */
+  rest: number;
+}
+
+export const NO_LIMITS: Limits = { sitting: 0, daily: 0, rest: 0 };
+
+export function sittingBudget(p: Progress, lim: Limits): number {
+  if (lim.sitting === 'growing') return sessionBudget(p.sessions);
+  return lim.sitting > 0 ? lim.sitting * 60 : Infinity;
+}
+
+export type Rest = 'go' | 'later' | 'tomorrow';
+
+/**
+ * After a puzzle: go on, rest a while (the sitting is over, the day is
+ * not), or stop until tomorrow. A puzzle that would not fit what is left
+ * is saved for next time, unless nothing has been played yet.
+ */
+export function whenToRest(p: Progress, lim: Limits, sittingSeconds: number, todaySeconds: number): Rest {
+  const want = predictedSeconds(p, LESSONS[p.lesson]);
+  const over = (left: number, played: number) => left <= 0 || (played > 60 && want > left);
+  if (lim.daily > 0 && over(lim.daily * 60 - todaySeconds, todaySeconds)) return 'tomorrow';
+  if (over(sittingBudget(p, lim) - sittingSeconds, sittingSeconds)) return 'later';
+  return 'go';
+}
+
+// ---------- is the pace right for this child? ----------
+
+export type PaceSignal = 'too-fast' | 'too-slow' | null;
+
+/**
+ * What the last puzzle says about the pace, for asking the child (never
+ * for deciding alone): a hard round or racing says the path may be too
+ * fast; three clean solves in a row, each in under half the time expected,
+ * that it may be too slow.
+ */
+export function paceSignal(p: Progress, a: Attempt, raced: boolean): PaceSignal {
+  const l = LESSONS.find(x => x.id === a.lessonId) ?? LESSONS[p.lesson];
+  if (raced || isHard(l, a, p)) return 'too-fast';
+  const last = p.history.slice(-3);
+  if (last.length === 3 && last.every(x => {
+    const xl = LESSONS.find(y => y.id === x.lessonId) ?? l;
+    return x.mistakes === 0 && x.shown === 0 && x.seconds < 0.5 * expectedSeconds(xl);
+  })) return 'too-slow';
+  return null;
 }

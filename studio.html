@@ -14,7 +14,13 @@
         Keys: <kbd>R</kbd> record / stop, <kbd>P</kbd> play, <kbd>↓</kbd> <kbd>↑</kbd> next / previous.</p>
       <div class="studio-controls">
         <label for="st-lang">Language
-          <select id="st-lang"><option value="en">English</option><option value="ru">Русский</option></select>
+          <select id="st-lang"></select>
+        </label>
+        <label for="st-narrative">Narrative
+          <select id="st-narrative"><option value="vanilla">Vanilla</option><option value="enriched">Enriched</option></select>
+        </label>
+        <label for="st-reader">Narrator (a short name of your own)
+          <input id="st-reader" value="main" size="10" />
         </label>
         <button id="st-folder">Choose the folder public/audio</button>
         <span id="st-folder-state" class="st-note">No folder chosen: recordings will be downloaded instead.</span>

@@ -1,0 +1,16 @@
+/**
+ * privacy.ts
+ *
+ * The privacy note a supervisor agrees to before the game offers to
+ * remember a child. Approved by the project lead on 2026-11-27.
+ */
+
+export const PRIVACY_NOTE = `
+<p><strong>What stays where.</strong> Everything this game keeps stays in this browser, on this device: where each child is on the path, the settings, and, only when allowed, the things below. Nothing is sent to us or to anyone else. There are no accounts, no advertising, no analytics and no tracking.</p>
+<p><strong>A remembered child.</strong> When a supervisor allows it and the child says yes, the game keeps the child's name as a short recording of their own voice (it is never turned into text), and a small picture (160 × 160 pixels) or a pebble the child chose. A child who says no plays as a guest; the game then keeps only how far the guest's garden got.</p>
+<p><strong>Microphone and camera.</strong> They are used only while the child is asked for their name or a picture, and only after the browser has asked for permission. The microphone listens only while the pebble glows; the camera takes one picture after a count of three. Nothing else is heard or seen.</p>
+<p><strong>The record and the score.</strong> They are kept only when a supervisor confirms that the child agreed, aloud, and then chooses to keep them. The record shows how far down the garden the child has come: when each garden was played, which lesson, how long, wrong tries, help given, and the child's answers to "how is my pace?". It never holds the child's name or picture. Unticking the consent erases the record at once. Only a supervisor can download it, as a file that names the child by number.</p>
+<p><strong>Forgetting.</strong> Deleting a child in the supervisory controls removes their name, picture, progress and record from this browser. Clearing this site's data in the browser removes everything.</p>
+<p><strong>What the network sees.</strong> Like any web page, the server the game is loaded from sees that the page was loaded. The page also loads its two typefaces from Google Fonts. Neither is told anything about the children.</p>
+<p><strong>The supervisor's part.</strong> A parent, nanny, teacher, carer or researcher who keeps a record is responsible for how it is used. Research with children usually needs the parents' written consent and the approval of an ethics board as well, beyond the child's own yes.</p>
+`;

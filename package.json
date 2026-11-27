@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:enriched": "vite --mode enriched",
     "build": "tsc && vite build",
+    "build:enriched": "tsc && vite build --mode enriched --outDir dist-enriched",
     "preview": "vite preview",
     "test": "vitest run",
     "curriculum": "vite-node tools/printCurriculum.ts",
@@ -14,7 +16,9 @@
     "bank": "vite-node tools/buildBank.ts",
     "audio-manifest": "vite-node tools/audioManifest.ts",
     "recording-script": "vite-node tools/recordingScript.ts",
-    "single": "node tools/singleFile.mjs"
+    "enriched": "vite-node tools/enrichedFromScript.ts",
+    "single": "node tools/singleFile.mjs",
+    "single:enriched": "MODE=enriched node tools/singleFile.mjs dist-single/pebble-sudoku-enriched.html"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

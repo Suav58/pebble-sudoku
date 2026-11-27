@@ -5,10 +5,31 @@ for a child who cannot read yet. The child gets 81 pebbles, nine of each of
 nine colours, and a long, slow path that starts with "which one of three is
 missing?" and ends, weeks later, on a real 9×9 Sudoku with 33 pebbles given.
 
-No digits, no words to read, no score, no clock on the screen. The child
-hears every sentence (English or Russian, slowly) and can tap the speaker to
-hear it again. A grown-up holds the small *Grown-ups* button for a second to
-open the settings, the record and the walk-through.
+No digits, no words to read, no clock on the screen, and no score unless
+the child agreed to one. The child hears every sentence (English, Russian,
+French, Polish or Spanish, slowly) and can tap the speaker to hear it again.
+A supervisor holds the small *supervisory controls* box for a second (and
+types a PIN, when one is set) to open the controls.
+
+## Two narratives
+
+One game, two texts. The **vanilla** narrative is the short one in
+`src/words.ts`. The **enriched** narrative is written in
+`RECORDING_SCRIPT_text_versions_and_enrichment.md` (a copy of the recording
+script whose texts are rewritten); `npm run enriched` reads it into
+`src/narrative/enriched.json`, and any sentence it leaves as it was, or
+empty, stays vanilla. The game is the same code either way, so every fix
+reaches both; only the build differs:
+
+```sh
+npm run dev               # vanilla          npm run dev:enriched
+npm run build             # dist/            npm run build:enriched   # dist-enriched/
+npm run single            # one-file preview npm run single:enriched
+```
+
+The supervisory controls say which narrative is playing. Recordings of the
+enriched narrative are needed only for the sentences it rewrites; for the
+others the vanilla recording plays. Both can be field-tested side by side.
 
 ## The tour
 
@@ -39,10 +60,11 @@ Children take words seriously; there is no reason to give them smaller ones.
 
 ## Meeting the child
 
-The child is met, not registered, and the grown-up is a companion, not a
-supervisor. Once, on the first screen, a grown-up may *Allow* the game to
-offer remembering (or switch it any time in the grown-ups' panel). After
-that, the child decides, every time:
+The child is met, not registered. While the child plays, the grown-up is a
+companion; only in the controls are they the supervisor. Once, on the first
+screen, a supervisor may agree to the privacy note and *allow* the game to
+offer remembering (or switch it any time in the controls). After that, the
+child decides, every time:
 
 - "May I remember you? … Tap yes or no." Two big pebbles: a green yes, a
   grey no. Nothing has to be read.
@@ -68,7 +90,7 @@ machine: the child recognises themselves. Speech recognition of a
 five-year-old saying a name works badly, worse with accents and in Russian,
 and in Chrome it would send the child's voice to Google. Here everything
 (names in IndexedDB, pictures and progress in localStorage) stays in this
-browser, on this device. The grown-ups' panel lists the children and can
+browser, on this device. The supervisory controls list the children and can
 forget any of them.
 
 Without a microphone or camera (refused, absent, or inside the claude.ai
@@ -78,8 +100,10 @@ the child picks a pebble instead.
 ## How the child plays
 
 - **Moving a pebble:** tap a pile, then tap a well; the pebble flies there.
-  Or drag the pebble from its pile onto a well. While a pebble is in hand,
-  the empty wells breathe, so the next step shows without words.
+  Or drag the pebble from its pile onto a well. While a pebble is in hand
+  and nothing has happened for two and a half seconds, the empty wells
+  glow softly, once every second and a quarter, so the next step shows
+  without words.
 - **A wrong pebble** flies to the well, wobbles and rolls back. The pebble
   that says "no" glows, and so does its row, tower or room.
 - **Nothing moves on by itself.** After a full garden a big green pebble
@@ -91,24 +115,70 @@ the child picks a pebble instead.
   the board has rooms. On a line or a small square, an empty pile would give
   the answer away, so the piles there never run out.
 
-## For grown-ups
+## Supervisory controls
 
-Hold *Grown-ups* for a second:
+A small box marked *supervisory controls*, in the corner, held for a second;
+then the PIN, when one is set. The panel folds into sections:
 
-- **Walk through the lessons:** a bar at the bottom to pick any of the 61
-  lessons, put in one pebble, show a wrong pebble, or fill the whole garden.
-  Everything the child would see after a garden happens too: the jar, the
-  stones, the pebble magic at a chapter's end. The child's own progress is
-  set aside and comes back when you press *Back to the child's game*.
-  `#walk` (or `#l40walk`) at the end of the address opens it directly.
-- **Put one pebble in:** help for a stuck child (counted as help, so that
-  garden is not clean).
-- **Children:** who is playing now, every remembered child (tap a face to
-  hear their name), *Forget*, *Who is playing?*, and whether the game may
-  offer to remember.
-- **Watch the tour.**
-- **Voice:** which sentences are recorded, how many browser voices exist,
-  and *Test the voice*. Pebble colours, dots, language.
+- **Children:** each remembered child (by number and the date they were met,
+  never by name; tap the face to hear the name), with *Plays now*, *New
+  name* and *New picture* (the child speaks and smiles; the game asks them),
+  *Picture from a file* (any format the browser shows, cut to a small
+  square), *A pebble instead*, *Erase progress* and *Delete*; the guest;
+  *Add a child*; whether the game may offer to remember; and *When I close
+  this panel*: ask the child who is playing (the default), go on as now, or
+  a chosen child.
+- **Record and score**, per child, consent first: *I asked the child if it
+  is all right to keep the score of their progress, and the child gave
+  verbal consent.* Only then: the record disabled or enabled (every garden:
+  when, lesson, time, wrong tries, help, racing, the pace answers), and the
+  child's score hidden, shown always, or on demand (a tap shows it for five
+  seconds). The score is gardens today, gardens with no slips, stones
+  crossed: never time. Unticking the consent erases the record at once.
+  *Download the record (CSV)* names the child by number.
+- **Time:** one sitting (growing from 6 to 15 minutes, a fixed length, or
+  none), the rest before the next sitting, and a whole day's limit. Only
+  time with hands on the game counts. After a sitting the pebbles sleep,
+  and when the rest is over the moon turns into a pebble the child can tap
+  themselves. After the day's limit, or to cut a rest short, only a
+  supervisor can let the child play on (the hold, and the PIN).
+- **Language and narrator:** five languages, and any narrator who recorded
+  that language (or the browser's voice). The computer voice, for sentences
+  nobody has recorded, when the browser offers several for the language
+  (on Linux these come from speech-dispatcher; Piper voices sound natural).
+  Pebble colours, dots.
+- **Lessons:** *Put one pebble in* (counted as help), *Walk through the
+  lessons* (`#walk`, or `#l40walk`, at the end of the address), *Watch the
+  tour*.
+- **Supervisor login:** set or remove the PIN. A lock against small fingers,
+  not a safe: like everything else it is kept (as a hash) in this browser.
+- **Privacy:** the note a supervisor agrees to before the game may offer to
+  remember a child (`src/privacy.ts`; approved 27 November 2026).
+
+**Coming back.** When the supervisor closes the panel without choosing a
+child, and after five minutes without a touch, the game greets whoever is
+there for the time of day (*Good morning!*), asks *Can you remind me what
+your name is?*, and shows the faces. The same child goes on with the
+garden in play; someone else starts their own.
+
+## The child's own pace
+
+**Racing.** Five quick tries, three or more of them wrong, within ten
+seconds: the piles rest, and the child hears the words Suav said to a real
+child who raced (*You are trying to fill the garden as fast as you can. …
+I have all the patience in the world. I am not grading you at all, least of
+all for speed. Take your time. Name the pebbles by their colours. Try to
+always take a second look.*). Once a day in full; later, *Take your time.
+Take a second look.*, at most every two minutes.
+
+**How is my pace?** When a garden suggests the pace may not suit (a hard
+round or racing: maybe too fast; three clean gardens in a row, each in under
+half the expected time: maybe too slow), the child is asked, at most once a
+day: *How is my pace? Am I walking you too fast? Maybe too slow?* A
+tortoise, a tick and a hare. The tortoise asks one more clean garden per
+lesson, the hare one fewer (never fewer than one). The signal and the
+answer go into the record, when there is one: whether a child's own sense of
+the pace agrees with what their play shows is a question worth the data.
 
 ## Voice and recordings
 
@@ -117,27 +187,33 @@ The child hears, in this order of preference: a **recorded sentence**, the
 are unreliable: Chrome on Linux has none unless speech-dispatcher is
 installed, and some embedded pages refuse speech.
 
-All the speech is 69 fixed sentences per language (`src/words.ts`;
-`RECORDING_SCRIPT.md` lists them with when the child hears each). No colour
+All the speech is 83 fixed sentences per language (`src/words.ts`, and
+`src/lang/` for French, Polish and Spanish; `RECORDING_SCRIPT.md` and
+`RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each). No colour
 is ever named, because the pebble that matters glows instead. So nothing is
 pieced together from fragments, and every sentence can be recorded whole.
 
 Recording:
 
 1. `npm run dev`, open `/studio.html` (the microphone works on localhost).
-2. Choose the language, then *Choose the folder public/audio* (Chrome and
+2. Choose the language, the narrative and your narrator name (a short name
+   of your own, so several people can read the same language), then
+   *Choose the folder public/audio* (Chrome and
    Edge write straight into it; other browsers download each file instead).
 3. For each sentence press **R**, read, press **R** again; it plays back.
    **↓** goes to the next sentence. Re-record any time.
-4. Files land in `public/audio/<en|ru>/<sentence>.webm`, and
+4. Files land in `public/audio/<narrative>/<lang>/<narrator>/<sentence>.webm`, and
    `public/audio/manifest.json` is updated.
 
 Recordings cleaned up or re-voiced elsewhere (an accent smoothed by an AI
 voice tool, say) only have to keep their file names. Put them back into
-`public/audio/<lang>/` as .webm, .ogg, .mp3, .m4a or .wav and run
+`public/audio/<narrative>/<lang>/<narrator>/` as .webm, .ogg, .mp3, .m4a or .wav and run
 `npm run audio-manifest`, which also lists any sentence still missing.
-The Russian sentences avoid gendered verb forms, so any reader fits any
-child.
+The Russian, French, Polish and Spanish sentences avoid gendered verb
+forms and adjectives, so any reader fits any child. The French, Polish and
+Spanish ones are first drafts and want a native speaker's ear, above all
+the names of the techniques (singleton caché / ukryta jedynka / solitario
+oculto) and the racing words.
 
 ## The teaching, in three answers
 
@@ -171,7 +247,10 @@ score:
 - every fifth stone the child is shown the first garden again (three
   pebbles): "Look at you now";
 - after each chapter, **pebble magic**: two colours swap places everywhere
-  and the garden is still right. These are Felgenhauer & Jarvis's
+  and the garden is still right. The swap is shown as a real move: the
+  pebbles of one colour fly over those of the other, one after another, and
+  blink three times, asking for room; the others slip away underneath into
+  the wells just freed, and the first ones drop into theirs. These are Felgenhauer & Jarvis's
   relabelling symmetries, shown before they are named.
 
 **Demanding?** A lesson is passed only by clean solves in a row (three when
@@ -189,9 +268,12 @@ hold:
 - a new idea arrives at the **same effort** as the lesson before it, so with
   fewer wells, since each well is harder;
 - every new board starts short (a 9×9 begins with 3 wells, 39 s);
-- the **session** starts at 6 minutes and grows by one minute every third
-  day, up to 15. A session ends after a puzzle, never in the middle of
-  one, and a puzzle that would not fit in what is left is kept for tomorrow.
+- a **sitting** starts at 6 minutes and grows by one minute every third
+  day, up to 15 (or is what a supervisor set). A sitting ends after a
+  puzzle, never in the middle of one, and a puzzle that would not fit in
+  what is left is kept for next time. Playing on the same day does not
+  count as a new day. Screen time is the family's decision, not the
+  game's: see *Time* above.
 
 The expected times come from a rough model of a five-year-old's pace;
 as soon as the child has played, their own measured pace replaces it.
@@ -243,17 +325,20 @@ have played.
 
 ```sh
 npm run dev           # play it
-npm test              # curriculum, puzzles, mastery, symmetries (73 tests)
+npm test              # curriculum, puzzles, mastery, symmetries (76 tests)
 npm run curriculum    # print every lesson with its expected time and growth
 npm run simulate      # the model children above
 npm run small-boards  # which ideas small boards can ever need (exhaustive, ~90 s)
 npm run bank          # rebuild the puzzles of the new-idea lessons
-npm run recording-script  # rewrite RECORDING_SCRIPT.md from src/words.ts
+npm run recording-script  # rewrite RECORDING_SCRIPT.md and .fr/.pl/.es.md from the sentences
+npm run enriched          # read the enriched narrative from its script
 npm run audio-manifest    # rebuild public/audio/manifest.json from the files
 npm run build         # type-check and build
 npm run single        # the one-file preview, dist-single/pebble-sudoku.html
 npx vite preview --port 4179 & node tools/clickThrough.mjs  # real clicks in Chrome
 node tools/meetAndTour.mjs    # the tour and the meeting, with Chrome's fake camera and microphone
+node tools/sleepKey.mjs       # the sitting limit and the supervisor's hold to play on
+node tools/supervisor.mjs     # PIN, consent and score, Polish, racing, the pace question, login, rest
 ```
 
 `#l40` at the end of the address opens lesson 40 directly (`#l40-dots`,
@@ -261,8 +346,8 @@ node tools/meetAndTour.mjs    # the tour and the meeting, with Chrome's fake cam
 
 ## Not done yet
 
-- The recordings themselves (69 sentences each in English and Russian; the
-  tour and meeting lines are new).
+- The recordings themselves (83 sentences per language and narrative).
+- Chinese (planned, with Kimi).
 - Saying yes or no aloud instead of tapping (possible offline, with a small
   on-device model, later).
 - A guided demonstration of each new idea; now the answering row, tower or
@@ -279,7 +364,9 @@ node tools/meetAndTour.mjs    # the tour and the meeting, with Chrome's fake cam
 - **Parent project, *Sudoku Symmetry Explorer***: Kimi (initial
   contributor), Claude Fable and Gemini; advice from DeepSeek and ChatGPT.
 - **Voices**: English, Suav (AI-rectified); Russian, *[to be added]*;
-  Polish, *[to be added]*.
+  Polish, *[to be added]*; French and Spanish, *[to be added]*.
+- **Translations**: French, Polish and Spanish drafted by Claude, awaiting
+  native speakers; Chinese planned with Kimi.
 - **Mathematics**: Felgenhauer & Jarvis, *Mathematics of Sudoku I* (2005);
   Russell & Jarvis, *Mathematics of Sudoku II* (2006); Berthier, *The
   Hidden Logic of Sudoku*.

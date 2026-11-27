@@ -1,23 +1,26 @@
 /**
  * studio.ts
  *
- * Records every sentence of words.ts into public/audio/<lang>/<id>.webm and
- * keeps public/audio/manifest.json up to date, so the game plays the real
- * voice. Run it with `npm run dev` and open /studio.html (the microphone
+ * Records every sentence of words.ts into
+ * public/audio/<narrative>/<lang>/<narrator>/<id>.webm and keeps
+ * public/audio/manifest.json up to date, so the game plays the real voice.
+ * Each reader gives a short name of their own, so several narrators can
+ * read the same language. Recording the enriched narrative, only the
+ * sentences it rewrites need a new take: the others are the vanilla ones. Run it with `npm run dev` and open /studio.html (the microphone
  * works on localhost).
  *
  * In Chrome or Edge the studio writes straight into the chosen folder.
  * Elsewhere each recording is downloaded; put the files into
- * public/audio/<lang>/ and run `npm run audio-manifest`.
+ * public/audio/<narrative>/<lang>/<narrator>/ and run `npm run audio-manifest`.
  *
  * A recording later cleaned up or re-voiced elsewhere (an accent smoothed
  * by an AI voice tool, say) only has to keep its file name; any of webm,
  * ogg, mp3, m4a or wav will do after `npm run audio-manifest`.
  */
 import './studio.css';
-import { type Lang, type LineId, LINES, LINE_IDS } from './words';
+import { type Lang, type LineId, type Narrative, LANGS, LINES, LINE_IDS, textIn, vanillaText } from './words';
 
-type Manifest = Record<Lang, Partial<Record<LineId, string>>>;
+type Manifest = Record<string, Partial<Record<LineId, string>>>;
 
 interface DirHandle {
   getDirectoryHandle(name: string, o?: { create?: boolean }): Promise<DirHandle>;
@@ -27,9 +30,13 @@ interface DirHandle {
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
 let lang: Lang = 'en';
+let narrative: Narrative = 'vanilla';
+let reader = 'main';
+const key = () => `${narrative}/${lang}/${reader}`;
+const folder = () => key();
 let at = 0;
 let dir: DirHandle | null = null;
-let manifest: Manifest = { en: {}, ru: {} };
+let manifest: Manifest = {};
 /** Recordings of this visit, for playback even without a folder. */
 const takes = new Map<string, Blob>();
 
@@ -41,30 +48,34 @@ async function loadManifest() {
   try {
     if (dir) {
       const f = await (await dir.getFileHandle('manifest.json')).getFile();
-      manifest = { en: {}, ru: {}, ...JSON.parse(await f.text()) };
+      manifest = JSON.parse(await f.text());
     } else {
       const r = await fetch('audio/manifest.json', { cache: 'no-cache' });
-      if (r.ok) manifest = { en: {}, ru: {}, ...(await r.json()) };
+      if (r.ok) manifest = await r.json();
     }
   } catch { /* first recording makes it */ }
 }
 
+/** In the enriched narrative an unchanged sentence is the vanilla take. */
+const same = (id: LineId) => narrative === 'enriched' && textIn('enriched', id, lang) === vanillaText(id, lang);
+
 function done(id: LineId): boolean {
-  return Boolean(manifest[lang][id]) || takes.has(`${lang}/${id}`);
+  const k = same(id) ? `vanilla/${lang}/${reader}` : key();
+  return Boolean(manifest[k]?.[id]) || takes.has(`${k}/${id}`);
 }
 
 function render() {
   const id = LINE_IDS[at];
   const line = LINES[id];
-  $('#st-when').textContent = `${at + 1} of ${LINE_IDS.length} · ${id} · ${line.when}`;
-  $('#st-text').textContent = line[lang];
-  $('#st-other').textContent = lang === 'en' ? line.ru : line.en;
-  $('#st-count').textContent = `${LINE_IDS.filter(done).length} of ${LINE_IDS.length} recorded in ${lang === 'en' ? 'English' : 'Russian'}.`;
+  $('#st-when').textContent = `${at + 1} of ${LINE_IDS.length} · ${id} · ${line.when}${same(id) ? ' · unchanged in the enriched narrative: the vanilla take is used' : ''}`;
+  $('#st-text').textContent = textIn(narrative, id, lang);
+  $('#st-other').textContent = lang === 'en' ? line.ru : textIn(narrative, id, 'en');
+  $('#st-count').textContent = `${LINE_IDS.filter(done).length} of ${LINE_IDS.length} recorded in ${LANGS.find(l => l.code === lang)!.name}, ${narrative}, by “${reader}”.`;
   $('#st-rows').replaceChildren(...LINE_IDS.map((x, k) => {
     const tr = document.createElement('tr');
     if (k === at) tr.className = 'here';
     tr.onclick = () => { at = k; render(); };
-    for (const v of [x, LINES[x][lang], done(x) ? '✓' : '']) {
+    for (const v of [x, textIn(narrative, x, lang), done(x) ? '✓' : '']) {
       const td = document.createElement('td'); td.textContent = v; tr.append(td);
     }
     return tr;
@@ -74,20 +85,21 @@ function render() {
 
 async function save(id: LineId, blob: Blob) {
   const name = `${id}.webm`;
-  takes.set(`${lang}/${id}`, blob);
+  takes.set(`${key()}/${id}`, blob);
   if (dir) {
-    const sub = await dir.getDirectoryHandle(lang, { create: true });
+    let sub = dir;
+    for (const part of folder().split('/')) sub = await sub.getDirectoryHandle(part, { create: true });
     const w = await (await sub.getFileHandle(name, { create: true })).createWritable();
     await w.write(blob);
     await w.close();
-    manifest[lang][id] = `${lang}/${name}`;
+    (manifest[key()] ??= {})[id] = `${folder()}/${name}`;
     const m = await (await dir.getFileHandle('manifest.json', { create: true })).createWritable();
     await m.write(JSON.stringify(manifest, null, 1) + '\n');
     await m.close();
   } else {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${lang}-${name}`;
+    a.download = `${narrative}-${lang}-${reader}-${name}`;
     a.click();
   }
 }
@@ -138,8 +150,10 @@ function meter(s: MediaStream) {
 
 function play() {
   const id = LINE_IDS[at];
-  const take = takes.get(`${lang}/${id}`);
-  const src = take ? URL.createObjectURL(take) : manifest[lang][id] ? `audio/${manifest[lang][id]}` : '';
+  const k = same(id) ? `vanilla/${lang}/${reader}` : key();
+  const take = takes.get(`${k}/${id}`);
+  const file = manifest[k]?.[id];
+  const src = take ? URL.createObjectURL(take) : file ? `audio/${file}` : '';
   if (src) void new Audio(src).play();
 }
 
@@ -149,7 +163,15 @@ function go(d: number) {
   render();
 }
 
+($('#st-lang') as HTMLSelectElement).replaceChildren(...LANGS.map(l => new Option(l.name, l.code)));
 $('#st-lang').onchange = e => { lang = (e.target as HTMLSelectElement).value as Lang; render(); };
+$('#st-narrative').onchange = e => { narrative = (e.target as HTMLSelectElement).value as Narrative; render(); };
+$('#st-reader').onchange = e => {
+  const v = (e.target as HTMLInputElement).value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+  reader = v || 'main';
+  (e.target as HTMLInputElement).value = reader;
+  render();
+};
 $('#st-rec').onclick = () => { void toggleRecord(); };
 $('#st-play').onclick = play;
 $('#st-next').onclick = () => go(1);
@@ -157,7 +179,7 @@ $('#st-prev').onclick = () => go(-1);
 $('#st-folder').onclick = async () => {
   const pick = (window as unknown as { showDirectoryPicker?: (o?: object) => Promise<DirHandle> }).showDirectoryPicker;
   if (!pick) {
-    $('#st-folder-state').textContent = 'This browser cannot write into a folder (Chrome and Edge can). Recordings will be downloaded; move them into public/audio/<language>/ and run npm run audio-manifest.';
+    $('#st-folder-state').textContent = 'This browser cannot write into a folder (Chrome and Edge can). Recordings will be downloaded; move them into public/audio/<narrative>/<language>/<narrator>/ and run npm run audio-manifest.';
     return;
   }
   try {
@@ -168,7 +190,7 @@ $('#st-folder').onclick = async () => {
   } catch { /* cancelled */ }
 };
 document.addEventListener('keydown', e => {
-  if ((e.target as HTMLElement).tagName === 'SELECT') return;
+  if (['SELECT', 'INPUT'].includes((e.target as HTMLElement).tagName)) return;
   if (e.key === 'r' || e.key === 'R') { e.preventDefault(); void toggleRecord(); }
   if (e.key === 'p' || e.key === 'P') { e.preventDefault(); play(); }
   if (e.key === 'ArrowDown') { e.preventDefault(); go(1); }

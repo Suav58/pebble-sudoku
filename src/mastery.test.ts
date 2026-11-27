@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from './curriculum';
-import { freshProgress, record, sessionBudget, shouldRest, type Attempt, type Progress } from './mastery';
+import { freshProgress, need, paceSignal, record, sessionBudget, shouldRest, whenToRest, type Attempt, type Progress } from './mastery';
 
 const clean = (p: Progress): Attempt => {
   const l = LESSONS[p.lesson];
@@ -49,5 +49,34 @@ describe('mastery', () => {
     const p = { ...freshProgress(), lesson: LESSONS.length - 1 };
     expect(shouldRest(p, 30)).toBe(false);
     expect(shouldRest(p, 200)).toBe(true);
+  });
+
+  it('lets the child choose one more, or one fewer, clean solve per lesson', () => {
+    const l = LESSONS[0];
+    expect(need(l, freshProgress())).toBe(3);
+    expect(need(l, { ...freshProgress(), tempo: 1 })).toBe(4);
+    expect(need(l, { ...freshProgress(), tempo: -1 })).toBe(2);
+    let p: Progress = { ...freshProgress(), tempo: -1 };
+    for (let k = 0; k < 2; k++) p = record(p, clean(p)).progress;
+    expect(p.lesson).toBe(1);
+  });
+
+  it('rests after a sitting, stops after the day, and knows no limit when there is none', () => {
+    const p = freshProgress();
+    const lim = { sitting: 10, daily: 20, rest: 30 };
+    expect(whenToRest(p, lim, 30, 30)).toBe('go');
+    expect(whenToRest(p, lim, 601, 601)).toBe('later');
+    expect(whenToRest(p, lim, 100, 1201)).toBe('tomorrow');
+    expect(whenToRest(p, { sitting: 'growing', daily: 0, rest: 30 }, 361, 5000)).toBe('later');
+    expect(whenToRest(p, { sitting: 0, daily: 0, rest: 30 }, 99999, 99999)).toBe('go');
+  });
+
+  it('reads a hard round or racing as too fast, three quick clean ones as too slow', () => {
+    const p = freshProgress();
+    expect(paceSignal(p, clean(p), false)).toBe(null);
+    expect(paceSignal(p, clean(p), true)).toBe('too-fast');
+    expect(paceSignal(p, hard(p), false)).toBe('too-fast');
+    const quick = { ...clean(p), seconds: 1 };
+    expect(paceSignal({ ...p, history: [quick, quick, quick] }, quick, false)).toBe('too-slow');
   });
 });

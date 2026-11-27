@@ -10,10 +10,31 @@
  * One plain fact a sentence, said slowly. The praise names what the child
  * did (looked at the whole room), never what the child is (clever).
  * Russian lines avoid gendered past-tense verbs, so they fit every child
- * and any speaker.
+ * and any speaker; so do the French, Polish and Spanish ones (lang/).
+ *
+ * Two narratives share one game. The vanilla one is the text below. The
+ * enriched one (built with `--mode enriched`) replaces any sentence its
+ * script gives a new text for, RECORDING_SCRIPT_text_versions_and_enrichment.md,
+ * read by `npm run enriched` into narrative/enriched.json; every other
+ * sentence stays as it is.
  */
+import enrichedTexts from './narrative/enriched.json';
+import * as es from './lang/es';
+import * as fr from './lang/fr';
+import * as pl from './lang/pl';
 
-export type Lang = 'en' | 'ru';
+export type Lang = 'en' | 'ru' | 'fr' | 'pl' | 'es';
+
+export const LANGS: { code: Lang; name: string; speech: string }[] = [
+  { code: 'en', name: 'English', speech: 'en-GB' },
+  { code: 'ru', name: 'Русский', speech: 'ru-RU' },
+  { code: 'fr', name: 'Français', speech: 'fr-FR' },
+  { code: 'pl', name: 'Polski', speech: 'pl-PL' },
+  { code: 'es', name: 'Español', speech: 'es-ES' },
+];
+
+export type Narrative = 'vanilla' | 'enriched';
+export const NARRATIVE: Narrative = import.meta.env?.MODE === 'enriched' ? 'enriched' : 'vanilla';
 
 export interface Line {
   en: string;
@@ -71,6 +92,12 @@ export const LINES = {
   'look-back': { when: 'Every fifth stone: the first garden of three pebbles is shown.', en: 'Remember this? Your very first garden. Three pebbles. Look at you now.', ru: 'Помнишь? Твой самый первый сад. Три камешка. А теперь посмотри!' },
   'old-game': { when: 'After two hard rounds: one easier lesson.', en: 'Let us play an old game, just for fun.', ru: 'Давай сыграем в старую игру, просто так.' },
   'back-on-track': { when: 'After the old game: back to the lesson.', en: 'Good. Now back to the new one.', ru: 'Хорошо. Теперь снова к новой.' },
+  'pace.ask': { when: 'The child\'s play suggests the pace may not suit. A tortoise, a tick and a hare.', en: 'How is my pace? Am I walking you too fast? Maybe too slow? Tap the tortoise for slower, the hare for faster, or the tick if it is just right.', ru: 'Как тебе мой шаг? Я веду тебя слишком быстро? Или слишком медленно? Нажми на черепаху, чтобы идти медленнее, на зайца, чтобы быстрее, или на галочку, если в самый раз.' },
+  'pace.slower': { when: 'The child tapped the tortoise.', en: 'Then we will walk more slowly. Each garden stays with us a little longer.', ru: 'Тогда пойдём медленнее. Каждый сад побудет с нами подольше.' },
+  'pace.faster': { when: 'The child tapped the hare.', en: 'Then we will walk a little faster.', ru: 'Тогда пойдём чуть быстрее.' },
+  'pace.right': { when: 'The child tapped the tick.', en: 'Good. We keep walking like this.', ru: 'Хорошо. Идём так же.' },
+  'slow.down': { when: 'Many quick wrong tries in a row: the child is racing. The piles rest while this is said.', en: 'You are trying to fill the garden as fast as you can. Look, in a class there are a lot of children, and the teacher has to give some attention to every child. Even your parents have a lot to do and cannot be with you all the time. I have all the patience in the world. I am not grading you at all, least of all for speed. Take your time. Name the pebbles by their colours. Try to always take a second look.', ru: 'Ты стараешься заполнить сад как можно быстрее. Смотри: в классе много детей, и учителю нужно уделить внимание каждому. Даже у родителей много дел, и они не могут быть с тобой всё время. А у меня терпения сколько угодно. Я вовсе не ставлю тебе оценок, а за скорость тем более. Не торопись. Называй камешки по цветам. Всегда смотри ещё раз.' },
+  'slow.short': { when: 'The child races again, later the same day.', en: 'Take your time. Take a second look.', ru: 'Не торопись. Посмотри ещё раз.' },
   'term.hidden': { when: 'Right after a hidden-single idea is first shown (room, row or tower).', en: 'Sudoku solvers call this a hidden single.', ru: 'Любители судоку называют это «скрытый одиночка».' },
   'term.naked': { when: 'Right after the naked-single idea is first shown.', en: 'Sudoku solvers call this a naked single.', ru: 'Любители судоку называют это «голый одиночка».' },
 
@@ -86,6 +113,12 @@ export const LINES = {
   'picture.smile': { when: 'The camera is on.', en: 'Look at the camera. Three, two, one.', ru: 'Посмотри в камеру. Три, два, один.' },
   'picture.check': { when: 'The picture is shown.', en: 'Do you like this picture? Tap yes or no.', ru: 'Нравится фотография? Нажми «да» или «нет».' },
   'pebble.ask': { when: 'No picture: the child picks a pebble as their sign.', en: 'Then pick a pebble of your own. It will be your sign.', ru: 'Тогда выбери свой камешек. Это будет твой знак.' },
+  'greet.morning': { when: 'Login: a child comes back, before noon.', en: 'Good morning!', ru: 'Доброе утро!' },
+  'greet.afternoon': { when: 'Login: a child comes back, in the afternoon.', en: 'Good afternoon!', ru: 'Добрый день!' },
+  'greet.evening': { when: 'Login: a child comes back, in the evening.', en: 'Good evening!', ru: 'Добрый вечер!' },
+  'greet.hello': { when: 'Login: a child comes back, at night.', en: 'Hello!', ru: 'Привет!' },
+  'name.remind': { when: 'Login: after the greeting; the faces of the remembered children are shown.', en: 'Can you remind me what your name is? Find yourself and tap.', ru: 'Напомни мне, как тебя зовут? Найди себя и нажми.' },
+  'back.again': { when: 'Login: after the child\'s own recorded name, coming back the same day.', en: 'There you are. Let us go on.', ru: 'Вот и ты. Продолжим.' },
   'nice.meet': { when: 'After the child\'s own recorded name, at the end of meeting.', en: 'Nice to meet you!', ru: 'Приятно познакомиться!' },
 
   'tour.intro': { when: 'Tour: the beginning.', en: 'This is a walk through the whole garden. It takes about four minutes. Just watch.', ru: 'Это прогулка по всему саду. Она займёт минуты четыре. Просто смотри.' },
@@ -102,14 +135,35 @@ export const LINES = {
 
   next: { when: 'The big pebble to go on appears.', en: 'Tap the big pebble when you are ready.', ru: 'Нажми на большой камешек, и пойдём дальше.' },
   sleepy: { when: 'The day\'s session is over.', en: 'The pebbles are sleepy now. We will play again tomorrow.', ru: 'Камешки устали. Поиграем завтра.' },
+  'sleepy.later': { when: 'A sitting is over, but there is time left today: a rest first.', en: 'The pebbles want a rest now. We can play again later.', ru: 'Камешки хотят отдохнуть. Поиграем попозже.' },
+  'rest.over': { when: 'After the rest: the moon is tapped.', en: 'The pebbles have rested. Shall we play?', ru: 'Камешки отдохнули. Поиграем?' },
 } satisfies Record<string, Line>;
 
 export type LineId = keyof typeof LINES;
 
 export const LINE_IDS = Object.keys(LINES) as LineId[];
 
+const OTHER = { fr, pl, es };
+
+/** The vanilla text, whatever narrative is built. */
+export function vanillaText(id: LineId, lang: Lang): string {
+  return lang === 'en' || lang === 'ru' ? LINES[id][lang] : OTHER[lang].lines[id];
+}
+
+const ENRICHED = enrichedTexts as Partial<Record<Lang, Partial<Record<LineId, string>>>>;
+
+/** The text of a sentence in either narrative (the studio records both). */
+export function textIn(narrative: Narrative, id: LineId, lang: Lang): string {
+  return (narrative === 'enriched' ? ENRICHED[lang]?.[id] : undefined) ?? vanillaText(id, lang);
+}
+
 export function text(id: LineId, lang: Lang): string {
-  return LINES[id][lang];
+  return textIn(NARRATIVE, id, lang);
+}
+
+/** Chapter names, the tour's titles and figures, in a language. */
+export function labels(lang: Lang) {
+  return lang === 'en' || lang === 'ru' ? null : OTHER[lang];
 }
 
 /** One of the numbered variants of a line, at random. */

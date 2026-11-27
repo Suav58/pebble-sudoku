@@ -14,9 +14,15 @@
  * the board until the child taps it. The only thing time does: after 25
  * seconds without a move, the row, tower or room that answers next glows.
  *
- * Grown-ups hold their button for a second: settings, the record, and a
- * walk-through that lets a grown-up step through every lesson without
- * touching the child's own progress.
+ * Supervisors hold their button for a second (and type a PIN, when one is
+ * set): children, the record and score (only with the child's consent),
+ * time limits, language and narrator, a walk-through of every lesson that
+ * leaves the child's own progress alone, the PIN, and the privacy note.
+ *
+ * Two things watch the child's own pace. Racing (wrong pebbles in quick
+ * succession) brings a gentle word about taking time, while the piles
+ * rest. And when a garden says the path may be too fast or too slow, the
+ * child is asked, once a day at most: a tortoise, a tick, a hare.
  *
  * Before playing, anyone can watch the tour: the whole path in about four
  * minutes, with the real names of the ideas, then what is underneath
@@ -34,14 +40,15 @@ import { CHAPTERS, LESSONS, type Lesson, expectedSeconds } from './curriculum';
 import { type Cells, type Shape, type UnitKind, boxOf, colOf, conflicts, isComplete, rowOf, size, units } from './grid';
 import { swapColours } from './generate';
 import { puzzleFor } from './lessonPuzzle';
-import { type Child, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, saveChildProgress, saveChildren, snap } from './children';
-import { type Attempt, type Progress, type ProgressEvent, freshProgress, predictedSeconds, record, sessionBudget, shouldRest } from './mastery';
+import { type Child, NO_RECORD, type RecordPrefs, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
+import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, freshProgress, need, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
 import { type PaletteName, pebble } from './palette';
 import type { Puzzle } from './puzzle';
 import { rng } from './random';
 import { type Move, type Technique, findMoves } from './solver';
-import { type Said, browserVoices, clack, loadManifest, recordedCount, setVoice, speak } from './voice';
-import { type Lang, type LineId, LINE_IDS, text, variant } from './words';
+import { type Said, browserVoices, clack, loadManifest, narrators, recordedCount, setNarrator, setSynthVoices, setVoice, speak, synthVoiceNames } from './voice';
+import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, labels, text, variant } from './words';
+import { PRIVACY_NOTE } from './privacy';
 
 // ---------- persisted state ----------
 
@@ -49,16 +56,37 @@ interface Settings {
   palette: PaletteName; dots: boolean; lang: Lang; voice: boolean;
   /** A grown-up allowed the game to offer to remember children (null: not asked yet). */
   remember: boolean | null;
+  /** Time limits a supervisor sets. */
+  limits: Limits;
+  /** '' whoever recorded most, 'browser' the browser's own voice, else a narrator's name. */
+  narrator: string;
+  /** The browser voice chosen for each language (by name), when there are several. */
+  synthVoice: Partial<Record<Lang, string>>;
+  /** A hash of the supervisor's PIN, when one is set. */
+  pin: string | null;
+  /** When a supervisor agreed to the privacy note (ms since 1970). */
+  privacy: number | null;
+  /** The guest's record and score: kept only with consent, like a child's. */
+  guestRecord: RecordPrefs;
 }
 const STORE = 'pebble-sudoku-v1';
 
 function load(): { progress: Progress; settings: Settings } {
-  const fallback = { progress: freshProgress(), settings: { palette: 'okabe-ito' as PaletteName, dots: false, lang: 'en' as Lang, voice: true, remember: null as boolean | null } };
+  const settings: Settings = {
+    palette: 'okabe-ito', dots: false, lang: 'en', voice: true, remember: null,
+    limits: { sitting: 'growing', daily: 0, rest: 60 }, narrator: '', synthVoice: {}, pin: null, privacy: null, guestRecord: { ...NO_RECORD },
+  };
+  const fallback = { progress: freshProgress(), settings };
   try {
     const raw = localStorage.getItem(STORE);
     if (!raw) return fallback;
     const v = JSON.parse(raw);
-    return { progress: { ...fallback.progress, ...v.progress }, settings: { ...fallback.settings, ...v.settings } };
+    const out = { progress: { ...fallback.progress, ...v.progress }, settings: { ...settings, ...v.settings } as Settings & { limit?: string } };
+    // The first versions had one switch: the growing limit, or none.
+    if (out.settings.limit === 'off' && !v.settings.limits) out.settings.limits = { ...settings.limits, sitting: 0 };
+    delete out.settings.limit;
+    if (!LANGS.some(l => l.code === out.settings.lang)) out.settings.lang = 'en';
+    return out;
   } catch { return fallback; }
 }
 
@@ -70,6 +98,9 @@ let progress = guest;
 /** The child playing now, when they wanted to be remembered. */
 let current: Child | null = null;
 setVoice(settings.voice);
+setNarrator(settings.narrator);
+setSynthVoices(settings.synthVoice);
+document.documentElement.lang = settings.lang;
 
 /** While a grown-up walks through, the child's own progress waits here. */
 let childProgress: Progress | null = null;
@@ -86,9 +117,36 @@ function save() {
 function useChild(c: Child | null) {
   current = c;
   progress = c ? { ...freshProgress(), ...(loadChildProgress<Progress>(c.id) ?? {}) } : guest;
+  recent = [];
   save();
   renderJar();
   renderPath();
+  renderScore();
+}
+
+/** The record choices of a child (or of the guest). */
+function prefsOf(c: Child | null): RecordPrefs {
+  return c ? { ...NO_RECORD, ...c.record } : settings.guestRecord;
+}
+
+/** A record is kept only with the child's consent and the supervisor's choice. */
+const keeping = () => { const r = prefsOf(current); return r.consent && r.keep; };
+
+const today = () => new Date().toLocaleDateString('sv');
+
+/** The limits for today: a supervisor may have waived the day's limit. */
+const limitsNow = (): Limits => (progress.dailyWaived === today() ? { ...settings.limits, daily: 0 } : settings.limits);
+
+/** Seconds played today and in this sitting (a long enough rest starts a new sitting). */
+function clockOf(p: Progress): { today: number; sitting: number } {
+  const t = p.today?.day === today() ? p.today.seconds : 0;
+  const s = p.sitting && Date.now() - p.sitting.last < settings.limits.rest * 60000 ? p.sitting.seconds : 0;
+  return { today: t, sitting: s };
+}
+
+function addPlayed(seconds: number) {
+  const c = clockOf(progress);
+  progress = { ...progress, today: { day: today(), seconds: c.today + seconds }, sitting: { seconds: c.sitting + seconds, last: Date.now() } };
 }
 
 // ---------- the round in play ----------
@@ -109,10 +167,22 @@ interface Round {
   /** A pebble is in the air; input waits. */
   busy: boolean;
   finished: boolean;
+  /** Every try: when (performance.now) and whether it was right. */
+  tries: { t: number; ok: boolean }[];
+  /** The child raced in this round. */
+  raced: boolean;
 }
 
 let round: Round | null = null;
-let sessionMs = 0;
+/** The last few gardens, for the pace question, kept even without a record. */
+let recent: Attempt[] = [];
+/** When the child last touched the screen (ms since 1970). */
+let lastTouch = Date.now();
+/** When the racing word was last said (ms since 1970); the long one once a day. */
+let slowSaid = 0;
+let slowLongDay = '';
+/** A meeting, a login or the pace question is on screen. */
+let asking = false;
 let seed = Date.now() % 1e9;
 let toldHowToPut = false;
 /** The tour is playing itself: no praise, no records, no hints. */
@@ -133,7 +203,22 @@ function talk(...items: Said[]): Promise<void> {
   b.classList.remove('pop');
   void b.offsetWidth;
   b.classList.add('pop');
-  return speak(items, settings.lang);
+  return (saying = speak(items, settings.lang));
+}
+
+let saying: Promise<void> = Promise.resolve();
+
+/**
+ * Wait until nothing is being said. A sentence that follows another on its
+ * own (not answering the child) waits for it rather than cutting it off;
+ * spoken sentences take as long as they take, whatever the voice.
+ */
+async function quiet(): Promise<void> {
+  for (;;) {
+    const now = saying;
+    await now;
+    if (saying === now) return;
+  }
 }
 
 const lesson = () => LESSONS[progress.lesson];
@@ -177,13 +262,13 @@ function renderPath() {
   for (const ch of CHAPTERS) {
     const group = document.createElement('div');
     group.className = 'chapter' + (ch.index === cur.chapter ? ' here' : '');
-    group.title = settings.lang === 'en' ? ch.name : ch.nameRu;
+    group.title = chapterName(ch.index);
     LESSONS.forEach((l, i) => {
       if (l.chapter !== ch.index) return;
       const s = document.createElement('span');
       s.className = 'stone' + (i < progress.furthest ? ' lit' : '') + (i === progress.lesson ? ' now' : '');
       if (i === progress.lesson) {
-        for (let k = 0; k < cur.cleanToPass; k++) {
+        for (let k = 0; k < need(cur, progress); k++) {
           const d = document.createElement('i');
           if (k < progress.streak) d.className = 'got';
           s.append(d);
@@ -193,6 +278,44 @@ function renderPath() {
     });
     path.append(group);
   }
+}
+
+function chapterName(i: number): string {
+  const l = labels(settings.lang);
+  return l ? l.chapters[i] : settings.lang === 'ru' ? CHAPTERS[i].nameRu : CHAPTERS[i].name;
+}
+
+// ---------- the jar, and the score (only with consent) ----------
+
+/** Gardens today, gardens with no slips today, stones crossed: never time. */
+function renderScore() {
+  const btn = $('#score');
+  const show = prefsOf(current).consent && !walking() && !touring ? prefsOf(current).show : 'hidden';
+  btn.hidden = show === 'hidden';
+  btn.classList.toggle('tap', show === 'tap');
+  const mine = recentToday();
+  const clean = mine.filter(a => a.mistakes === 0 && a.shown === 0).length;
+  btn.replaceChildren(
+    scoreItem(pebbleEl(1, 'mini'), mine.length, 'gardens today'),
+    scoreItem(pebbleEl(3, 'mini'), clean, 'with no slips'),
+    scoreItem(Object.assign(document.createElement('span'), { className: 'stone lit' }), progress.furthest, 'stones crossed'),
+  );
+}
+
+function scoreItem(icon: HTMLElement, n: number, what: string): HTMLElement {
+  const el = document.createElement('span');
+  el.className = 'score-item';
+  el.setAttribute('aria-label', `${n} ${what}`);
+  const b = document.createElement('b');
+  b.textContent = String(n);
+  el.append(icon, b);
+  return el;
+}
+
+/** Today's gardens: from the record when it is kept, else from this visit. */
+function recentToday(): Attempt[] {
+  const list = keeping() ? progress.history : recent;
+  return list.filter(a => !a.at || new Date(a.at).toLocaleDateString('sv') === today());
 }
 
 // ---------- the jar ----------
@@ -396,11 +519,13 @@ async function placeAt(i: number, from?: DOMRect) {
     renderBoard();
     cellEl(i).classList.add('landed');
     if (isComplete(s, r.cells)) { finish(); return; }
+    r.tries.push({ t: performance.now(), ok: true });
     if (!touring && move && (move.technique !== 'full-house' || Math.random() < 0.3) && Math.random() < 0.55) talk(variant(`praise.${ideaOf(move.technique)}`));
     maybeIntroduce();
     return;
   }
   r.mistakes++;
+  r.tries.push({ t: performance.now(), ok: false });
   r.triesAt.set(i, (r.triesAt.get(i) ?? 0) + 1);
   const no = conflicts(s, r.cells, i, k);
   if (no.length) {
@@ -414,7 +539,37 @@ async function placeAt(i: number, from?: DOMRect) {
   }
   if (start) { setTimeout(() => clack(false), 450); await fly(k, start, target, true); }
   r.busy = false;
+  if (!walking() && racing(r)) { await slowDown(r); return; }
   if ((r.triesAt.get(i) ?? 0) >= 3) lookHere(i);
+}
+
+/** Racing: of the last five tries, three or more wrong, all within ten seconds. */
+function racing(r: Round): boolean {
+  const last = r.tries.slice(-5);
+  return last.length === 5 && last.filter(x => !x.ok).length >= 3 && last[4].t - last[0].t < 10000;
+}
+
+/**
+ * The words said to a real child who raced, while the piles rest. The
+ * long version once a day; later a short one, at most every two minutes.
+ */
+async function slowDown(r: Round) {
+  r.raced = true;
+  r.tries = [];
+  const long = slowLongDay !== today();
+  if (!long && Date.now() - slowSaid < 120000) return;
+  slowSaid = Date.now();
+  if (long) slowLongDay = today();
+  const line: LineId = long ? 'slow.down' : 'slow.short';
+  r.busy = true;
+  r.held = 0;
+  renderTray();
+  $('#board').classList.remove('awaiting');
+  $('#tray').classList.add('resting');
+  await Promise.all([talk(line), sleep(Math.min(12000, text(line, settings.lang).length * 40))]);
+  $('#tray').classList.remove('resting');
+  r.busy = false;
+  r.lastAction = performance.now();
 }
 
 function nextMove(): Move | undefined {
@@ -452,7 +607,10 @@ function maybeIntroduce() {
   if (!moves.length || moves.some(m => m.technique !== l.focus)) return;
   const m = moves[0];
   round.introduced = true;
-  setTimeout(() => {
+  const r = round;
+  setTimeout(async () => {
+    await quiet();
+    if (round !== r || r.finished) return;
     if (m.unit) spotlight(unitCells(s, m.unit.kind, m.unit.index), 'lit', 7000);
     else spotlight(units(s).filter(u => u.cells.includes(m.cell)).flatMap(u => u.cells), 'lit', 7000);
     spotlight([m.cell], 'target', 7000);
@@ -481,17 +639,19 @@ function startRound(firstOfLesson: boolean) {
   round = {
     puzzle, cells: puzzle.givens.slice(), held: 0, mistakes: 0, shown: 0, triesAt: new Map(),
     activeMs: 0, lastTick: performance.now(), lastAction: performance.now(), idleHinted: false,
-    firstOfLesson, introduced: false, busy: false, finished: false,
+    firstOfLesson, introduced: false, busy: false, finished: false, tries: [], raced: false,
   };
   $('#next').hidden = true;
   app.dataset.chapter = String(l.chapter);
   renderPath();
   renderBoard();
   const starts: LineId[] = ['start.line', 'start.square', 'start.rooms4', 'start.rooms6', 'start.garden'];
-  if (!touring) void talk(firstOfLesson && l.id.endsWith('.1') ? starts[l.chapter] : variant('start.other'));
+  const r = round;
+  if (!touring) void quiet().then(() => { if (round === r) void talk(firstOfLesson && l.id.endsWith('.1') ? starts[l.chapter] : variant('start.other')); });
   maybeIntroduce();
   renderGrownups();
   renderWalk();
+  renderScore();
 }
 
 function finish() {
@@ -511,20 +671,51 @@ function finish() {
   const l = lesson();
   const attempt: Attempt = {
     lessonId: l.id, seconds: Math.round(round.activeMs / 1000), mistakes: round.mistakes, shown: round.shown, holes: round.puzzle.holes,
+    at: Date.now(), ...(round.raced ? { raced: true } : {}),
   };
   const before = progress.lesson;
+  const signal = walking() ? null : paceSignal({ ...progress, history: recent }, attempt, round.raced);
   const r = record(progress, attempt);
   progress = r.progress;
+  recent = [...recent, attempt].slice(-5);
+  // Without consent, nothing is kept beyond where the child is on the path.
+  if (!keeping()) progress = { ...progress, history: [] };
   save();
+  renderScore();
   $('#board').classList.remove('awaiting');
   $('#board').classList.add('wave');
   setTimeout(() => $('#board').classList.remove('wave'), 1400);
   renderJar(true);
   renderPath();
-  tellEvents(r.events, () => {
-    if (!walking() && shouldRest(progress, sessionMs / 1000)) { goodbye(); return; }
+  tellEvents(r.events, async () => {
+    if (!walking()) {
+      const c = clockOf(progress);
+      const rest = whenToRest(progress, limitsNow(), c.sitting, c.today);
+      if (rest !== 'go') { goodbye(rest); return; }
+      await maybeAskPace(signal);
+    }
     startRound(progress.lesson !== before);
   });
+}
+
+/** "How is my pace?": when a garden says it may not suit, once a day at most. */
+async function maybeAskPace(signal: PaceSignal) {
+  if (!signal || touring || progress.jar < 3 || progress.paceAsked === today()) return;
+  progress = { ...progress, paceAsked: today() };
+  asking = true;
+  $('#pace').hidden = false;
+  void talk('pace.ask');
+  const answer = await new Promise<'slower' | 'right' | 'faster'>(r => {
+    for (const a of ['slower', 'right', 'faster'] as const) $(`#pace-${a}`).onclick = () => { clack(true); r(a); };
+  });
+  $('#pace').hidden = true;
+  const tempo = Math.max(-1, Math.min(1, (progress.tempo ?? 0) + (answer === 'slower' ? 1 : answer === 'faster' ? -1 : 0)));
+  progress = { ...progress, tempo };
+  if (keeping()) progress = { ...progress, history: [...progress.history.slice(0, -1), { ...progress.history[progress.history.length - 1], pace: { signal, answer } }] };
+  save();
+  renderPath();
+  await talk(answer === 'slower' ? 'pace.slower' : answer === 'faster' ? 'pace.faster' : 'pace.right');
+  asking = false;
 }
 
 function tellEvents(events: ProgressEvent[], then: () => void) {
@@ -548,28 +739,113 @@ function showNext(then: () => void) {
   const btn = $('#next');
   btn.hidden = false;
   btn.onclick = () => { btn.hidden = true; then(); };
-  if (progress.jar <= 2) setTimeout(() => { if (!btn.hidden) talk('next'); }, 3500);
+  if (progress.jar <= 2) setTimeout(async () => { await quiet(); if (!btn.hidden) void talk('next'); }, 3500);
 }
 
 /** Felgenhauer & Jarvis' relabelling, shown: two colours swap everywhere. */
 function pebbleMagic(then: () => void, line: LineId = 'magic') {
   if (!round) return then();
   const r = round;
-  const a = 1, b = 2;
-  void talk(line);
-  callPile(a, 7000);
-  callPile(b, 7000);
+  const n = r.puzzle.shape.n;
+  const a = 1 + Math.floor(Math.random() * n);
+  const b = 1 + ((a + Math.floor(Math.random() * (n - 1))) % n);
+  r.busy = true;
+  // The praise first; the magic is told and shown together.
+  void quiet().then(async () => {
+    if (round === r) {
+      void talk(line);
+      callPile(a, 7000);
+      callPile(b, 7000);
+      await swapShown(r, a, b);
+    }
+    r.busy = false;
+    then();
+  });
+}
+
+/** A point on the curve from p to q that bends by `bend` px (up when negative). */
+function arc(p: DOMRect, q: DOMRect, w: number, bend: number, scale: number, steps = 14): Keyframe[] {
+  const x0 = p.left + p.width / 2 - w / 2, y0 = p.top + p.height / 2 - w / 2;
+  const x1 = q.left + q.width / 2 - w / 2, y1 = q.top + q.height / 2 - w / 2;
+  const cy = (y0 + y1) / 2 + bend;
+  return Array.from({ length: steps + 1 }, (_, k) => {
+    const t = k / steps, u = 1 - t;
+    const x = x0 + (x1 - x0) * t, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+    return { transform: `translate(${x}px, ${y}px) scale(${1 + (scale - 1) * Math.sin(Math.PI * t)})` };
+  });
+}
+
+/**
+ * The swap as a real change of places, one pebble after another: every pebble
+ * of colour a flies high over its partner of colour b (the one in the same
+ * row) and hovers there; they blink three times, asking for room; the b
+ * pebbles slip away underneath into the wells just freed; the a pebbles drop.
+ */
+async function swapShown(r: Round, a: number, b: number) {
+  const s = r.puzzle.shape;
   const solved = r.puzzle.solution.slice();
-  const swapped = swapColours(solved, a, b);
-  let flip = 0;
-  const timer = setInterval(() => {
-    if (round !== r) { clearInterval(timer); then(); return; }
-    r.cells = flip % 2 ? solved.slice() : swapped.slice();
-    renderBoard();
-    $('#board').classList.add('magic');
-    flip++;
-    if (flip === 4) { clearInterval(timer); $('#board').classList.remove('magic'); then(); }
-  }, 1700);
+  const finish = () => { if (round !== r) return; r.cells = swapColours(solved, a, b); renderBoard(); };
+  r.cells = solved.slice();
+  renderBoard();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { await sleep(1500); finish(); return; }
+  const as = solved.flatMap((v, i) => (v === a ? [i] : []));
+  const bs = solved.flatMap((v, i) => (v === b ? [i] : []));
+  const pairs = as.map((i, k) => [i, bs.find(j => rowOf(s, j) === rowOf(s, i)) ?? bs[k]] as const);
+  const rect = (i: number) => cellEl(i).getBoundingClientRect();
+  const w = rect(0).width * 0.86;
+  const gap = Math.min(420, 2400 / pairs.length), flight = 700;
+  const made: HTMLElement[] = [];
+  const lift = (k: number, cls: string) => {
+    const el = pebbleEl(k, `flying ${cls}`);
+    el.style.width = `${w}px`;
+    document.body.append(el);
+    made.push(el);
+    return el;
+  };
+  const empty = (i: number) => cellEl(i)?.querySelector('.pebble')?.remove();
+  const hover = (q: DOMRect): DOMRect => new DOMRect(q.left, q.top - q.height * 0.55, q.width, q.height);
+  const run = async (el: HTMLElement, frames: Keyframe[], ms: number) => {
+    try { await el.animate(frames, { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).finished; } catch { /* no animations */ }
+  };
+  const one = (k: number, job: (k: number) => Promise<void>) => sleep(k * gap).then(() => (round === r ? job(k) : undefined));
+  try {
+    // 1. Over: the a pebbles rise and hover above their partners.
+    const over = pairs.map(() => lift(a, 'over'));
+    over.forEach(el => { el.style.opacity = '0'; });
+    await Promise.all(pairs.map((_, k) => one(k, async () => {
+      const [i, j] = pairs[k];
+      const from = rect(i), to = hover(rect(j));
+      over[k].style.opacity = '';
+      empty(i);
+      await run(over[k], arc(from, to, w, -from.height * 1.6, 1.25), flight);
+    })));
+    // 2. Three blinks: may we come in?
+    const blink = [1, 0.35, 1, 0.35, 1, 0.35, 1].map(opacity => ({ opacity }));
+    await Promise.all(over.map(el => run(el, blink, 1200)));
+    // 3. Under: the b pebbles slip away below into the wells the a pebbles left.
+    await Promise.all(pairs.map((_, k) => one(k, async () => {
+      const [i, j] = pairs[k];
+      const el = lift(b, 'under');
+      const from = rect(j), to = rect(i);
+      empty(j);
+      await run(el, arc(from, to, w, from.height * 1.4, 0.85), flight);
+      el.remove();
+      if (round === r) cellEl(i)?.append(pebbleEl(b, 'placed'));
+      clack(true);
+    })));
+    // 4. Down: the a pebbles drop into theirs.
+    await Promise.all(pairs.map((_, k) => one(k, async () => {
+      const [, j] = pairs[k];
+      const q = rect(j);
+      await run(over[k], arc(hover(q), q, w, 0, 1, 4), 260);
+      over[k].remove();
+      if (round === r) cellEl(j)?.append(pebbleEl(a, 'placed'));
+      clack(true);
+    })));
+  } finally {
+    for (const el of made) el.remove();
+    finish();
+  }
 }
 
 function showLookBack(then: () => void) {
@@ -580,53 +856,119 @@ function showLookBack(then: () => void) {
   $('#lookback-ok').onclick = () => { dlg.hidden = true; then(); };
 }
 
-function goodbye() {
-  progress = { ...progress, sessions: progress.sessions + 1 };
+let resting: 'later' | 'tomorrow' | null = null;
+
+function goodbye(rest: 'later' | 'tomorrow') {
+  // A day counts once, however often a supervisor lets the child play on.
+  if (progress.lastDay !== today()) progress = { ...progress, sessions: progress.sessions + 1, lastDay: today() };
   save();
   round = null;
+  resting = rest;
+  $('#rest-over').hidden = true;
   $('#sleep').hidden = false;
-  talk('sleepy');
+  talk(rest === 'later' ? 'sleepy.later' : 'sleepy');
 }
+
+/** Wake up from sleep: after the rest (the child may), or a supervisor's say. */
+function wake(bySupervisor: boolean) {
+  if (bySupervisor) {
+    // Playing on starts a fresh sitting; past the day's limit, it gives way for the rest of today.
+    progress = { ...progress, sitting: { seconds: 0, last: Date.now() }, ...(resting === 'tomorrow' ? { dailyWaived: today() } : {}) };
+    save();
+  }
+  resting = null;
+  $('#sleep').hidden = true;
+  startRound(true);
+  if (!bySupervisor) void talk('rest.over');
+}
+
+/** While the pebbles sleep for a rest, the moon turns into a pebble once it is over. */
+setInterval(() => {
+  if (resting !== 'later' || $('#sleep').hidden) return;
+  const c = clockOf(progress);
+  const over = c.sitting === 0 && whenToRest(progress, limitsNow(), 0, c.today) === 'go';
+  $('#rest-over').hidden = !over;
+}, 5000);
 
 // ---------- the clock: active time only, and a quiet look-here when idle ----------
 
+let unsaved = 0;
 setInterval(() => {
   const now = performance.now();
-  if (round && !round.finished && !document.hidden) {
+  // Only time with hands on the game counts: a minute without a touch stops the clock.
+  if (round && !round.finished && !document.hidden && !asking && Date.now() - lastTouch < 60000) {
     const dt = now - round.lastTick;
     round.activeMs += dt;
-    sessionMs += dt;
+    if (!walking() && !touring) {
+      addPlayed(dt / 1000);
+      if ((unsaved += dt) > 15000) { unsaved = 0; save(); }
+    }
     if (!walking() && !round.idleHinted && now - round.lastAction > 25000) { round.idleHinted = true; lookHere(); }
   }
   if (round) round.lastTick = now;
+  $('#board').classList.toggle('idle', !!round && !round.finished && !round.busy && round.held > 0 && now - round.lastAction > 2500);
+  // Five minutes without a touch: someone else may be here now.
+  if (round && !walking() && !touring && !asking && !document.hidden && settings.remember && loadChildren().length
+    && Date.now() - lastTouch > 5 * 60000 && $('#grownups').hidden) void login();
 }, 500);
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); $('#board').classList.remove('idle'); }, true);
+document.addEventListener('keydown', () => { lastTouch = Date.now(); }, true);
 
-// ---------- the grown-ups ----------
+// ---------- the supervisor ----------
 
 function renderGrownups() {
   const l = lesson();
-  const hist = (childProgress ?? progress).history.slice(-8).reverse();
+  const c = clockOf(childProgress ?? progress);
+  const sit = sittingBudget(progress, settings.limits);
   $('#gu-lesson').textContent = `${l.id} · ${CHAPTERS[l.chapter].name} · ${l.shape.rows}×${l.shape.cols}, ${l.holes} wells.${/^\d+ wells\.$/.test(l.note) ? '' : ' ' + l.note}`;
   $('#gu-numbers').textContent =
-    `Clean solves in a row: ${progress.streak} of ${l.cleanToPass}. Expected ${expectedSeconds(l)} s; this child ~${predictedSeconds(progress, l)} s. ` +
-    `Today ${Math.round(sessionMs / 60000)} of ${sessionBudget(progress.sessions) / 60} min. Sessions so far: ${progress.sessions}. Jar: ${progress.jar}.`;
+    `Clean solves in a row: ${progress.streak} of ${need(l, progress)}${progress.tempo ? ` (the child asked for ${progress.tempo > 0 ? 'a slower' : 'a faster'} pace)` : ''}. Expected ${expectedSeconds(l)} s; this child ~${predictedSeconds(progress, l)} s. ` +
+    `This sitting ${Math.round(c.sitting / 60)} min${sit === Infinity ? '' : ` of ${sit / 60}`}; today ${Math.round(c.today / 60)} min${limitsNow().daily ? ` of ${limitsNow().daily}` : ''}. Days played: ${progress.sessions}. Jar: ${progress.jar}.` +
+    (NARRATIVE === 'enriched' ? ' Narrative: enriched.' : '');
+  const voices = LANGS.map(x => `${x.name} ${recordedCount(x.code)}`).join(', ');
   $('#gu-voices').textContent =
-    `Recorded sentences: English ${recordedCount('en')} of ${LINE_IDS.length}, Russian ${recordedCount('ru')} of ${LINE_IDS.length}. ` +
-    `Browser voices: English ${browserVoices('en')}, Russian ${browserVoices('ru')}. ` +
+    `Recorded sentences (of ${LINE_IDS.length}, chosen narrator): ${voices}. Browser voices for ${LANGS.find(x => x.code === settings.lang)!.name}: ${browserVoices(settings.lang)}. ` +
     (recordedCount(settings.lang) + browserVoices(settings.lang) === 0 ? 'Nothing can speak this language here, so the child only sees the words.' : '');
-  $('#gu-history').replaceChildren(...hist.map(a => {
-    const tr = document.createElement('tr');
-    for (const v of [a.lessonId, `${a.holes}`, `${a.seconds} s`, `${a.mistakes}`, `${a.shown}`]) {
-      const td = document.createElement('td'); td.textContent = v; tr.append(td);
-    }
-    return tr;
-  }));
   ($('#gu-palette') as HTMLSelectElement).value = settings.palette;
   ($('#gu-dots') as HTMLInputElement).checked = settings.dots;
-  ($('#gu-lang') as HTMLSelectElement).value = settings.lang;
+  const lang = $('#gu-lang') as HTMLSelectElement;
+  if (!lang.options.length) lang.replaceChildren(...LANGS.map(x => new Option(x.name, x.code)));
+  lang.value = settings.lang;
+  const nar = $('#gu-narrator') as HTMLSelectElement;
+  nar.replaceChildren(new Option('Whoever recorded most', ''), ...narrators(settings.lang).map(n => new Option(n, n)), new Option('The browser\'s own voice', 'browser'));
+  nar.value = [...nar.options].some(o => o.value === settings.narrator) ? settings.narrator : '';
   ($('#gu-voice') as HTMLInputElement).checked = settings.voice;
+  const synth = $('#gu-synth') as HTMLSelectElement;
+  const names = synthVoiceNames(settings.lang);
+  synth.replaceChildren(new Option(names.length ? 'The first one' : 'None here', ''), ...names.map(n => new Option(n, n)));
+  synth.value = names.includes(settings.synthVoice[settings.lang] ?? '') ? settings.synthVoice[settings.lang]! : '';
+  synth.disabled = names.length < 2;
+  ($('#gu-sitting') as HTMLSelectElement).value = String(settings.limits.sitting);
+  ($('#gu-daily') as HTMLSelectElement).value = String(settings.limits.daily);
+  ($('#gu-rest') as HTMLSelectElement).value = String(settings.limits.rest);
   ($('#gu-remember') as HTMLInputElement).checked = settings.remember === true;
+  $('#gu-pin-state').textContent = settings.pin ? 'A PIN is set: it is asked for the controls and for playing on.' : 'No PIN is set.';
+  ($('#gu-pin-clear') as HTMLButtonElement).disabled = !settings.pin;
+  $('#gu-privacy-text').innerHTML = PRIVACY_NOTE;
+  $('#gu-privacy-state').textContent = settings.privacy ? `Agreed on ${new Date(settings.privacy).toLocaleString()}.` : 'Not agreed yet: the game will not offer to remember a child until a supervisor agrees.';
   renderChildrenList();
+  renderNextChoice();
+  renderRecord();
+}
+
+const kids = () => loadChildren();
+const childLabel = (c: Child, k: number) => `Child ${k + 1} (met ${new Date(c.created).toLocaleDateString()})`;
+
+function renderNextChoice() {
+  const sel = $('#gu-next') as HTMLSelectElement;
+  const was = sel.value;
+  sel.replaceChildren(
+    new Option('Ask the child who is playing', 'ask'),
+    new Option('Go on as now', 'keep'),
+    ...kids().map((c, k) => new Option(`${childLabel(c, k)} plays`, c.id)),
+    new Option('A guest plays', 'guest'),
+  );
+  sel.value = was && [...sel.options].some(o => o.value === was) ? was : (settings.remember && kids().length ? 'ask' : 'keep');
 }
 
 function faceEl(c: Child | 'new' | 'guest'): HTMLButtonElement {
@@ -651,33 +993,218 @@ function faceEl(c: Child | 'new' | 'guest'): HTMLButtonElement {
   return b;
 }
 
+/** A button that asks for a second tap before it acts. */
+function armed(label: string, again: string, act: () => void | Promise<void>): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.className = 'quiet';
+  b.textContent = label;
+  b.onclick = async () => {
+    if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = again; return; }
+    await act();
+  };
+  return b;
+}
+
+function small(label: string, act: () => void | Promise<void>): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = () => { void act(); };
+  return b;
+}
+
 function renderChildrenList() {
-  const list = loadChildren();
+  const list = kids();
   $('#gu-who').textContent = current
-    ? `Playing now: a remembered child (met ${new Date(current.created).toLocaleDateString()}), at lesson ${LESSONS[(childProgress ?? progress).lesson].id}.`
+    ? `Playing now: ${childLabel(current, list.findIndex(c => c.id === current!.id))}, at lesson ${LESSONS[(childProgress ?? progress).lesson].id}.`
     : `Playing now: a guest, at lesson ${LESSONS[guest.lesson].id}.` + (list.length ? '' : ' No child is remembered yet.');
-  $('#gu-children').replaceChildren(...list.map(c => {
+  $('#gu-children').replaceChildren(...list.map((c, k) => {
     const box = document.createElement('div');
     box.className = 'gu-child';
     const f = faceEl(c);
     if (current?.id === c.id) f.classList.add('now');
     f.setAttribute('aria-label', 'Hear their name');
+    f.title = 'Hear their name';
     f.onclick = async () => { const url = await nameUrl(c.id); if (url) void talk({ clip: url }); };
     const p = loadChildProgress<Progress>(c.id);
     const at = document.createElement('span');
-    at.textContent = `lesson ${LESSONS[p?.lesson ?? 0].id} · jar ${p?.jar ?? 0}`;
-    const forget = document.createElement('button');
-    forget.className = 'forget';
-    forget.textContent = 'Forget';
-    forget.onclick = async () => {
-      if (!forget.dataset.armed) { forget.dataset.armed = '1'; forget.textContent = 'Tap again to forget'; return; }
-      await forgetChild(c.id);
-      if (current?.id === c.id) { childProgress = null; useChild(null); }
-      renderGrownups();
-    };
-    box.append(f, at, forget);
+    at.textContent = `${childLabel(c, k)} · lesson ${LESSONS[p?.lesson ?? 0].id} · jar ${p?.jar ?? 0}${c.hasName ? '' : ' · no name recorded'}`;
+    const tools = document.createElement('div');
+    tools.className = 'gu-child-tools';
+    tools.append(
+      small('Plays now', () => { closePanel(); switchTo(c); }),
+      small('New name', () => editChild(c, 'name')),
+      small('New picture', () => editChild(c, 'camera')),
+      small('Picture from a file', () => pictureFile(c)),
+      small('A pebble instead', () => editChild(c, 'pebble')),
+      armed('Erase progress', 'Tap again to erase', () => {
+        saveChildProgress(c.id, freshProgress());
+        if (current?.id === c.id) { childProgress = null; useChild(c); startRound(true); }
+        renderGrownups();
+      }),
+      armed('Delete', 'Tap again to delete the child', async () => {
+        await forgetChild(c.id);
+        if (current?.id === c.id) { childProgress = null; useChild(null); }
+        renderGrownups();
+      }),
+    );
+    box.append(f, at, tools);
     return box;
+  }), guestRow());
+}
+
+function guestRow(): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'gu-child';
+  const f = faceEl('guest');
+  if (!current) f.classList.add('now');
+  const at = document.createElement('span');
+  at.textContent = `The guest · lesson ${LESSONS[(current ? guest : childProgress ?? progress).lesson].id} · jar ${(current ? guest : childProgress ?? progress).jar}`;
+  const tools = document.createElement('div');
+  tools.className = 'gu-child-tools';
+  tools.append(
+    small('Plays now', () => { closePanel(); switchTo(null); }),
+    armed('Erase progress', 'Tap again to erase', () => {
+      guest = freshProgress();
+      if (!current) { childProgress = null; progress = guest; save(); renderJar(); startRound(true); } else save();
+      renderGrownups();
+    }),
+  );
+  box.append(f, at, tools);
+  return box;
+}
+
+// ---------- the record and the score ----------
+
+let recordWho = '';
+
+function prefsFor(id: string): RecordPrefs {
+  return id === 'guest' ? settings.guestRecord : prefsOf(kids().find(c => c.id === id) ?? null);
+}
+
+function setPrefs(id: string, r: RecordPrefs) {
+  if (id === 'guest') settings.guestRecord = r;
+  else {
+    const c = kids().find(x => x.id === id);
+    if (c) { updateChild({ ...c, record: r }); if (current?.id === id) current = { ...current, record: r }; }
+  }
+  save();
+  renderScore();
+  renderRecord();
+}
+
+function historyOf(id: string): Attempt[] {
+  if (current?.id === id || (id === 'guest' && !current)) return (childProgress ?? progress).history;
+  return id === 'guest' ? guest.history : loadChildProgress<Progress>(id)?.history ?? [];
+}
+
+function renderRecord() {
+  const sel = $('#gu-record-who') as HTMLSelectElement;
+  sel.replaceChildren(...kids().map((c, k) => new Option(childLabel(c, k), c.id)), new Option('The guest', 'guest'));
+  if (!recordWho || ![...sel.options].some(o => o.value === recordWho)) recordWho = current?.id ?? 'guest';
+  sel.value = recordWho;
+  const r = prefsFor(recordWho);
+  ($('#gu-consent') as HTMLInputElement).checked = r.consent;
+  $('#gu-consent-when').textContent = r.consent && r.consentAt ? `Consent given on ${new Date(r.consentAt).toLocaleString()}. Untick if the child changes their mind: the record is then erased.` : 'Without consent nothing is kept beyond where the child is on the path, and no score is shown.';
+  const keep = $('#gu-keep') as HTMLSelectElement, show = $('#gu-show-score') as HTMLSelectElement;
+  keep.value = r.keep ? 'on' : 'off';
+  show.value = r.show;
+  keep.disabled = show.disabled = !r.consent;
+  const hist = historyOf(recordWho);
+  ($('#gu-export') as HTMLButtonElement).disabled = !hist.length;
+  $('#gu-history').replaceChildren(...hist.slice(-12).reverse().map(a => {
+    const tr = document.createElement('tr');
+    for (const v of [a.at ? new Date(a.at).toLocaleString() : '', a.lessonId, `${a.holes}`, `${a.seconds} s`, `${a.mistakes}${a.raced ? ' (raced)' : ''}`, `${a.shown}${a.pace ? ` · pace: ${a.pace.answer}` : ''}`]) {
+      const td = document.createElement('td'); td.textContent = v; tr.append(td);
+    }
+    return tr;
   }));
+}
+
+function exportRecord() {
+  const rows = [['finished', 'lesson', 'wells', 'seconds', 'wrong tries', 'shown', 'raced', 'pace signal', 'pace answer'],
+    ...historyOf(recordWho).map(a => [a.at ? new Date(a.at).toISOString() : '', a.lessonId, a.holes, a.seconds, a.mistakes, a.shown, a.raced ? 1 : 0, a.pace?.signal ?? '', a.pace?.answer ?? ''])];
+  const csv = rows.map(r => r.join(',')).join('\n') + '\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  // The file carries no name: the child is a number, as in the panel.
+  const k = kids().findIndex(c => c.id === recordWho);
+  a.download = `pebble-sudoku-record-${k < 0 ? 'guest' : `child-${k + 1}`}-${today()}.csv`;
+  a.click();
+}
+
+function wireRecord() {
+  $('#gu-record-who').onchange = e => { recordWho = (e.target as HTMLSelectElement).value; renderRecord(); };
+  $('#gu-consent').onchange = e => {
+    const yes = (e.target as HTMLInputElement).checked;
+    const r = prefsFor(recordWho);
+    if (yes) { setPrefs(recordWho, { ...r, consent: true, consentAt: Date.now() }); return; }
+    // Consent withdrawn: the record goes, and so does the score.
+    setPrefs(recordWho, { ...NO_RECORD });
+    eraseHistory(recordWho);
+  };
+  $('#gu-keep').onchange = e => {
+    const on = (e.target as HTMLSelectElement).value === 'on';
+    setPrefs(recordWho, { ...prefsFor(recordWho), keep: on });
+    if (!on) eraseHistory(recordWho);
+  };
+  $('#gu-show-score').onchange = e => setPrefs(recordWho, { ...prefsFor(recordWho), show: (e.target as HTMLSelectElement).value as RecordPrefs['show'] });
+  $('#gu-export').onclick = exportRecord;
+  // On demand: a tap shows the score for five seconds.
+  $('#score').onclick = () => {
+    const b = $('#score');
+    if (!b.classList.contains('tap')) return;
+    b.classList.add('open');
+    clearTimeout(Number(b.dataset.t));
+    b.dataset.t = String(setTimeout(() => b.classList.remove('open'), 5000));
+  };
+}
+
+function eraseHistory(id: string) {
+  if (current?.id === id || (id === 'guest' && !current)) {
+    if (childProgress) childProgress = { ...childProgress, history: [] }; else progress = { ...progress, history: [] };
+    save();
+  } else if (id === 'guest') { guest = { ...guest, history: [] }; save(); }
+  else { const p = loadChildProgress<Progress>(id); if (p) saveChildProgress(id, { ...p, history: [] }); }
+  renderRecord();
+}
+
+// ---------- the supervisor's login: a hold, and a PIN when one is set ----------
+
+/** A lock against small fingers, not a safe: a plain hash in this browser. */
+function pinHash(pin: string): string {
+  let h = 0x811c9dc5;
+  for (const ch of `pebble-sudoku:${pin}`) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+
+function typePin(title: string): Promise<string | null> {
+  return new Promise(done => {
+    let pin = '';
+    const dots = () => { $('#pin-dots').textContent = pin ? '●'.repeat(pin.length) : ' '; };
+    $('#pin-title').textContent = title;
+    $('#pin-keys').replaceChildren(...['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'].map(k => {
+      const b = document.createElement('button');
+      b.textContent = k;
+      b.onclick = () => { pin = k === '⌫' ? pin.slice(0, -1) : (pin + k).slice(0, 8); dots(); };
+      return b;
+    }));
+    dots();
+    $('#pin').hidden = false;
+    const end = (v: string | null) => { $('#pin').hidden = true; done(v); };
+    $('#pin-ok').onclick = () => end(pin);
+    $('#pin-cancel').onclick = () => end(null);
+  });
+}
+
+/** After the hold: the PIN, when there is one. */
+async function supervisor(): Promise<boolean> {
+  if (!settings.pin) return true;
+  for (let tries = 0; tries < 3; tries++) {
+    const pin = await typePin(tries ? 'Not that one. Supervisor PIN' : 'Supervisor PIN');
+    if (pin === null) return false;
+    if (pinHash(pin) === settings.pin) return true;
+  }
+  return false;
 }
 
 function jumpTo(index: number) {
@@ -687,40 +1214,128 @@ function jumpTo(index: number) {
   startRound(true);
 }
 
-function wireGrownups() {
-  const btn = $('#gu-open');
+/** A supervisor's key: the button acts only when held for most of a second. */
+function wireHold(btn: HTMLElement, act: () => void) {
   let t = 0;
-  const open = () => { renderGrownups(); $('#grownups').hidden = false; };
-  btn.addEventListener('pointerdown', () => { t = window.setTimeout(open, 900); btn.classList.add('holding'); });
+  btn.addEventListener('pointerdown', () => { t = window.setTimeout(act, 900); btn.classList.add('holding'); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => { clearTimeout(t); btn.classList.remove('holding'); });
-  btn.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
-  const close = () => { $('#grownups').hidden = true; };
-  $('#gu-close').onclick = close;
-  $('#gu-show').onclick = () => { close(); void playOnePebble(!walking()); };
-  $('#gu-walk').onclick = () => { close(); startWalk(); };
+  btn.addEventListener('keydown', e => { if (e.key === 'Enter') act(); });
+}
+
+function openPanel() { renderGrownups(); $('#grownups').hidden = false; }
+function closePanel() { $('#grownups').hidden = true; }
+
+/** Closing the panel: the supervisor's choice of who plays next. */
+async function leavePanel() {
+  const next = ($('#gu-next') as HTMLSelectElement).value;
+  closePanel();
+  if (walking() || touring || !round) return;
+  if (next === 'ask' && settings.remember && kids().length) await login();
+  else if (next === 'guest') switchTo(null);
+  else if (next !== 'keep' && next !== 'ask') { const c = kids().find(x => x.id === next); if (c) switchTo(c); }
+}
+
+function switchTo(c: Child | null) {
+  if (walking()) stopWalk();
+  if ((c?.id ?? null) === (current?.id ?? null) && round) return;
+  useChild(c);
+  startRound(true);
+}
+
+/** A supervisor changes a child's name or sign; the child does the speaking and smiling. */
+async function editChild(c: Child, what: 'name' | 'camera' | 'pebble') {
+  closePanel();
+  asking = true;
+  $('#meet').hidden = false;
+  let next = { ...c };
+  if (what === 'name') {
+    const clip = await askName();
+    if (clip) { try { await keepName(c.id, clip.blob); next.hasName = true; } catch { /* no IndexedDB */ } }
+  } else if (what === 'camera') {
+    const shot = await askPicture(false);
+    if (shot) next = { ...next, photo: shot, pebble: undefined };
+  } else {
+    void talk('pebble.ask');
+    next = { ...next, photo: undefined, pebble: await pickPebble() };
+  }
+  updateChild(next);
+  if (current?.id === c.id) current = next;
+  meetPanel(null);
+  $('#meet').hidden = true;
+  asking = false;
+  openPanel();
+}
+
+function pictureFile(c: Child) {
+  const input = $('#photo-file') as HTMLInputElement;
+  input.value = '';
+  input.onchange = async () => {
+    const f = input.files?.[0];
+    const shot = f ? await pictureFromFile(f) : null;
+    if (!shot) return;
+    const next = { ...c, photo: shot, pebble: undefined };
+    updateChild(next);
+    if (current?.id === c.id) current = next;
+    renderGrownups();
+  };
+  input.click();
+}
+
+function wireGrownups() {
+  wireHold($('#gu-open'), async () => { if (await supervisor()) openPanel(); });
+  $('#gu-close').onclick = () => { void leavePanel(); };
+  $('#gu-show').onclick = () => { closePanel(); void playOnePebble(!walking()); };
+  $('#gu-walk').onclick = () => { closePanel(); startWalk(); };
   $('#gu-test').onclick = () => talk('welcome');
-  $('#gu-tour').onclick = () => { close(); void startTour('game'); };
-  $('#gu-remember').onchange = e => { settings.remember = (e.target as HTMLInputElement).checked; save(); };
-  $('#gu-switch').onclick = async () => {
-    close();
+  $('#gu-tour').onclick = () => { closePanel(); void startTour('game'); };
+  $('#gu-add').onclick = async () => {
+    closePanel();
     if (walking()) stopWalk();
     round = null;
-    await meet();
+    await meetNew();
     startRound(true);
   };
-  $('#gu-reset').onclick = () => {
-    const b = $('#gu-reset');
-    if (b.dataset.armed) {
-      childProgress = null; progress = freshProgress(); if (!current) guest = progress; save(); renderJar(); close(); startRound(true);
-      delete b.dataset.armed; b.textContent = 'Start over';
-      return;
-    }
-    b.dataset.armed = '1'; b.textContent = 'Tap again to erase all progress';
+  const limit = (k: keyof Limits) => (e: Event) => {
+    const v = (e.target as HTMLSelectElement).value;
+    settings.limits = { ...settings.limits, [k]: v === 'growing' ? 'growing' : Number(v) };
+    save();
+    renderGrownups();
   };
+  $('#gu-sitting').onchange = limit('sitting');
+  $('#gu-daily').onchange = limit('daily');
+  $('#gu-rest').onchange = limit('rest');
+  $('#gu-remember').onchange = e => {
+    const on = (e.target as HTMLInputElement).checked;
+    if (on && !settings.privacy) { (e.target as HTMLInputElement).checked = false; ($('#gu-sec-privacy') as HTMLDetailsElement).open = true; $('#gu-privacy-state').scrollIntoView({ block: 'center' }); return; }
+    settings.remember = on;
+    save();
+    renderNextChoice();
+  };
+  $('#gu-privacy-ok').onclick = () => { settings.privacy = Date.now(); save(); renderGrownups(); };
+  $('#gu-pin-set').onclick = async () => {
+    const a = await typePin('A new PIN (4 to 8 digits)');
+    if (!a || a.length < 4) return;
+    const b = await typePin('The same PIN again');
+    if (a === b) { settings.pin = pinHash(a); save(); }
+    renderGrownups();
+  };
+  $('#gu-pin-clear').onclick = () => { settings.pin = null; save(); renderGrownups(); };
   $('#gu-palette').onchange = e => { settings.palette = (e.target as HTMLSelectElement).value as PaletteName; save(); renderBoard(); renderJar(); };
   $('#gu-dots').onchange = e => { settings.dots = (e.target as HTMLInputElement).checked; save(); renderBoard(); renderJar(); };
-  $('#gu-lang').onchange = e => { settings.lang = (e.target as HTMLSelectElement).value as Lang; save(); renderPath(); renderGrownups(); };
+  $('#gu-lang').onchange = e => {
+    settings.lang = (e.target as HTMLSelectElement).value as Lang;
+    document.documentElement.lang = settings.lang;
+    save(); renderPath(); renderGrownups();
+  };
+  $('#gu-narrator').onchange = e => { settings.narrator = (e.target as HTMLSelectElement).value; setNarrator(settings.narrator); save(); renderGrownups(); };
+  $('#gu-synth').onchange = e => {
+    const v = (e.target as HTMLSelectElement).value;
+    settings.synthVoice = { ...settings.synthVoice, [settings.lang]: v || undefined };
+    setSynthVoices(settings.synthVoice);
+    save();
+  };
   $('#gu-voice').onchange = e => { settings.voice = (e.target as HTMLInputElement).checked; setVoice(settings.voice); save(); };
+  wireRecord();
 }
 
 // ---------- the walk-through: every lesson, without touching the child's record ----------
@@ -792,14 +1407,25 @@ function wireWalk() {
 // ---------- the tour: the whole path, then what is underneath ----------
 
 interface TourStep {
-  title: Record<Lang, string>;
+  title: Record<'en' | 'ru', string>;
   line: LineId;
   lesson?: () => number;
   /** Fill the garden, one pebble every so many ms. */
   fill?: number;
   magic?: boolean;
   rules?: boolean;
-  figure?: Record<Lang, string>;
+  figure?: Record<'en' | 'ru', string> & { key: 'rules' | 'csp' | 'count' };
+}
+
+function tourTitle(i: number): string {
+  const l = labels(settings.lang);
+  return l ? l.tourTitles[i] : TOUR[i].title[settings.lang as 'en' | 'ru'];
+}
+
+function tourFigure(step: TourStep): string | undefined {
+  if (!step.figure) return undefined;
+  const l = labels(settings.lang);
+  return l ? l.tourFigures[step.figure.key] : step.figure[settings.lang as 'en' | 'ru'];
 }
 
 const firstWith = (f: (l: Lesson) => boolean) => Math.max(0, LESSONS.findIndex(f));
@@ -819,11 +1445,11 @@ const TOUR: TourStep[] = [
     line: 'tour.garden', lesson: () => LESSONS.length - 1, fill: 90 },
   { title: { en: 'Here you learn: symmetry', ru: 'Здесь учатся: симметрия' }, line: 'tour.magic', magic: true },
   { title: { en: 'Under the hood: four rules', ru: 'Под капотом: четыре правила' }, line: 'tour.rules', rules: true,
-    figure: { en: 'one pebble per well · each colour once per row · per tower · per room', ru: 'один камешек в ямке · каждый цвет по разу в ряду · в башне · в комнате' } },
+    figure: { key: 'rules', en: 'one pebble per well · each colour once per row · per tower · per room', ru: 'один камешек в ямке · каждый цвет по разу в ряду · в башне · в комнате' } },
   { title: { en: 'Under the hood: constraints and SAT', ru: 'Под капотом: ограничения и SAT' }, line: 'tour.csp',
-    figure: { en: '81 wells × 9 colours = 729 yes-or-no questions\n4 rules × 81 = 324 constraints, each met exactly once', ru: '81 ямка × 9 цветов = 729 вопросов «да или нет»\n4 правила × 81 = 324 ограничения, каждое ровно один раз' } },
+    figure: { key: 'csp', en: '81 wells × 9 colours = 729 yes-or-no questions\n4 rules × 81 = 324 constraints, each met exactly once', ru: '81 ямка × 9 цветов = 729 вопросов «да или нет»\n4 правила × 81 = 324 ограничения, каждое ровно один раз' } },
   { title: { en: 'Counting every garden', ru: 'Сколько всего садов' }, line: 'tour.count',
-    figure: { en: '6 670 903 752 021 072 936 960 full gardens (Felgenhauer & Jarvis, 2005)\n5 472 730 538 essentially different (Russell & Jarvis, 2006)', ru: '6 670 903 752 021 072 936 960 полных садов (Фельгенхауэр и Джарвис, 2005)\n5 472 730 538 по-настоящему разных (Рассел и Джарвис, 2006)' } },
+    figure: { key: 'count', en: '6 670 903 752 021 072 936 960 full gardens (Felgenhauer & Jarvis, 2005)\n5 472 730 538 essentially different (Russell & Jarvis, 2006)', ru: '6 670 903 752 021 072 936 960 полных садов (Фельгенхауэр и Джарвис, 2005)\n5 472 730 538 по-настоящему разных (Рассел и Джарвис, 2006)' } },
   { title: { en: 'Now: play!', ru: 'А теперь — играть!' }, line: 'tour.end' },
 ];
 
@@ -864,6 +1490,7 @@ async function startTour(from: 'hello' | 'game') {
   if (!walking()) childProgress = progress;
   progress = { ...progress, history: [] };
   touring = true;
+  renderScore();
   $('#walk').hidden = true;
   $('#next').hidden = true;
   $('#tour').hidden = false;
@@ -874,8 +1501,8 @@ async function startTour(from: 'hello' | 'game') {
     const tok = ++stepToken;
     const alive = () => run === tourRun && tok === stepToken;
     $('#tour-step').textContent = `${i + 1} / ${TOUR.length}`;
-    $('#tour-title').textContent = step.title[settings.lang];
-    const fig = step.figure?.[settings.lang];
+    $('#tour-title').textContent = tourTitle(i);
+    const fig = tourFigure(step);
     $('#tour-figure').textContent = fig ?? '';
     $('#tour-figure').hidden = !fig;
     if (step.lesson) {
@@ -904,6 +1531,7 @@ function endTour(silence: boolean) {
   stepToken++;
   skipStep?.();
   touring = false;
+  renderScore();
   $('#tour').hidden = true;
   app.classList.remove('walking', 'touring');
   if (childProgress) progress = childProgress;
@@ -943,7 +1571,7 @@ function yesNo(): Promise<boolean> {
   });
 }
 
-function pickFace(list: Child[]): Promise<Child | 'new' | 'guest'> {
+function pickFace(list: Child[], ...lines: LineId[]): Promise<Child | 'new' | 'guest'> {
   return new Promise(r => {
     const faces = [...list, 'new' as const, 'guest' as const].map(c => {
       const f = faceEl(c);
@@ -952,7 +1580,7 @@ function pickFace(list: Child[]): Promise<Child | 'new' | 'guest'> {
     });
     $('#meet-faces').replaceChildren(...faces);
     meetPanel('#meet-faces');
-    void talk('who.ask');
+    void talk(...(lines.length ? lines : ['who.ask' as LineId]));
   });
 }
 
@@ -971,42 +1599,52 @@ function pickPebble(): Promise<number> {
 
 /** Meet whoever is playing; afterwards `current` is that child or null (a guest). */
 async function meet(): Promise<void> {
+  const list = kids();
+  if (!list.length) return meetNew();
+  asking = true;
   $('#meet').hidden = false;
-  const list = loadChildren();
-  if (list.length) {
-    const who = await pickFace(list);
-    if (who === 'guest') {
-      meetPanel(null);
-      useChild(null);
-      await talk('remember.no');
-      $('#meet').hidden = true;
-      return;
-    }
-    if (who !== 'new') {
-      meetPanel(null);
-      useChild(who);
-      const url = await nameUrl(who.id);
-      await talk(...(url ? [{ clip: url }] : []), 'met.before');
-      $('#meet').hidden = true;
-      return;
-    }
-  }
+  const who = await pickFace(list);
+  await met(who, 'met.before');
+}
 
-  meetPanel(null, true);
-  void talk('remember.ask');
-  if (!(await yesNo())) {
-    meetPanel(null);
+/**
+ * Coming back: a greeting for the time of day, "can you remind me your
+ * name?", and the faces. Asked after a supervisor leaves the panel without
+ * choosing a child, and after five minutes without a touch.
+ */
+async function login(): Promise<void> {
+  if (asking) return;
+  asking = true;
+  save();
+  const before = current?.id ?? null;
+  const h = new Date().getHours();
+  const greet: LineId = h >= 5 && h < 12 ? 'greet.morning' : h >= 12 && h < 18 ? 'greet.afternoon' : h >= 18 && h < 22 ? 'greet.evening' : 'greet.hello';
+  $('#meet').hidden = false;
+  const who = await pickFace(kids(), greet, 'name.remind');
+  await met(who, 'back.again');
+  lastTouch = Date.now();
+  // The same child goes on with the garden in play; someone else starts afresh.
+  if ((current?.id ?? null) !== before || !round) startRound(true);
+}
+
+async function met(who: Child | 'new' | 'guest', line: LineId): Promise<void> {
+  if (who === 'new') return meetNew();
+  meetPanel(null);
+  if (who === 'guest') {
     useChild(null);
     await talk('remember.no');
-    $('#meet').hidden = true;
-    return;
+  } else {
+    useChild(who);
+    const url = await nameUrl(who.id);
+    await talk(...(url ? [{ clip: url }] : []), line);
   }
+  $('#meet').hidden = true;
+  asking = false;
+}
 
-  const child: Child = { id: `c${Date.now().toString(36)}`, created: Date.now(), hasName: false };
-  let clip: Blob | null = null;
-  let url: string | undefined;
-  let deaf = false;
-  for (let tries = 0; tries < 3 && !clip; tries++) {
+/** The child says their name; null when they did not, or cannot (no microphone). */
+async function askName(): Promise<{ blob: Blob; url: string } | null> {
+  for (let tries = 0; tries < 3; tries++) {
     meetPanel(null);
     await talk(tries ? 'name.again' : 'name.ask');
     meetPanel('#meet-mic');
@@ -1014,63 +1652,94 @@ async function meet(): Promise<void> {
     const tapped = new Promise<void>(r => { mic.onclick = () => r(); });
     const heard = await listenForName(tapped, x => mic.style.setProperty('--level', x.toFixed(2)));
     mic.style.setProperty('--level', '0');
-    if (!heard) { deaf = true; break; }
+    if (!heard) { meetPanel(null); await talk('name.nomic'); return null; }
     const u = URL.createObjectURL(heard);
     meetPanel(null, true);
     void talk({ clip: u }, 'name.check');
-    if (await yesNo()) { clip = heard; url = u; }
+    if (await yesNo()) return { blob: heard, url: u };
   }
-  if (deaf) { meetPanel(null); await talk('name.nomic'); }
+  return null;
+}
 
-  meetPanel(null, true);
-  void talk('picture.ask');
-  if (await yesNo()) {
-    const video = $('#meet-video') as HTMLVideoElement;
-    const img = $('#meet-photo') as HTMLImageElement;
-    for (let tries = 0; tries < 2 && !child.photo; tries++) {
-      img.hidden = true;
-      video.hidden = false;
-      meetPanel('#meet-camera');
-      const stream = await openCamera(video);
-      if (!stream) break;
-      await Promise.all([talk('picture.smile'), sleep(3200)]);
-      const shot = snap(video);
-      stream.getTracks().forEach(t => t.stop());
-      img.src = shot;
-      img.hidden = false;
-      video.hidden = true;
-      meetPanel('#meet-camera', true);
-      void talk('picture.check');
-      if (await yesNo()) child.photo = shot;
-    }
+/** A picture, if the child wants one (asked first unless `ask` is false). */
+async function askPicture(ask = true): Promise<string | undefined> {
+  if (ask) {
+    meetPanel(null, true);
+    void talk('picture.ask');
+    if (!(await yesNo())) return undefined;
   }
+  const video = $('#meet-video') as HTMLVideoElement;
+  const img = $('#meet-photo') as HTMLImageElement;
+  for (let tries = 0; tries < 2; tries++) {
+    img.hidden = true;
+    video.hidden = false;
+    meetPanel('#meet-camera');
+    const stream = await openCamera(video);
+    if (!stream) return undefined;
+    await Promise.all([talk('picture.smile'), sleep(3200)]);
+    const shot = snap(video);
+    stream.getTracks().forEach(t => t.stop());
+    img.src = shot;
+    img.hidden = false;
+    video.hidden = true;
+    meetPanel('#meet-camera', true);
+    void talk('picture.check');
+    if (await yesNo()) return shot;
+  }
+  return undefined;
+}
+
+/** Someone new: may I remember you? Then a name, a picture or a pebble. */
+async function meetNew(): Promise<void> {
+  asking = true;
+  $('#meet').hidden = false;
+  meetPanel(null, true);
+  void talk('remember.ask');
+  if (!(await yesNo())) {
+    meetPanel(null);
+    useChild(null);
+    await talk('remember.no');
+    $('#meet').hidden = true;
+    asking = false;
+    return;
+  }
+  const child: Child = { id: `c${Date.now().toString(36)}`, created: Date.now(), hasName: false };
+  const name = await askName();
+  child.photo = await askPicture();
   if (!child.photo) {
     void talk('pebble.ask');
     child.pebble = await pickPebble();
   }
-
-  if (clip) {
-    try { await keepName(child.id, clip); child.hasName = true; } catch { /* no IndexedDB: no name kept */ }
+  if (name) {
+    try { await keepName(child.id, name.blob); child.hasName = true; } catch { /* no IndexedDB: no name kept */ }
   }
-  saveChildren([...loadChildren(), child]);
+  saveChildren([...kids(), child]);
   useChild(child);
   $('#meet-faces').replaceChildren(faceEl(child));
   meetPanel('#meet-faces');
-  await talk(...(url ? [{ clip: url }] : []), 'nice.meet');
+  await talk(...(name ? [{ clip: name.url }] : []), 'nice.meet');
   $('#meet').hidden = true;
+  asking = false;
 }
 
 // ---------- start ----------
 
 $('#bubble-say').addEventListener('click', () => { void speak(lastSaid, settings.lang); });
-$('#sleep-again').addEventListener('click', () => { $('#sleep').hidden = true; sessionMs = 0; startRound(true); });
+wireHold($('#sleep-again'), async () => { if (await supervisor()) wake(true); });
+$('#rest-over').onclick = () => wake(false);
 wireGrownups();
 wireWalk();
 wireTour();
 renderJar();
 renderPath();
+renderScore();
+$('#hello-privacy').innerHTML = PRIVACY_NOTE;
 void loadManifest();
-try { speechSynthesis.getVoices(); } catch { /* none */ }
+try {
+  speechSynthesis.getVoices();
+  // The browser's voices arrive late; the voice choice lists them once they do.
+  speechSynthesis.addEventListener('voiceschanged', () => renderGrownups());
+} catch { /* none */ }
 
 const hello = $('#hello');
 let started = false;
@@ -1080,12 +1749,19 @@ $('#hello-play').addEventListener('click', async () => {
   hello.hidden = true;
   if (settings.remember) {
     await meet();
-    startRound(true);
+    begin();
     return;
   }
   void talk('welcome');
-  setTimeout(() => startRound(true), 2600);
+  setTimeout(begin, 2600);
 });
+
+/** Start playing, unless the pebbles are still asleep (a rest, or the day's limit). */
+function begin() {
+  const c = clockOf(progress);
+  const rest = whenToRest(progress, limitsNow(), c.sitting, c.today);
+  if (rest === 'go') startRound(true); else goodbye(rest);
+}
 $('#hello-tour').addEventListener('click', () => {
   if (started) return;
   hello.hidden = true;
@@ -1093,9 +1769,9 @@ $('#hello-tour').addEventListener('click', () => {
 });
 // Once, for a grown-up: may the game offer to remember children?
 $('#hello-allow').hidden = settings.remember !== null;
-$('#allow-yes').onclick = () => { settings.remember = true; save(); $('#hello-allow').hidden = true; };
+$('#allow-yes').onclick = () => { settings.remember = true; settings.privacy = Date.now(); save(); $('#hello-allow').hidden = true; };
 $('#allow-no').onclick = () => { $('#hello-allow').hidden = true; };
-$('#hello-pebbles').replaceChildren(...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => pebbleEl(k)));
+$('#hello-pebbles').replaceChildren(...[1, 2, 3].map(k => pebbleEl(k)));
 
 // A plain anchor such as #l40 opens lesson 40 directly (for grown-ups and
 // screenshots); #l40-dots shows the dots, #l40-munsell the Munsell set;

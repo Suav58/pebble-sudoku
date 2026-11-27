@@ -35,7 +35,8 @@
 
     <section id="tray" class="tray" aria-label="Pebbles"></section>
 
-    <button id="gu-open" class="gu-open" aria-label="Grown-ups: hold to open">Grown-ups</button>
+    <button id="gu-open" class="gu-open" aria-label="Supervisory controls: hold to open"><span class="tick" aria-hidden="true"></span>supervisory controls</button>
+    <button id="score" class="score" hidden aria-label="Score"></button>
 
     <nav id="walk" class="walk" hidden aria-label="Walk-through">
       <span class="walk-title">Walk-through</span>
@@ -67,11 +68,12 @@
       <div id="hello-pebbles" class="hello-pebbles"></div>
       <button id="hello-play" class="play">Play</button>
       <button id="hello-tour" class="play tour-start">Watch the walk through the garden</button>
-      <p class="hello-note">Sound on, please. A grown-up can hold the “Grown-ups” button for settings.</p>
+      <p class="hello-note">Sound on, please. A supervisor can hold “supervisory controls” (bottom corner) for settings.</p>
       <div id="hello-allow" class="hello-allow" hidden>
-        <p><strong>For a grown-up, once:</strong> this game can offer to remember a child by their name, recorded in their own voice, and, if they like, a picture from the camera. It stays in this browser only and is never sent anywhere. The child still decides each time.</p>
+        <p><strong>For a supervisor, once:</strong> this game can offer to remember a child by their name, recorded in their own voice, and, if they like, a picture from the camera. It stays in this browser only and is never sent anywhere. The child still decides each time.</p>
+        <details class="privacy-more"><summary>The privacy note in full</summary><div id="hello-privacy" class="privacy"></div></details>
         <div class="gu-row">
-          <button id="allow-yes" class="primary">Allow</button>
+          <button id="allow-yes" class="primary">I agree; allow it</button>
           <button id="allow-no">Not now</button>
         </div>
       </div>
@@ -101,50 +103,145 @@
   <div id="sleep" class="overlay" hidden>
     <div class="card">
       <div class="moon" aria-hidden="true"></div>
-      <button id="sleep-again" class="play small">One more day (grown-ups)</button>
+      <button id="rest-over" class="next" hidden aria-label="Play again"><span class="pebble big" style="--c: #5E7D4A"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" /></svg></button>
+      <button id="sleep-again" class="play small hold">Supervisor: hold to play on</button>
     </div>
   </div>
 
   <div id="grownups" class="overlay" hidden>
     <div class="card grownups">
-      <h2>For grown-ups</h2>
+      <h2>Supervisory controls</h2>
       <p id="gu-lesson"></p>
       <p id="gu-numbers" class="numbers"></p>
+
+      <details id="gu-sec-children" open>
+        <summary>Children</summary>
+        <p id="gu-who" class="numbers"></p>
+        <div id="gu-children" class="gu-children"></div>
+        <div class="gu-row">
+          <button id="gu-add">Add a child (the game asks them)</button>
+          <label for="gu-remember"><input type="checkbox" id="gu-remember" /> Offer to remember a child (their own recorded name, a picture if they like; kept in this browser only)</label>
+        </div>
+        <div class="gu-row">
+          <label for="gu-next">When I close this panel
+            <select id="gu-next"></select>
+          </label>
+        </div>
+      </details>
+
+      <details id="gu-sec-record">
+        <summary>Record and score</summary>
+        <div class="gu-row">
+          <label for="gu-record-who">Child <select id="gu-record-who"></select></label>
+        </div>
+        <label for="gu-consent" class="consent"><input type="checkbox" id="gu-consent" /> I asked the child if it is all right to keep the score of their progress, and the child gave verbal consent.</label>
+        <p id="gu-consent-when" class="numbers"></p>
+        <div class="gu-row">
+          <label for="gu-keep">The record
+            <select id="gu-keep"><option value="off">Disabled: nothing kept beyond where the child is on the path</option><option value="on">Enabled: every garden is kept (time, wrong tries, help, pace answers)</option></select>
+          </label>
+          <label for="gu-show-score">The child's score
+            <select id="gu-show-score"><option value="hidden">Hidden</option><option value="always">Shown always</option><option value="tap">Shown on demand (a tap shows it for 5 seconds)</option></select>
+          </label>
+          <button id="gu-export">Download the record (CSV)</button>
+        </div>
+        <table class="history">
+          <thead><tr><th>When</th><th>Lesson</th><th>Wells</th><th>Time</th><th>Wrong tries</th><th>Shown</th></tr></thead>
+          <tbody id="gu-history"></tbody>
+        </table>
+      </details>
+
+      <details id="gu-sec-time">
+        <summary>Time</summary>
+        <div class="gu-row">
+          <label for="gu-sitting">One sitting
+            <select id="gu-sitting"><option value="growing">Grows slowly, 6 to 15 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="0">No limit</option></select>
+          </label>
+          <label for="gu-rest">Rest before the next sitting
+            <select id="gu-rest"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select>
+          </label>
+          <label for="gu-daily">A whole day
+            <select id="gu-daily"><option value="0">No daily limit</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select>
+          </label>
+        </div>
+        <p class="numbers">Only time with the child's hands on the game counts; a minute without a touch stops the clock. When a limit is reached the pebbles go to sleep after the garden in play. A supervisor can let the child play on (holding the button, and the PIN when one is set); playing on the same day is not counted as a new day.</p>
+      </details>
+
+      <details id="gu-sec-voice">
+        <summary>Language and narrator</summary>
+        <div class="gu-row">
+          <label for="gu-lang">Language
+            <select id="gu-lang"></select>
+          </label>
+          <label for="gu-narrator">Narrator
+            <select id="gu-narrator"></select>
+          </label>
+          <label for="gu-synth">Computer voice, for sentences not recorded
+            <select id="gu-synth"></select>
+          </label>
+          <label for="gu-voice"><input type="checkbox" id="gu-voice" /> Voice</label>
+          <button id="gu-test">Test the voice</button>
+        </div>
+        <p id="gu-voices" class="numbers"></p>
+        <div class="gu-row">
+          <label for="gu-palette">Pebbles
+            <select id="gu-palette"><option value="okabe-ito">Okabe-Ito extended</option><option value="munsell">Munsell 9 hue</option></select>
+          </label>
+          <label for="gu-dots"><input type="checkbox" id="gu-dots" /> Dots on pebbles</label>
+        </div>
+      </details>
+
+      <details id="gu-sec-lessons">
+        <summary>Lessons</summary>
+        <div class="gu-row">
+          <button id="gu-show">Put one pebble in (counts as help)</button>
+          <button id="gu-walk">Walk through the lessons</button>
+          <button id="gu-tour">Watch the tour</button>
+        </div>
+        <p class="numbers">The walk-through lets you step through every lesson, place pebbles, and see what the child sees after a garden. The child's own progress is kept apart and comes back when you leave it.</p>
+      </details>
+
+      <details id="gu-sec-login">
+        <summary>Supervisor login</summary>
+        <p id="gu-pin-state" class="numbers"></p>
+        <div class="gu-row">
+          <button id="gu-pin-set">Set a PIN</button>
+          <button id="gu-pin-clear" class="quiet">Remove the PIN</button>
+        </div>
+        <p class="numbers">The PIN is a lock against small fingers, not a safe: it is kept (as a hash) in this browser, like everything else. Without a PIN, holding the button is the only lock.</p>
+      </details>
+
+      <details id="gu-sec-privacy">
+        <summary>Privacy</summary>
+        <div id="gu-privacy-text" class="privacy"></div>
+        <p id="gu-privacy-state" class="numbers"></p>
+        <div class="gu-row"><button id="gu-privacy-ok">I have read this and agree</button></div>
+      </details>
+
       <div class="gu-row">
-        <button id="gu-show">Put one pebble in (counts as help)</button>
-        <button id="gu-walk">Walk through the lessons</button>
-        <button id="gu-tour">Watch the tour</button>
-      </div>
-      <p class="numbers">The walk-through lets you step through every lesson, place pebbles, and see what the child sees after a garden. The child's own progress is kept apart and comes back when you leave it.</p>
-      <div class="gu-row">
-        <label for="gu-palette">Pebbles
-          <select id="gu-palette"><option value="okabe-ito">Okabe-Ito extended</option><option value="munsell">Munsell 9 hue</option></select>
-        </label>
-        <label for="gu-lang">Voice language
-          <select id="gu-lang"><option value="en">English</option><option value="ru">Русский</option></select>
-        </label>
-        <label for="gu-dots"><input type="checkbox" id="gu-dots" /> Dots on pebbles</label>
-        <label for="gu-voice"><input type="checkbox" id="gu-voice" /> Voice</label>
-        <button id="gu-test">Test the voice</button>
-      </div>
-      <p id="gu-voices" class="numbers"></p>
-      <h3>Children</h3>
-      <p id="gu-who" class="numbers"></p>
-      <div id="gu-children" class="gu-children"></div>
-      <div class="gu-row">
-        <label for="gu-remember"><input type="checkbox" id="gu-remember" /> Offer to remember a child (their own recorded name, a picture if they like; kept in this browser only)</label>
-        <button id="gu-switch">Who is playing?</button>
-      </div>
-      <table class="history">
-        <thead><tr><th>Lesson</th><th>Wells</th><th>Time</th><th>Wrong tries</th><th>Shown</th></tr></thead>
-        <tbody id="gu-history"></tbody>
-      </table>
-      <div class="gu-row">
-        <button id="gu-reset" class="quiet">Start over</button>
         <button id="gu-close" class="primary">Back to the garden</button>
       </div>
     </div>
   </div>
+
+  <div id="pace" class="overlay" hidden>
+    <div class="card pace">
+      <button id="pace-slower" class="pace-pick" aria-label="Slower"><span aria-hidden="true">🐢</span></button>
+      <button id="pace-right" class="pace-pick yes" aria-label="Just right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
+      <button id="pace-faster" class="pace-pick" aria-label="Faster"><span aria-hidden="true">🐇</span></button>
+    </div>
+  </div>
+
+  <div id="pin" class="overlay" hidden>
+    <div class="card pin">
+      <p id="pin-title">Supervisor PIN</p>
+      <p id="pin-dots" class="pin-dots"></p>
+      <div id="pin-keys" class="pin-keys"></div>
+      <div class="gu-row"><button id="pin-cancel" class="quiet">Cancel</button><button id="pin-ok" class="primary">OK</button></div>
+    </div>
+  </div>
+
+  <input id="photo-file" type="file" accept="image/*" hidden />
 
   <script type="module" src="/src/main.ts"></script>
 </body>

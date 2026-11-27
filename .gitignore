@@ -26,3 +26,4 @@ dist-single/
 
 # Screenshots written by the click-through tests
 /*.png
+dist-enriched/

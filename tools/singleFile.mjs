@@ -1,19 +1,20 @@
 // Builds the one-file preview (everything inlined) for publishing as a page.
-//   node tools/singleFile.mjs [out.html]
+//   node tools/singleFile.mjs [out.html]        (MODE=enriched for the enriched narrative)
 import { execSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const out = process.argv[2] ?? 'dist-single/pebble-sudoku.html';
 const build = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), 'pebble-'));
-execSync('npx vite build -c tools/single.config.ts', { stdio: 'inherit', env: { ...process.env, OUT: build } });
+execSync(`npx vite build -c tools/single.config.ts --mode ${process.env.MODE ?? 'production'}`, { stdio: 'inherit', env: { ...process.env, OUT: build } });
 const assets = join(build, 'assets');
 const pick = ext => readFileSync(join(assets, readdirSync(assets).find(f => f.endsWith(ext))), 'utf8');
 const css = pick('.css');
 const js = pick('.js').replace(/<\/script/g, '<\\/script');
 const src = readFileSync('index.html', 'utf8');
 const body = src.slice(src.indexOf('<body>') + 6, src.indexOf('<script type="module"'));
+mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `<title>Pebble Sudoku</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">

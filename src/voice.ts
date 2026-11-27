@@ -3,24 +3,43 @@
  *
  * The child hears recorded sentences when they exist, the browser's own
  * voice when they do not, and silence (the text stays on screen) when
- * neither works. Recordings live in public/audio/<lang>/<id>.<ext> and are
- * listed in public/audio/manifest.json, which the studio (studio.html) and
- * `npm run audio-manifest` keep up to date.
+ * neither works. Recordings live in
+ * public/audio/<narrative>/<lang>/<narrator>/<id>.<ext> (the older
+ * public/audio/<lang>/<id>.<ext> counts as the vanilla narrator "main") and
+ * are listed in public/audio/manifest.json, which the studio (studio.html)
+ * and `npm run audio-manifest` keep up to date. Several narrators can read
+ * the same language; a grown-up picks one. The enriched narrative uses the
+ * vanilla recording of any sentence it leaves unchanged.
  *
  * Browser voices are unreliable: Chrome on Linux has none unless
  * speech-dispatcher is installed, and some embedded pages refuse speech.
  */
-import { type Lang, type LineId, text } from './words';
+import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, text, vanillaText } from './words';
 
-export type Manifest = Record<Lang, Partial<Record<LineId, string>>>;
+/** "<narrative>/<lang>/<narrator>" → sentence → file under audio/. */
+export type Manifest = Record<string, Partial<Record<LineId, string>>>;
 
 /** A sentence from the catalogue, or a clip such as a child's own name. */
 export type Said = LineId | { clip: string };
 
 let enabled = true;
-let manifest: Manifest = { en: {}, ru: {} };
+let manifest: Manifest = {};
+/** The chosen narrator; '' is whoever recorded most, 'browser' the browser's voice. */
+let narrator = '';
 let playing: HTMLAudioElement | null = null;
 let queue: { items: Said[]; lang: Lang; done: () => void } | null = null;
+
+/** The browser voice chosen for each language, by name; none: the first that fits. */
+let synthChoice: Partial<Record<Lang, string>> = {};
+
+export function setSynthVoices(choice: Partial<Record<Lang, string>>) {
+  synthChoice = choice;
+}
+
+/** The names of the browser's voices for a language (system voices such as Piper among them). */
+export function synthVoiceNames(lang: Lang): string[] {
+  try { return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith(lang)).map(v => v.name); } catch { return []; }
+}
 
 export function setVoice(on: boolean) {
   enabled = on;
@@ -30,12 +49,42 @@ export function setVoice(on: boolean) {
 export async function loadManifest(): Promise<void> {
   try {
     const r = await fetch('audio/manifest.json', { cache: 'no-cache' });
-    if (r.ok) manifest = { en: {}, ru: {}, ...(await r.json()) };
+    if (r.ok) manifest = normalise(await r.json());
   } catch { /* no recordings: browser voice */ }
 }
 
+/** The first manifests had one voice per language: {en: {...}, ru: {...}}. */
+function normalise(m: Manifest): Manifest {
+  const out: Manifest = {};
+  for (const [k, v] of Object.entries(m)) out[k.includes('/') ? k : `vanilla/${k}/main`] = v;
+  return out;
+}
+
+export function setNarrator(name: string) { narrator = name; }
+
+/** The narrators who recorded anything in this language. */
+export function narrators(lang: Lang): string[] {
+  const names = Object.keys(manifest).filter(k => k.split('/')[1] === lang && Object.keys(manifest[k]).length).map(k => k.split('/')[2]);
+  return [...new Set(names)];
+}
+
+function who(lang: Lang): string {
+  if (narrator === 'browser') return '';
+  const all = narrators(lang);
+  if (all.includes(narrator)) return narrator;
+  return all.sort((a, b) => LINE_IDS.filter(id => fileFor(id, lang, b)).length - LINE_IDS.filter(id => fileFor(id, lang, a)).length)[0] ?? '';
+}
+
+function fileFor(id: LineId, lang: Lang, name: string): string | undefined {
+  const own = manifest[`${NARRATIVE}/${lang}/${name}`]?.[id];
+  if (own || NARRATIVE === 'vanilla') return own;
+  return text(id, lang) === vanillaText(id, lang) ? manifest[`vanilla/${lang}/${name}`]?.[id] : undefined;
+}
+
+/** How many sentences the chosen narrator has recorded for this narrative. */
 export function recordedCount(lang: Lang): number {
-  return Object.keys(manifest[lang] ?? {}).length;
+  const name = who(lang);
+  return name ? LINE_IDS.filter(id => fileFor(id, lang, name)).length : 0;
 }
 
 export function browserVoices(lang: Lang): number {
@@ -68,7 +117,8 @@ function next(): void {
   if (!q) return;
   if (!q.items.length) { queue = null; q.done(); return; }
   const item = q.items.shift()!;
-  const file = typeof item === 'string' ? manifest[q.lang]?.[item] : undefined;
+  const name = who(q.lang);
+  const file = typeof item === 'string' && name ? fileFor(item, q.lang, name) : undefined;
   const url = typeof item === 'string' ? (file ? `audio/${file}` : null) : item.clip;
   if (url) {
     const a = new Audio(url);
@@ -88,18 +138,24 @@ function next(): void {
 }
 
 function synth(id: LineId, q: NonNullable<typeof queue>): void {
-  // Some browsers never end an utterance they cannot say (no voices):
-  // move on after a generous reading time all the same.
-  let moved = false;
+  // Some browsers never end an utterance they cannot say (no voices): move
+  // on after a generous reading time all the same. Once the voice has
+  // started, wait for its end instead: a slow voice (Piper loads its model
+  // for every sentence) must not be cut off by the next sentence.
+  let moved = false, started = false;
   const go = (after: number) => { if (!moved && queue === q) { moved = true; setTimeout(next, after); } };
-  setTimeout(() => go(0), 2500 + text(id, q.lang).length * 110);
+  const reading = 2500 + text(id, q.lang).length * 110;
+  setTimeout(() => { if (!started) go(0); }, reading);
+  setTimeout(() => go(0), 4 * reading + 15000);
   try {
     const s = window.speechSynthesis;
     const u = new SpeechSynthesisUtterance(text(id, q.lang));
-    u.lang = q.lang === 'en' ? 'en-GB' : 'ru-RU';
-    const v = s.getVoices().find(x => x.lang.toLowerCase().startsWith(q.lang));
+    u.lang = LANGS.find(l => l.code === q.lang)!.speech;
+    const fits = s.getVoices().filter(x => x.lang.toLowerCase().startsWith(q.lang));
+    const v = fits.find(x => x.name === synthChoice[q.lang]) ?? fits[0];
     if (v) u.voice = v;
     u.rate = 0.82;
+    u.onstart = () => { started = true; };
     u.onend = () => go(250);
     u.onerror = () => go(0);
     // Chrome drops an utterance spoken in the same tick as cancel().

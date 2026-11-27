@@ -11,6 +11,21 @@
  * got, not who played it.
  */
 
+/**
+ * Whether a record is kept, and whether the child sees a score: consent
+ * first (a supervisor attests that the child agreed, aloud), then the
+ * supervisor's choice.
+ */
+export interface RecordPrefs {
+  consent: boolean;
+  /** When the consent was given (ms since 1970). */
+  consentAt?: number;
+  keep: boolean;
+  show: 'hidden' | 'always' | 'tap';
+}
+
+export const NO_RECORD: RecordPrefs = { consent: false, keep: false, show: 'hidden' };
+
 export interface Child {
   id: string;
   created: number;
@@ -19,6 +34,7 @@ export interface Child {
   /** Their own pebble (a colour index), when there is no picture. */
   pebble?: number;
   hasName: boolean;
+  record?: RecordPrefs;
 }
 
 const LIST = 'pebble-sudoku-children';
@@ -30,6 +46,11 @@ export function loadChildren(): Child[] {
 
 export function saveChildren(list: Child[]) {
   try { localStorage.setItem(LIST, JSON.stringify(list)); } catch { /* full or private */ }
+}
+
+/** Replace one child's entry (a new picture, sign or record choice). */
+export function updateChild(c: Child) {
+  saveChildren(loadChildren().map(x => (x.id === c.id ? c : x)));
 }
 
 export function loadChildProgress<T>(id: string): T | null {
@@ -145,13 +166,30 @@ export async function openCamera(video: HTMLVideoElement): Promise<MediaStream |
 
 /** A small square picture from the middle of the video. */
 export function snap(video: HTMLVideoElement, px = 160): string {
+  return square(video, video.videoWidth, video.videoHeight, px, true);
+}
+
+function square(src: CanvasImageSource, w: number, h: number, px: number, mirror: boolean): string {
   const c = document.createElement('canvas');
   c.width = c.height = px;
-  const side = Math.min(video.videoWidth, video.videoHeight);
+  const side = Math.min(w, h);
   const g = c.getContext('2d')!;
   // Mirrored, as the child saw it on the screen.
-  g.translate(px, 0);
-  g.scale(-1, 1);
-  g.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, px, px);
+  if (mirror) { g.translate(px, 0); g.scale(-1, 1); }
+  g.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, px, px);
   return c.toDataURL('image/jpeg', 0.82);
+}
+
+/**
+ * A picture from a file, cut to the same small square: any format the
+ * browser can show (JPEG, PNG, WebP, GIF, AVIF, and HEIC on Safari).
+ * Only the small square is kept; the file itself is not.
+ */
+export async function pictureFromFile(f: File, px = 160): Promise<string | null> {
+  try {
+    const bmp = await createImageBitmap(f);
+    const out = square(bmp, bmp.width, bmp.height, px, false);
+    bmp.close();
+    return out;
+  } catch { return null; }
 }
