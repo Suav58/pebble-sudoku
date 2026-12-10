@@ -49,7 +49,7 @@ import { swapColours } from './generate';
 import { puzzleFor } from './lessonPuzzle';
 import { type Child, NO_RECORD, type RecordPrefs, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
 import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, freshProgress, need, nextSitting, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
-import { type PaletteName, pebble } from './palette';
+import { type PaletteName, palette, pebble } from './palette';
 import type { Puzzle } from './puzzle';
 import { rng } from './random';
 import { type Move, type Technique, findMoves } from './solver';
@@ -262,10 +262,27 @@ function talk(...items: Said[]): Promise<void> {
   b.classList.remove('pop');
   void b.offsetWidth;
   b.classList.add('pop');
-  return (saying = speak(items, settings.lang));
+  const p = speak(items, settings.lang);
+  talking = true;
+  void p.then(() => { if (saying === p) talking = false; });
+  return (saying = p);
 }
 
 let saying: Promise<void> = Promise.resolve();
+/** Something is being said right now. */
+let talking = false;
+
+/** A supervisor has the panel open, or the child is being asked something: the game waits. */
+const held = () => asking || !$('#grownups').hidden;
+
+/**
+ * A new and important sentence: the piles dim and nothing can be touched
+ * until it has been said, and a breath after.
+ */
+async function teach(...items: Said[]): Promise<void> {
+  app.classList.add('listening');
+  try { await talk(...items); await sleep(200); } finally { app.classList.remove('listening'); }
+}
 
 /**
  * Wait until nothing is being said. A sentence that follows another on its
@@ -276,6 +293,8 @@ async function quiet(): Promise<void> {
   for (;;) {
     const now = saying;
     await now;
+    // Nothing scheduled is said over the supervisory controls or over a question to the child.
+    if (held()) { await sleep(300); continue; }
     if (saying === now) return;
   }
 }
@@ -421,6 +440,9 @@ function renderBoard() {
   board.style.setProperty('--cols', String(s.cols));
   board.style.setProperty('--rows', String(s.rows));
   board.dataset.n = String(s.n);
+  // Once the grey pebble is in play, empty wells go paler, so grey is not taken for an empty well.
+  const grey = palette(settings.palette).findIndex(p => p.name === 'grey') + 1;
+  board.classList.toggle('pale', grey > 0 && s.n >= grey);
   board.classList.toggle('awaiting', round.held > 0);
   for (let i = 0; i < size(s); i++) {
     const b = document.createElement('button');
@@ -677,7 +699,7 @@ function maybeIntroduce() {
     if (round !== r || r.finished) return;
     // The idea first, then its real name: children take words seriously.
     const idea: LineId = !m.unit ? 'idea.well' : m.unit.kind === 'box' ? 'idea.room' : m.unit.kind === 'row' ? 'idea.row' : 'idea.tower';
-    void talk(about(idea, m.value), m.unit ? 'term.hidden' : 'term.naked');
+    void teach(about(idea, m.value), m.unit ? 'term.hidden' : 'term.naked');
     // The words swell slowly while the child's eyes are elsewhere, breathe
     // out, and then the place to look lights up, and stays lit a good while.
     const bubble = $('#bubble');
@@ -724,7 +746,7 @@ function startRound(firstOfLesson: boolean) {
     progress = { ...progress, inChapter: { chapter: l.chapter, rounds: n } };
   }
   const r = round;
-  if (!touring) void quiet().then(() => { if (round === r) void talk(startLine(l, opens)); });
+  if (!touring) void quiet().then(() => { if (round === r) void (opens ? teach : talk)(startLine(l, opens)); });
   maybeIntroduce();
   renderGrownups();
   renderWalk();
@@ -809,11 +831,20 @@ async function maybeAskPace(signal: PaceSignal) {
   asking = false;
 }
 
+/**
+ * How often in a row the child tapped the forward pebble before the words
+ * were over. Twice: short words ("Yes!") instead of the praise, until the
+ * child takes their time again.
+ */
+let hurried = 0;
+
 function tellEvents(events: ProgressEvent[], then: () => void) {
-  const lines: LineId[] = [variant('done')];
+  const short = hurried >= 2;
+  const lines: LineId[] = [short ? variant('quick') : variant('done')];
   let magic = false, lookBack = false;
   for (const e of events) {
-    if (e.kind === 'again') lines.push(e.streak === 0 ? 'again.slip' : e.need - e.streak === 1 ? 'again.one' : 'again.two');
+    // What is new is said in full all the same: a stone, a chapter, an old game.
+    if (e.kind === 'again' && !short) lines.push(e.streak === 0 ? 'again.slip' : e.need - e.streak === 1 ? 'again.one' : 'again.two');
     if (e.kind === 'stone') lines.push('stone');
     if (e.kind === 'chapter') { lines.push('chapter'); magic = true; }
     if (e.kind === 'look-back') lookBack = true;
@@ -822,14 +853,27 @@ function tellEvents(events: ProgressEvent[], then: () => void) {
   }
   talk(...lines);
   const next = () => (lookBack ? showLookBack(then) : then());
-  setTimeout(() => (magic ? pebbleMagic(() => showNext(next)) : showNext(next)), 2200);
+  setTimeout(() => (magic ? pebbleMagic(() => showNext(next)) : showNext(next)), short ? 600 : 2200);
 }
 
 /** A big pebble over the board; the child decides when to go on. */
 function showNext(then: () => void) {
   const btn = $('#next');
   btn.hidden = false;
-  btn.onclick = () => { btn.hidden = true; then(); };
+  btn.classList.remove('waiting');
+  const shown = Date.now();
+  btn.onclick = async () => {
+    if (btn.classList.contains('waiting')) return;
+    // Tapped while the words go on: they are finished, over the full garden, before the next one.
+    if (talking) hurried++;
+    else if (Date.now() - shown > 4000) hurried = 0;
+    btn.classList.add('waiting');
+    await quiet();
+    await sleep(200);
+    btn.classList.remove('waiting');
+    btn.hidden = true;
+    then();
+  };
   if (progress.jar <= 2) setTimeout(async () => { await quiet(); if (!btn.hidden) void talk('next'); }, 3500);
 }
 
@@ -953,8 +997,6 @@ function goodbye(rest: 'later' | 'tomorrow') {
   // A day counts once, however often a supervisor lets the child play on.
   if (progress.lastDay !== today()) progress = { ...progress, sessions: progress.sessions + 1, lastDay: today() };
   save();
-  // A guest's garden ends with the sitting; the clock stays, so the rest holds.
-  if (!current && !walking()) forgetGuest();
   round = null;
   resting = rest;
   $('#rest-over').hidden = true;
@@ -997,7 +1039,7 @@ let unsaved = 0;
 setInterval(() => {
   const now = performance.now();
   // Only time with hands on the game counts: a minute without a touch stops the clock.
-  if (round && !round.finished && !document.hidden && !asking && Date.now() - lastTouch < 60000) {
+  if (round && !round.finished && !document.hidden && !held() && Date.now() - lastTouch < 60000) {
     const dt = now - round.lastTick;
     round.activeMs += dt;
     if (!walking() && !touring) {
@@ -1012,16 +1054,16 @@ setInterval(() => {
   if (round && !walking() && !touring && !asking && !document.hidden && settings.remember
     && Date.now() - lastTouch > 5 * 60000 && $('#grownups').hidden) void login();
   // Fifteen: the guest is forgotten.
-  if (!current && !walking() && !touring && resting === null && lastTouch > guestForgotAt && Date.now() - lastTouch > GUEST_FORGET_MS) guestGone();
+  if (!current && !walking() && !touring && lastTouch > guestForgotAt && Date.now() - lastTouch > GUEST_FORGET_MS) guestGone();
 }, 500);
 
 /** When the guest was last forgotten for want of a touch (ms since 1970). */
 let guestForgotAt = 0;
 
 /**
- * The guest's garden is forgotten. The faces, when they are on screen,
- * stay: a tap on the guest then starts afresh. Otherwise the game goes back
- * to its first screen, as if just opened.
+ * The guest's garden is forgotten. The faces, or the sleeping pebbles,
+ * when they are on screen, stay: the guest then starts afresh. Otherwise
+ * the game goes back to its first screen, as if just opened.
  */
 function guestGone() {
   guestForgotAt = Date.now();
@@ -1029,7 +1071,8 @@ function guestGone() {
   renderJar();
   renderPath();
   renderScore();
-  if (asking || !started) return;
+  // Asleep, or the faces on screen: they stay; the next to play starts afresh.
+  if (asking || !started || resting !== null) return;
   void speak([], settings.lang);
   round = null;
   $('#board').replaceChildren();
@@ -1044,15 +1087,25 @@ document.addEventListener('keydown', () => { lastTouch = Date.now(); }, true);
 
 // ---------- the supervisor ----------
 
+/** Which build this is, for the panel's header and the About section. */
+function buildLine(): string {
+  const b = __BUILD__;
+  const when = (iso: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const mode = NARRATIVE === 'enriched' ? 'enriched' : 'standard';
+  const commit = b.commit ? `last commit ${b.commit}, ${when(b.committed)}` : 'not from a git checkout';
+  return `Pebble Sudoku ${b.version} · mode: ${mode} · ${commit} · ${b.uncommitted ? 'with changes not committed yet · ' : ''}built ${when(b.built)}`;
+}
+
 function renderGrownups() {
+  $('#gu-build').textContent = buildLine();
+  $('#gu-about-build').textContent = buildLine();
   const l = lesson();
   const c = clockOf(childProgress ?? progress);
   const sit = sittingBudget(progress, settings.limits);
   $('#gu-lesson').textContent = `${l.id} · ${CHAPTERS[l.chapter].name} · ${l.shape.rows}×${l.shape.cols}, ${l.holes} wells.${/^\d+ wells\.$/.test(l.note) ? '' : ' ' + l.note}`;
   $('#gu-numbers').textContent =
     `Clean solves in a row: ${progress.streak} of ${need(l, progress)}${progress.tempo ? ` (the child asked for ${progress.tempo > 0 ? 'a slower' : 'a faster'} pace)` : ''}. Expected ${expectedSeconds(l)} s; this child ~${predictedSeconds(progress, l)} s. ` +
-    `This sitting ${Math.round(c.sitting / 60)} min${sit === Infinity ? '' : ` of ${sit / 60}`}; today ${Math.round(c.today / 60)} min${limitsNow().daily ? ` of ${limitsNow().daily}` : ''}. Days played: ${progress.sessions}. Jar: ${progress.jar}.` +
-    (NARRATIVE === 'enriched' ? ' Narrative: enriched.' : '');
+    `This sitting ${Math.round(c.sitting / 60)} min${sit === Infinity ? '' : ` of ${sit / 60}`}; today ${Math.round(c.today / 60)} min${limitsNow().daily ? ` of ${limitsNow().daily}` : ''}. Days played: ${progress.sessions}. Jar: ${progress.jar}.`;
   const voices = LANGS.map(x => `${x.name} ${recordedCount(x.code)}`).join(', ');
   $('#gu-voices').textContent =
     `Recorded sentences (of ${LINE_IDS.length}, chosen narrator): ${voices}. Browser voices for ${LANGS.find(x => x.code === settings.lang)!.name}: ${browserVoices(settings.lang)}. ` +
@@ -1759,7 +1812,7 @@ async function login(): Promise<void> {
   const h = new Date().getHours();
   const greet: LineId = h >= 5 && h < 12 ? 'greet.morning' : h >= 12 && h < 18 ? 'greet.afternoon' : h >= 18 && h < 22 ? 'greet.evening' : 'greet.hello';
   $('#meet').hidden = false;
-  const who = await pickFace(kids(), greet, kids().length ? 'name.remind' : 'who.ask');
+  const who = await pickFace(kids(), greet, kids().length ? 'name.remind' : 'who.ask', ...(before === null ? ['guest.warn' as LineId] : []));
   // A guest within the fifteen minutes finds the garden still here.
   const guestOn = who === 'guest' && before === null && guestNo === guestBefore;
   await met(who, 'back.again', guestOn ? 'guest.on' : 'remember.no');
@@ -1769,7 +1822,7 @@ async function login(): Promise<void> {
 }
 
 async function met(who: Child | 'new' | 'guest', line: LineId, asGuest: LineId = 'remember.no'): Promise<void> {
-  if (who === 'new') { if (!current) forgetGuest(); return meetNew(); }
+  if (who === 'new') return meetNew();
   meetPanel(null);
   if (who === 'guest') {
     useChild(null);
@@ -1855,6 +1908,8 @@ async function meetNew(): Promise<void> {
     try { await keepName(child.id, name.blob); child.hasName = true; } catch { /* no IndexedDB: no name kept */ }
   }
   saveChildren([...kids(), child]);
+  // A guest who wants to be remembered keeps the garden's place on the path.
+  if (!current && !walking()) saveChildProgress(child.id, { ...(childProgress ?? progress), history: [] });
   useChild(child);
   $('#meet-faces').replaceChildren(faceEl(child));
   meetPanel('#meet-faces');

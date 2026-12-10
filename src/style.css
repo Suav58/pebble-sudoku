@@ -109,6 +109,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   transition: box-shadow .2s, background .2s;
 }
 .well:disabled { cursor: default; }
+/* With the grey pebble in play, the empty wells go paler. */
+.board.pale { --well: #E9E4DA; --well-deep: #CFC7B8; }
+.board.pale .well.room-alt { background: radial-gradient(circle at 50% 38%, #C9C1B2, #E0DACE 70%); filter: none; }
 .well.room-right { margin-right: calc(var(--room) - var(--gap)); }
 .well.room-below { margin-bottom: calc(var(--room) - var(--gap)); }
 /* The walls between rooms: light cream seams drawn in the room gaps. Each
@@ -181,7 +184,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .pile .pebble.top { --size: 100%; width: 80%; }
 .pile .rest { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; min-height: 11px; }
 .pile.held { background: var(--sun); transform: translateY(-8px); box-shadow: 0 6px 0 var(--moss); }
-.pile.empty { opacity: .25; }
+/* An empty pile keeps its colour as a ring: faded, black would pass for grey. */
+.pile.empty .pebble.top { background: transparent; box-shadow: inset 0 0 0 3px var(--c); opacity: .7; }
 
 /* ---------- next, overlays, grown-ups ---------- */
 .garden { position: relative; }
@@ -374,3 +378,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+
+/* A new and important sentence: the piles dim and wait until it has been said. */
+.listening .tray .pile:not(.call) { opacity: .45; transition: opacity .4s; }
+.listening .tray, .listening .board { pointer-events: none; }
+/* The forward pebble, tapped while the words go on: it waits, still, until they end. */
+.next.waiting { animation: none; opacity: .6; }
+/* OK: dark marine blue. */
+#pin-ok, #lookback-ok { background: #1F3A5F; border-color: #1F3A5F; color: #F4F0E8; }

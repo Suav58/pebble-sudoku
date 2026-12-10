@@ -134,12 +134,20 @@ the child picks a pebble instead.
   for the child.
 - **Piles** are counted (nine of each colour, a pile can run out) only once
   the board has rooms. On a line or a small square, an empty pile would give
-  the answer away, so the piles there never run out.
+  the answer away, so the piles there never run out. An empty pile keeps
+  its colour as a ring (faded, a black pebble would pass for a grey one).
+- **The grey pebble:** once it is in play (the nine-colour gardens of the
+  Okabe & Ito set), the empty wells go paler, so grey is not taken for an
+  empty well.
 
 ## Supervisory controls
 
 A small box marked *supervisory controls*, in the corner, held for a second;
-then the PIN, when one is set. The panel folds into sections:
+then the PIN, when one is set. Under its title, a line says which build it
+is: the version, the mode (standard or enriched), the last commit and its
+date, whether there are changes not committed yet, and when it was built
+(the About section says the same, with what the game is and its sources).
+The panel folds into sections:
 
 - **Children:** each remembered child (by number and the date they were met,
   never by name; tap the face to hear the name), with *Plays now*, *New
@@ -193,18 +201,38 @@ someone else starts their own.
 
 **A guest is not kept.** A guest's garden lives in memory, and in the
 tab's sessionStorage so that a reload does not lose it. It is forgotten
-after 15 minutes without a touch, at the goodbye, when the tab is closed,
-when someone new or a remembered child plays, or when a supervisor taps
-*End the guest's play*. Between 5 and 15 minutes a tap on the guest face
-brings the same garden back (*Let us go on with the garden that is here.*:
-the game cannot know whether it is the same child, so it does not say so);
-after 15, the guest starts afresh at the first lesson. When the faces are
-not on screen at 15 minutes, the game goes back to its first screen. Only
-a clock is kept for guests, for the device and nobody in particular: the
-minutes guests played today and when the last sitting ended, so that rests
-and the day's limit still hold. Guests have no record and no score.
+after 15 minutes without a touch (asleep or awake), when the tab is
+closed, when a remembered child plays, or when a supervisor taps *End the
+guest's play*. A supervisor's "play on" after a sitting keeps it. After
+5 minutes the faces ask who is there, and a guest also hears: *You are
+playing as a guest, so I do not keep your garden. If you like, I can
+remember you now: tap the plus. Or tap the guest and go on. When you
+leave, this garden will be forgotten.* A guest who taps the plus and says
+yes keeps the garden's place on the path. A tap on the guest face brings
+the same garden back (*Let us go on with the garden that is here.*: the
+game cannot know whether it is the same child, so it does not say so);
+after 15 minutes, the guest starts afresh at the first lesson. When the
+faces are not on screen at 15 minutes, the game goes back to its first
+screen. Only a clock is kept for guests, for the device and nobody in
+particular: the minutes guests played today and when the last sitting
+ended, so that rests and the day's limit still hold. Guests have no record
+and no score.
 
 ## The child's own pace
+
+**Words before the next garden.** A tap on the big green pebble while the
+words are still being said waits: the words end over the full garden, and
+the next garden comes a breath later. Two such taps in a row, and the
+praise shrinks to a word (*Yes!*, *Good!*, *Done it!*), though a stone, a
+new chapter or an old game is still told in full; a tap that comes a few
+seconds after the words end brings the full praise back.
+
+**New and important words.** A chapter's first sentence and a new idea
+are said with the piles dimmed and the garden still: nothing can be
+touched until the sentence is over, and a breath after. Nothing the game
+says by itself (the next garden's line, a hint, a reminder) is said while
+the supervisory controls are open or the child is being asked something,
+and the clock stops meanwhile.
 
 **Racing.** Five quick tries, three or more of them wrong, within ten
 seconds: the piles rest, and the child hears the words Suav said to a real
@@ -230,11 +258,11 @@ The child hears, in this order of preference: a **recorded sentence**, the
 are unreliable: Chrome on Linux has none unless speech-dispatcher is
 installed, and some embedded pages refuse speech.
 
-The vanilla speech is 85 fixed sentences per language (`src/words.ts`, and
+The vanilla speech is 89 fixed sentences per language (`src/words.ts`, and
 `src/lang/` for French, Polish and Spanish; `RECORDING_SCRIPT.md` and
 `RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each). No colour
 is named in it, because the pebble that matters glows instead, so every
-sentence is recorded whole. The enriched narrative has 102 sentences (its
+sentence is recorded whole. The enriched narrative has 106 sentences (its
 script lists them); the few that name a colour are recorded in pieces, as
 the studio shows.
 
@@ -370,7 +398,7 @@ have played.
 
 ```sh
 npm run dev           # play it
-npm test              # curriculum, puzzles, mastery, symmetries (76 tests)
+npm test              # curriculum, puzzles, mastery, symmetries (77 tests)
 npm run curriculum    # print every lesson with its expected time and growth
 npm run simulate      # the model children above
 npm run small-boards  # which ideas small boards can ever need (exhaustive, ~90 s)
@@ -384,6 +412,8 @@ npx vite preview --port 4179 & node tools/clickThrough.mjs  # real clicks in Chr
 node tools/meetAndTour.mjs    # the tour and the meeting, with Chrome's fake camera and microphone
 node tools/sleepKey.mjs       # the sitting limit and the supervisor's hold to play on
 node tools/supervisor.mjs     # PIN, consent and score, Polish, racing, the pace question, login, rest
+node tools/guestForget.mjs    # the guest: kept 15 minutes, the warning, remembered now, the hold, forgotten
+node tools/flow.mjs           # words before the next garden, short praise, the quiet panel, the header, pale wells
 ```
 
 `#l40` at the end of the address opens lesson 40 directly (`#l40-dots`,
@@ -391,7 +421,7 @@ node tools/supervisor.mjs     # PIN, consent and score, Polish, racing, the pace
 
 ## Not done yet
 
-- The recordings themselves (85 vanilla sentences per language, and the enriched ones).
+- The recordings themselves (89 vanilla sentences per language, and the enriched ones).
 - Chinese (planned, with Kimi).
 - Saying yes or no aloud instead of tapping (possible offline, with a small
   on-device model, later).

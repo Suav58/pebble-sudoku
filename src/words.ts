@@ -87,6 +87,9 @@ export const LINES = {
 
   'done.1': { when: 'The garden is full.', en: 'The garden is full!', ru: 'Сад полон!' },
   'done.2': { when: 'Same.', en: 'All done. Every pebble is home.', ru: 'Готово. Все камешки дома.' },
+  'quick.1': { when: 'The garden is full, and the child went on quickly twice in a row: a short word instead of the praise.', en: 'Yes!', ru: 'Да!' },
+  'quick.2': { when: 'Same.', en: 'Good!', ru: 'Хорошо!' },
+  'quick.3': { when: 'Same.', en: 'Done it!', ru: 'Получилось!' },
   'again.slip': { when: 'After a garden with slips: the same lesson again.', en: 'Let us do one more like this.', ru: 'Давай ещё один такой.' },
   'again.one': { when: 'Clean garden; one more clean one passes the lesson.', en: 'No slips! One more like that and you cross a stone.', ru: 'Без ошибок! Ещё один такой, и ты перейдёшь на новый камень.' },
   'again.two': { when: 'Clean garden; two more clean ones pass the lesson.', en: 'No slips! Two more and you cross a stone.', ru: 'Без ошибок! Ещё два, и ты перейдёшь на новый камень.' },
@@ -124,6 +127,7 @@ export const LINES = {
   'name.remind': { when: 'Login: after the greeting; the faces of the remembered children are shown.', en: 'Can you remind me what your name is? Find yourself and tap.', ru: 'Напомни мне, как тебя зовут? Найди себя и нажми.' },
   'back.again': { when: 'Login: after the child\'s own recorded name, coming back the same day.', en: 'There you are. Let us go on.', ru: 'Вот и ты. Продолжим.' },
   'guest.on': { when: 'Login: a guest taps the guest face again within 15 minutes; the garden in play waits under the faces.', en: 'Let us go on with the garden that is here.', ru: 'Продолжим с садом, который здесь.' },
+  'guest.warn': { when: 'Login: a guest was playing; said after the greeting, while the faces are shown.', en: 'You are playing as a guest, so I do not keep your garden. If you like, I can remember you now: tap the plus. Or tap the guest and go on. When you leave, this garden will be forgotten.', ru: 'Ты играешь как гость, поэтому я не храню твой сад. Если хочешь, я могу запомнить тебя прямо сейчас: нажми плюс. Или нажми на гостя и играй дальше. Когда ты уйдёшь, этот сад забудется.' },
   'nice.meet': { when: 'After the child\'s own recorded name, at the end of meeting.', en: 'Nice to meet you!', ru: 'Приятно познакомиться!' },
 
   'tour.intro': { when: 'Tour: the beginning.', en: 'This is a walk through the whole garden. It takes about four minutes. Just watch.', ru: 'Это прогулка по всему саду. Она займёт минуты четыре. Просто смотри.' },

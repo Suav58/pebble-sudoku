@@ -93,6 +93,22 @@ await wait(1000);
 // Headless Chrome has no voice, so one sentence follows the other at once: the order is what counts.
 console.log('the guest afresh:', (await page.evaluate(() => window.__said)).join(' … / '), '… |', await kept());
 
+// ---- 6 minutes again: the guest hears the garden is not kept, and asks to be remembered: the garden's place goes along
+await solveOne();
+await skew(6);
+await until(() => visible('#meet-faces'));
+console.log('the warning:', await say());
+await page.click('#meet-faces .face.new');
+await until(() => visible('#meet-yes'));
+await page.click('#meet-yes');
+// No microphone here: the name is skipped; no picture; a pebble of their own.
+await until(() => visible('#meet-no'), 30000);
+await page.click('#meet-no');
+await until(() => visible('#meet-pick'), 30000);
+await page.click('#meet-pick button');
+await playing();
+console.log('remembered now:', await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('pebble-sudoku-children'))[0]; return `jar ${JSON.parse(localStorage.getItem('pebble-sudoku-child-' + c.id)).jar}`; }), '|', await kept());
+
 // ---- without remembering, 16 minutes: back to the first screen
 await solveOne();
 await page.evaluate(() => {
@@ -104,6 +120,26 @@ await page.reload();
 await page.click('#hello-play');
 await playing();
 console.log('not remembering, playing:', await kept());
+
+// ---- a sitting ends; a grown-up's hold lets the guest play on, garden and all
+await page.evaluate(() => {
+  const s = JSON.parse(localStorage.getItem('pebble-sudoku-v1'));
+  s.settings.limits = { sitting: 5, daily: 0, rest: 60, endOfDay: 0 };
+  localStorage.setItem('pebble-sudoku-v1', JSON.stringify(s));
+});
+await page.reload();
+await page.click('#hello-play');
+await playing();
+await skew(6);
+await solveOne();
+console.log('asleep:', await until(() => visible('#sleep')), '|', await kept());
+const box = await (await page.$('#sleep-again')).boundingBox();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.down();
+await wait(1200);
+await page.mouse.up();
+await playing();
+console.log('after the hold, the guest goes on:', await kept());
 await skew(16);
 console.log('back to the first screen:', await until(() => visible('#hello')), '|', await kept(), '| board empty:', (await garden()) === '');
 

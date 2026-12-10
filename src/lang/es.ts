@@ -41,6 +41,9 @@ export const lines: Record<BaseId, string> = {
 
   'done.1': '¡El jardín está lleno!',
   'done.2': '¡Ya está! Todas las piedrecitas están en casa.',
+  'quick.1': '¡Sí!',
+  'quick.2': '¡Bien!',
+  'quick.3': '¡Lo lograste!',
   'again.slip': 'Hagamos otro como este.',
   'again.one': '¡Sin tropiezos! Uno más así y cruzas a otra piedra del camino.',
   'again.two': '¡Sin tropiezos! Dos más y cruzas a otra piedra del camino.',
@@ -78,6 +81,7 @@ export const lines: Record<BaseId, string> = {
   'name.remind': '¿Me recuerdas cómo te llamas? Búscate y toca ahí.',
   'back.again': '¡Ahí estás! Sigamos.',
   'guest.on': 'Sigamos con el jardín que está aquí.',
+  'guest.warn': 'Estás jugando como invitado, así que no guardo tu jardín. Si quieres, puedo recordarte ahora: toca el más. O toca al invitado y sigue. Cuando te vayas, este jardín se olvidará.',
   'nice.meet': '¡Qué gusto conocerte!',
 
   'tour.intro': 'Este es un paseo por todo el jardín. Dura unos cuatro minutos. Tú solo mira.',

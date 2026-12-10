@@ -6,7 +6,7 @@ vanilla one is the enriched sentence; an empty cell, or the vanilla text,
 keeps the vanilla sentence and its recording. A language is a column
 (English, Русский, Français, Polski, Español).
 
-102 sentences. Files: `public/audio/enriched/<language>/<narrator>/<sentence>.webm`;
+106 sentences. Files: `public/audio/enriched/<language>/<narrator>/<sentence>.webm`;
 the studio (`npm run dev`, then /studio.html, narrative: enriched) names and
 places them for you.
 
@@ -70,6 +70,9 @@ speaker fits any child.
 | 43 | `look.room` | Look at this bed. | Посмотри на эту комнату. | The child is stuck: a room glows. |
 | 44 | `done.1` | The garden is full! | Сад полон! | The garden is full. |
 | 45 | `done.2` | All done. Every pebble is home. | Готово. Все камешки дома. | Same. |
+| 45a | `quick.1` | Yes! | Да! | The garden is full, and the child went on quickly twice in a row: a short word instead of the praise. |
+| 45b | `quick.2` | Good! | Хорошо! | Same. |
+| 45c | `quick.3` | Done it! | Получилось! | Same. |
 | 46 | `again.slip` | Let us do one more like this. | Давай ещё один такой. | After a garden with slips: the same lesson again. |
 | 47 | `again.one` | No slips! One more like that and you cross a stone. | Без ошибок! Ещё один такой, и ты перейдёшь на новый камень. | Clean garden; one more clean one passes the lesson. |
 | 48 | `again.two` | No slips! Two more and you cross a stone. | Без ошибок! Ещё два, и ты перейдёшь на новый камень. | Clean garden; two more clean ones pass the lesson. |
@@ -106,6 +109,7 @@ speaker fits any child.
 | 79 | `name.remind` | Can you remind me what your name is? Find yourself and tap. | Напомни мне, как тебя зовут? Найди себя и нажми. | Login: after the greeting; the faces of the remembered children are shown. |
 | 80 | `back.again` | There you are. Let us go on. | Вот и ты. Продолжим. | Login: after the child's own recorded name, coming back the same day. |
 | 80a | `guest.on` | Let us go on with the garden that is here. | Продолжим с садом, который здесь. | Login: a guest taps the guest face again within 15 minutes; the garden in play waits under the faces. |
+| 80b | `guest.warn` | You are playing as a guest, so I do not keep your garden. If you like, I can remember you now: tap the plus. Or tap the guest and go on. When you leave, this garden will be forgotten. | Ты играешь как гость, поэтому я не храню твой сад. Если хочешь, я могу запомнить тебя прямо сейчас: нажми плюс. Или нажми на гостя и играй дальше. Когда ты уйдёшь, этот сад забудется. | Login: a guest was playing; said after the greeting, while the faces are shown. |
 | 81 | `nice.meet` | Nice to meet you! | Приятно познакомиться! | After the child's own recorded name, at the end of meeting. |
 | 82 | `tour.intro` | This is a walk through the whole garden. It takes about four minutes. Just watch. | Это прогулка по всему саду. Она займёт минуты четыре. Просто смотри. | Tour: the beginning. |
 | 83 | `tour.missing` | First: who is missing? Every colour lives once in a line, so the last empty well is easy. Sudoku solvers call it a full house. | Сначала: кого не хватает? В ряду каждый цвет живёт по разу, поэтому последняя ямка — лёгкая. Любители судоку называют это «фулл-хаус». | Tour: lines of pebbles fill up. |
