@@ -22,7 +22,7 @@ function scan(rel: string, key: string, lang: string) {
     const m = /^(.+)\.(webm|ogg|mp3|m4a|wav)$/.exec(f);
     if (!m) continue;
     const id = m[1].replace(new RegExp(`^${lang}-`), '');
-    if (!(LINE_IDS as string[]).includes(id.replace(/~\d$/, '')) && !id.startsWith('colour.')) { console.warn(`  ${rel}/${f}: no sentence called "${id}"`); continue; }
+    if (!(LINE_IDS as string[]).includes(id.replace(/@[a-z-]+$/, ''))) { console.warn(`  ${rel}/${f}: no sentence called "${id}"`); continue; }
     (manifest[key] ??= {})[id] = `${rel}/${f}`;
   }
 }

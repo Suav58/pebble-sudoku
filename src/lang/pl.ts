@@ -38,6 +38,7 @@ export const lines: Record<BaseId, string> = {
   'look.row': 'Popatrz na ten rząd.',
   'look.tower': 'Popatrz na tę wieżę.',
   'look.room': 'Popatrz na ten pokój.',
+  'look.line': 'Popatrz na kamyki w kupkach na dole, jeden po drugim. Którego z nich brakuje w ogrodzie?',
 
   'done.1': 'Ogród jest pełny!',
   'done.2': 'Gotowe. Każdy kamyk jest w domu.',

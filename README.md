@@ -37,9 +37,40 @@ What the enriched narrative adds, beyond its fuller sentences:
   *tower*, and *pebble bed* for a *room*: the 3×3 square is one full pebble
   bed, and from the 4×4 board on we see more of the garden, with many beds.
 - **Colours named.** "Where can the yellow pebble go?" A sentence with a
-  colour slot (`{pebble}`) is recorded in two parts around it, and each
-  colour once as a phrase ("the yellow pebble"); the game joins them, or
-  the computer voice says the whole sentence.
+  colour slot (`{pebble}`) is recorded whole, once for every colour of the
+  pebbles in use: nothing is stitched together, so any reader, not only a
+  trained one, can record it. The studio lists each one written out.
+- **The lines.** The first line says where the piles are (orange on the
+  left, sky blue in the centre, bluish green on the right) and how to tap,
+  click or drag. A first wrong pebble: *Hm… I think you will have to try
+  again.* A second: the colours named from left to right, to repeat
+  aloud. The right one: *Great! The orange pebble was missing, and you
+  found it!* Each longer line names its new colour (*Look! We have a new
+  colour…*, then *Another new colour…*), and pebble magic on a line says
+  the order does not matter.
+- **How far.** A stone crossed says how far the child has come: *You are
+  managing a line of five pebbles now*, a pebble bed of nine, a garden of
+  four beds; at the first stone of the 4×4 garden, *Do you still remember
+  your first line of three pebbles?…*
+- **Colours come back by name.** The 4×4, 6×6 and 9×9 openings name the
+  colours that come back. At 6×6 the child is asked *Do you remember the
+  rule?*: yes leads in with *Good. Let us say it together:*, no with *Here
+  it is:*, and the rule follows either way.
+- **Hints that explain.** Stuck, the first two times in a garden: *There
+  is only one place left in this row…*, or, for a hidden single, *Look at
+  the garden. Now focus on this bed. The green pebbles in the rows and
+  columns around it keep it out of the other wells…*, with those pebbles
+  glowing. Later, the short *Look at this bed.*
+- **Mistakes that explain.** *This colour cannot go into this well,
+  because it is already in this row. But there is another well in this bed
+  where it can go.* Tried again in the same row: *Is there any well in this
+  row where this colour can go?*; a third time: *I don't think any well in
+  this row can be good for this colour.*
+- **Praise that shortens.** A well that could take only one colour: *You
+  looked at the row, the column and the bed, and found that only orange
+  was missing*, each glowing as it is named; the next time in the lesson
+  *Row, column, bed… Yes, only orange fits*; then *The orange pebble?
+  Yes!*
 - **The palette.** A sentence that names the first colours (the welcome,
   the 4×4 and 6×6 openings) has a `.munsell` twin, said when a supervisor
   chose the Munsell pebbles.
@@ -119,6 +150,11 @@ preview, which refuses both) the game says "My ears do not work here" and
 the child picks a pebble instead.
 
 ## How the child plays
+
+- **Stuck on a line** (both narratives): *Look at the pebbles in the piles
+  at the bottom, one by one. Which of them is missing in the garden?*, as
+  the piles glow. A row has nothing to compare on a line, so *Look at this
+  row* is not said there.
 
 - **Moving a pebble:** tap a pile, then tap a well; the pebble flies there.
   Or drag the pebble from its pile onto a well. While a pebble is in hand
@@ -258,13 +294,14 @@ The child hears, in this order of preference: a **recorded sentence**, the
 are unreliable: Chrome on Linux has none unless speech-dispatcher is
 installed, and some embedded pages refuse speech.
 
-The vanilla speech is 89 fixed sentences per language (`src/words.ts`, and
+The vanilla speech is 90 fixed sentences per language (`src/words.ts`, and
 `src/lang/` for French, Polish and Spanish; `RECORDING_SCRIPT.md` and
 `RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each). No colour
 is named in it, because the pebble that matters glows instead, so every
-sentence is recorded whole. The enriched narrative has 106 sentences (its
-script lists them); the few that name a colour are recorded in pieces, as
-the studio shows.
+sentence is recorded whole. The enriched narrative has 169 sentences (its
+script lists them); the ones that name a colour are recorded whole too,
+once for every colour: the studio's *Pebbles* choice (Okabe & Ito, Munsell
+or both) says which colours to list.
 
 Recording:
 
@@ -414,6 +451,7 @@ node tools/sleepKey.mjs       # the sitting limit and the supervisor's hold to p
 node tools/supervisor.mjs     # PIN, consent and score, Polish, racing, the pace question, login, rest
 node tools/guestForget.mjs    # the guest: kept 15 minutes, the warning, remembered now, the hold, forgotten
 node tools/flow.mjs           # words before the next garden, short praise, the quiet panel, the header, pale wells
+npm run build:enriched && npx vite preview --outDir dist-enriched --port 4180 & node tools/enrichedFlow.mjs  # the enriched upgrade
 ```
 
 `#l40` at the end of the address opens lesson 40 directly (`#l40-dots`,
@@ -421,7 +459,7 @@ node tools/flow.mjs           # words before the next garden, short praise, the 
 
 ## Not done yet
 
-- The recordings themselves (89 vanilla sentences per language, and the enriched ones).
+- The recordings themselves (90 vanilla sentences per language, and the enriched ones).
 - Chinese (planned, with Kimi).
 - Saying yes or no aloud instead of tapping (possible offline, with a small
   on-device model, later).

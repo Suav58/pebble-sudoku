@@ -14,7 +14,7 @@
  * Browser voices are unreliable: Chrome on Linux has none unless
  * speech-dispatcher is installed, and some embedded pages refuse speech.
  */
-import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, piecesOf, text, vanillaText } from './words';
+import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, text, vanillaText, withColour } from './words';
 
 /** "<narrative>/<lang>/<narrator>" → sentence → file under audio/. */
 export type Manifest = Record<string, Record<string, string>>;
@@ -75,7 +75,7 @@ function who(lang: Lang): string {
   return all.sort((a, b) => LINE_IDS.filter(id => fileFor(id, lang, b)).length - LINE_IDS.filter(id => fileFor(id, lang, a)).length)[0] ?? '';
 }
 
-/** A recorded sentence, part of one (id~1) or colour phrase (colour.<name>). */
+/** A recorded sentence, or one said with a colour (id@colour). */
 function fileFor(id: string, lang: Lang, name: string): string | undefined {
   const own = manifest[`${NARRATIVE}/${lang}/${name}`]?.[id];
   if (own || NARRATIVE === 'vanilla' || !(LINE_IDS as string[]).includes(id)) return own;
@@ -120,41 +120,28 @@ function next(): void {
   const item = q.items.shift()!;
   const name = who(q.lang);
   if (typeof item === 'object' && 'line' in item) {
-    // Recorded in pieces around the colour: play them close together; else the voice says it whole.
-    const files = name ? piecesOf(item.line, item.colour, q.lang)?.map(k => fileFor(k, q.lang, name)) : undefined;
-    if (files?.length && files.every(Boolean)) { pieces(files.map(f => `audio/${f}`), q, filled(text(item.line, q.lang), item.colour, q.lang)); return; }
-    synth(filled(text(item.line, q.lang), item.colour, q.lang), q);
+    // A sentence with a colour is recorded whole, once for every colour; else the voice says it.
+    const whole = filled(text(item.line, q.lang), item.colour, q.lang);
+    const file = name && item.colour ? fileFor(withColour(item.line, item.colour), q.lang, name) : undefined;
+    if (file) { play(`audio/${file}`, q, () => synth(whole, q)); return; }
+    synth(whole, q);
     return;
   }
   const file = typeof item === 'string' && name ? fileFor(item, q.lang, name) : undefined;
   const url = typeof item === 'string' ? (file ? `audio/${file}` : null) : item.clip;
-  if (url) {
-    const a = new Audio(url);
-    playing = a;
-    let fellBack = false;
-    const fallBack = () => {
-      if (fellBack || queue !== q) return;
-      fellBack = true;
-      if (typeof item === 'string') synth(text(item, q.lang), q); else next();
-    };
-    a.onended = () => { if (queue === q) setTimeout(next, 350); };
-    a.onerror = fallBack;
-    a.play().catch(fallBack);
-    return;
-  }
+  if (url) { play(url, q, () => (typeof item === 'string' ? synth(text(item, q.lang), q) : next())); return; }
   synth(text(item as LineId, q.lang), q);
 }
 
-/** The recorded pieces of one sentence, one after another with hardly a gap. */
-function pieces(urls: string[], q: NonNullable<typeof queue>, whole: string): void {
-  const [url, ...rest] = urls;
+/** One recording; when it cannot be played, `fallBack`. */
+function play(url: string, q: NonNullable<typeof queue>, fallBack: () => void): void {
   const a = new Audio(url);
   playing = a;
   let fellBack = false;
-  const fallBack = () => { if (!fellBack && queue === q) { fellBack = true; synth(whole, q); } };
-  a.onended = () => { if (queue !== q) return; if (rest.length) pieces(rest, q, whole); else setTimeout(next, 350); };
-  a.onerror = fallBack;
-  a.play().catch(fallBack);
+  const fail = () => { if (!fellBack && queue === q) { fellBack = true; fallBack(); } };
+  a.onended = () => { if (queue === q) setTimeout(next, 350); };
+  a.onerror = fail;
+  a.play().catch(fail);
 }
 
 function synth(said: string, q: NonNullable<typeof queue>): void {

@@ -229,6 +229,12 @@ interface Round {
   tries: { t: number; ok: boolean }[];
   /** The child raced in this round. */
   raced: boolean;
+  /** How many times the game showed where to look in this garden. */
+  hints: number;
+  /** The colour of the last pebble put in. */
+  lastPut?: number;
+  /** Wrong tries of a colour in a unit that already holds it: "k:kind:index" → how many. */
+  noTries: Map<string, number>;
 }
 
 let round: Round | null = null;
@@ -600,13 +606,15 @@ async function placeAt(i: number, from?: DOMRect) {
     r.busy = false;
     if (round !== r) return;
     r.cells[i] = k;
+    r.lastPut = k;
     clack(true);
     if (pebblesLeft(k) === 0) r.held = 0;
     renderBoard();
     cellEl(i).classList.add('landed');
     if (isComplete(s, r.cells)) { finish(); return; }
     r.tries.push({ t: performance.now(), ok: true });
-    if (!touring && move && (move.technique !== 'full-house' || Math.random() < 0.3) && Math.random() < 0.55) talk(about(variant(`praise.${ideaOf(move.technique)}`), k));
+    if (!touring && move?.technique === 'naked' && has('praise.see', settings.lang)) praiseWell(i, k);
+    else if (!touring && move && (move.technique !== 'full-house' || Math.random() < 0.3) && Math.random() < 0.55) talk(about(variant(`praise.${ideaOf(move.technique)}`), k));
     maybeIntroduce();
     return;
   }
@@ -614,12 +622,18 @@ async function placeAt(i: number, from?: DOMRect) {
   r.tries.push({ t: performance.now(), ok: false });
   r.triesAt.set(i, (r.triesAt.get(i) ?? 0) + 1);
   const no = conflicts(s, r.cells, i, k);
-  if (no.length) {
+  if (s.rows === 1 && has('try.again', settings.lang) && r.mistakes <= 2) {
+    // A line: first "try again"; then the colours named, left to right.
+    spotlight(no, 'says-no', 2600);
+    if (r.mistakes === 1) talk('try.again');
+    else { r.hints = Math.max(r.hints, 1); for (let c = 1; c <= s.n; c++) callPile(c, 6000); talk(forPalette(`names.${s.n}` as LineId, settings.palette, settings.lang)); }
+  } else if (no.length) {
     const j = no[0];
     const kind: UnitKind = rowOf(s, j) === rowOf(s, i) && s.cols === s.n ? 'row' : colOf(s, j) === colOf(s, i) && s.rows === s.n ? 'col' : 'box';
-    spotlight(unitCells(s, kind, kind === 'row' ? rowOf(s, i) : kind === 'col' ? colOf(s, i) : boxOf(s, i)), 'lit', 2600);
+    const index = kind === 'row' ? rowOf(s, i) : kind === 'col' ? colOf(s, i) : boxOf(s, i);
+    spotlight(unitCells(s, kind, index), 'lit', 2600);
     spotlight(no, 'says-no', 2600);
-    talk(kind === 'row' ? 'no.row' : kind === 'col' ? 'no.tower' : 'no.room');
+    talk(...whyNot(r, i, k, kind, index));
   } else {
     talk('no.other');
   }
@@ -627,6 +641,48 @@ async function placeAt(i: number, from?: DOMRect) {
   r.busy = false;
   if (!walking() && racing(r)) { await slowDown(r); return; }
   if ((r.triesAt.get(i) ?? 0) >= 3) lookHere(i);
+}
+
+/**
+ * Why a colour cannot go into a well. The vanilla narrative says where it
+ * already lives. The enriched one says it too, and where it can still go;
+ * tried again in the same row, column or bed: "Is there any well…?", and
+ * then "I don't think any well… can be good for this colour."
+ */
+function whyNot(r: Round, i: number, k: number, kind: UnitKind, index: number): LineId[] {
+  const s = r.puzzle.shape;
+  const name = unitName(kind);
+  if (!has(`no.any.${name}` as LineId, settings.lang)) return [`no.${name}` as LineId];
+  const key = `${k}:${kind}:${index}`;
+  const n = (r.noTries.get(key) ?? 0) + 1;
+  r.noTries.set(key, n);
+  if (n === 2) return [`no.any.${name}` as LineId];
+  if (n > 2) return [`no.none.${name}` as LineId];
+  // Another unit of this well that still needs the colour: it glows too.
+  const mine = ([['box', boxOf(s, i)], ['row', rowOf(s, i)], ['col', colOf(s, i)]] as [UnitKind, number][])
+    .filter(([u]) => u !== kind && (u === 'box' || (u === 'row' ? s.cols === s.n : s.rows === s.n)));
+  const needs = mine.find(([u, x]) => !unitCells(s, u, x).some(c => r.cells[c] === k));
+  if (!needs) return [`no.${name}` as LineId];
+  spotlight(unitCells(s, needs[0], needs[1]), 'lit', 4000);
+  return [`no.but.${name}.${unitName(needs[0])}` as LineId];
+}
+
+/** Naked singles found: the praise grows shorter as they grow familiar, lesson by lesson. */
+let wellPraise = { lesson: '', n: 0 };
+
+/** "You looked at the row, the column and the bed…": each glows as it is named. */
+function praiseWell(i: number, k: number) {
+  if (!round) return;
+  const s = round.puzzle.shape;
+  const l = lesson().id;
+  if (wellPraise.lesson !== l) wellPraise = { lesson: l, n: 0 };
+  const n = wellPraise.n++;
+  const id: LineId = n === 0 ? 'praise.see' : n === 1 ? 'praise.fits' : 'praise.yes';
+  talk(about(id, k));
+  if (n < 2) {
+    const parts: [UnitKind, number][] = [['row', rowOf(s, i)], ['col', colOf(s, i)], ['box', boxOf(s, i)]];
+    parts.forEach(([u, x], t) => setTimeout(() => spotlight(unitCells(s, u, x), 'lit', 1400), 600 + t * 1200));
+  }
 }
 
 /** Racing: of the last five tries, three or more wrong, all within ten seconds. */
@@ -672,14 +728,46 @@ function lookHere(i?: number) {
   const moves = findMoves(s, round.cells).filter(m => allowed.includes(m.technique));
   const m = (i !== undefined ? moves.find(x => x.cell === i) : undefined) ?? moves[0];
   if (!m) return;
+  round.hints++;
+  // A line has nothing to compare: the piles below are what to look at.
+  if (s.rows === 1) {
+    spotlight([m.cell], 'target', 5000);
+    for (let k = 1; k <= s.n; k++) callPile(k, 5000);
+    talk(round.hints === 2 && has(`names.${s.n}` as LineId, settings.lang) ? forPalette(`names.${s.n}` as LineId, settings.palette, settings.lang) : 'look.line');
+    return;
+  }
   if (m.unit) {
-    spotlight(unitCells(s, m.unit.kind, m.unit.index), 'lit', 5000);
-    talk(m.unit.kind === 'row' ? 'look.row' : m.unit.kind === 'col' ? 'look.tower' : 'look.room');
+    const unit = unitCells(s, m.unit.kind, m.unit.index);
+    const name = unitName(m.unit.kind);
+    // The first two times in a garden, the enriched narrative says why, and shows the pebbles that keep the colour out.
+    const why: LineId = m.technique === 'full-house' ? `look.last.${name}` : `look.hidden.${name}`;
+    if (round.hints <= 2 && has(why, settings.lang)) {
+      spotlight(unit, 'lit', 9000);
+      spotlight([m.cell], 'target', 9000);
+      if (m.technique !== 'full-house') { spotlight(blockers(s, round.cells, unit, m), 'says-no', 9000); callPile(m.value, 9000); }
+      talk(about(why, m.value));
+      return;
+    }
+    spotlight(unit, 'lit', 5000);
+    talk(`look.${name}`);
   } else {
     spotlight(units(s).filter(u => u.cells.includes(m.cell)).flatMap(u => u.cells), 'lit', 5000);
     spotlight([m.cell], 'target', 5000);
     talk('idea.well');
   }
+}
+
+/** What the sentences call a unit: a row, a tower (a column) or a room (a bed). */
+const unitName = (kind: UnitKind): 'row' | 'tower' | 'room' => (kind === 'row' ? 'row' : kind === 'col' ? 'tower' : 'room');
+
+/** The pebbles of colour m.value that keep it out of the unit's other empty wells. */
+function blockers(s: Shape, cells: Cells, unit: number[], m: Move): number[] {
+  const out = new Set<number>();
+  for (const c of unit) {
+    if (c === m.cell || cells[c]) continue;
+    for (const u of units(s)) if (u.cells.includes(c) && !u.cells.every(x => unit.includes(x))) for (const x of u.cells) if (cells[x] === m.value) out.add(x);
+  }
+  return [...out];
 }
 
 /** On the first round of a lesson that brings a new idea, the moment the
@@ -734,7 +822,7 @@ function startRound(firstOfLesson: boolean) {
   round = {
     puzzle, cells: puzzle.givens.slice(), held: 0, mistakes: 0, shown: 0, triesAt: new Map(),
     activeMs: 0, lastTick: performance.now(), lastAction: performance.now(), idleHinted: false,
-    firstOfLesson, introduced: false, busy: false, finished: false, tries: [], raced: false,
+    firstOfLesson, introduced: false, busy: false, finished: false, tries: [], raced: false, hints: 0, noTries: new Map(),
   };
   $('#next').hidden = true;
   app.dataset.chapter = String(l.chapter);
@@ -746,7 +834,14 @@ function startRound(firstOfLesson: boolean) {
     progress = { ...progress, inChapter: { chapter: l.chapter, rounds: n } };
   }
   const r = round;
-  if (!touring) void quiet().then(() => { if (round === r) void (opens ? teach : talk)(startLine(l, opens)); });
+  if (!touring) void quiet().then(async () => {
+    if (round !== r) return;
+    const line = startLine(l, opens, firstOfLesson);
+    if (!opens && !line.startsWith('colours.')) { void talk(line); return; }
+    await teach(line);
+    // Six colours, six beds: "Do you remember the rule?"
+    if (opens && l.chapter === 3 && has('rule', settings.lang) && round === r && !walking()) await askRule();
+  });
   maybeIntroduce();
   renderGrownups();
   renderWalk();
@@ -758,9 +853,12 @@ function startRound(firstOfLesson: boolean) {
  * In the enriched narrative the next few name the board ("Here is a new
  * pebble bed."), and then the variety takes over.
  */
-function startLine(l: Lesson, opens: boolean): LineId {
+function startLine(l: Lesson, opens: boolean, firstOfLesson = false): LineId {
   const starts: LineId[] = ['start.line', 'start.square', 'start.rooms4', 'start.rooms6', 'start.garden'];
   if (opens) return forPalette(starts[l.chapter], settings.palette, settings.lang);
+  // A longer line: its new colour, by name (the enriched narrative).
+  const colours = `colours.${l.shape.n}` as LineId;
+  if (firstOfLesson && l.chapter === 0 && LINE_IDS.includes(colours) && has(colours, settings.lang)) return forPalette(colours, settings.palette, settings.lang);
   const name = `start.name.${l.chapter + 1}` as LineId, more = `start.more.${l.chapter + 1}` as LineId;
   if (has(name, settings.lang) && (progress.inChapter?.rounds ?? 99) <= 3) return name;
   const pool = LINE_IDS.filter(id => id.startsWith('start.other.')).concat(has(more, settings.lang) ? [more] : []);
@@ -800,6 +898,7 @@ function finish() {
   setTimeout(() => $('#board').classList.remove('wave'), 1400);
   renderJar(true);
   renderPath();
+  const passed = LESSONS[before];
   tellEvents(r.events, async () => {
     if (!walking()) {
       const c = clockOf(progress);
@@ -808,7 +907,19 @@ function finish() {
       await maybeAskPace(signal);
     }
     startRound(progress.lesson !== before);
-  });
+  }, passed);
+}
+
+/** "Do you remember the rule?" Yes or no, and the rule all the same: the answer chooses how it is led in. */
+async function askRule() {
+  asking = true;
+  $('#meet').hidden = false;
+  meetPanel(null, true);
+  const yes = await yesNo();
+  meetPanel(null);
+  $('#meet').hidden = true;
+  asking = false;
+  await teach(yes ? 'rule.yes' : 'rule.no', 'rule');
 }
 
 /** "How is my pace?": when a garden says it may not suit, once a day at most. */
@@ -838,14 +949,17 @@ async function maybeAskPace(signal: PaceSignal) {
  */
 let hurried = 0;
 
-function tellEvents(events: ProgressEvent[], then: () => void) {
+function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = lesson()) {
   const short = hurried >= 2;
-  const lines: LineId[] = [short ? variant('quick') : variant('done')];
+  const s = round?.puzzle.shape;
+  // A line, in the enriched narrative: "Great! The orange pebble was missing, and you found it!"
+  const last = round?.lastPut;
+  const lines: Said[] = [short ? variant('quick') : s?.rows === 1 && last && has('found', settings.lang) ? about('found', last) : variant('done')];
   let magic = false, lookBack = false;
   for (const e of events) {
     // What is new is said in full all the same: a stone, a chapter, an old game.
     if (e.kind === 'again' && !short) lines.push(e.streak === 0 ? 'again.slip' : e.need - e.streak === 1 ? 'again.one' : 'again.two');
-    if (e.kind === 'stone') lines.push('stone');
+    if (e.kind === 'stone') lines.push(stoneLine(passed));
     if (e.kind === 'chapter') { lines.push('chapter'); magic = true; }
     if (e.kind === 'look-back') lookBack = true;
     if (e.kind === 'old-game') lines.push('old-game');
@@ -853,7 +967,15 @@ function tellEvents(events: ProgressEvent[], then: () => void) {
   }
   talk(...lines);
   const next = () => (lookBack ? showLookBack(then) : then());
-  setTimeout(() => (magic ? pebbleMagic(() => showNext(next)) : showNext(next)), short ? 600 : 2200);
+  const magicLine: LineId = s?.rows === 1 && has('magic.line', settings.lang) ? 'magic.line' : 'magic';
+  setTimeout(() => (magic ? pebbleMagic(() => showNext(next), magicLine) : showNext(next)), short ? 600 : 2200);
+}
+
+/** "You crossed a stone!": in the enriched narrative, with how far: a line of five, a bed, a garden. */
+function stoneLine(l: Lesson): LineId {
+  const ids: LineId[] = [`stone.line.${l.shape.n}` as LineId, 'stone.square', l.id === '3.1' ? 'stone.rooms4.first' : 'stone.rooms4', 'stone.rooms6', 'stone.garden'];
+  const id = ids[l.chapter];
+  return has(id, settings.lang) ? id : 'stone';
 }
 
 /** A big pebble over the board; the child decides when to go on. */
@@ -1817,6 +1939,8 @@ async function login(): Promise<void> {
   const guestOn = who === 'guest' && before === null && guestNo === guestBefore;
   await met(who, 'back.again', guestOn ? 'guest.on' : 'remember.no');
   lastTouch = Date.now();
+  // The pause was not being stuck: the 25 seconds before a hint start again.
+  if (round) { round.lastAction = performance.now(); round.idleHinted = false; }
   // The same child (or guest) goes on with the garden in play; someone else starts afresh.
   if ((current?.id ?? null) !== before || (!current && guestNo !== guestBefore) || !round) startRound(true);
 }

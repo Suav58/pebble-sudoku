@@ -18,19 +18,24 @@
  * ogg, mp3, m4a or wav will do after `npm run audio-manifest`.
  */
 import './studio.css';
-import { type Lang, type LineId, type Narrative, type Take, LANGS, LINE_IDS, colourTakes, takesOf, textIn, vanillaText, whenSaid } from './words';
+import { type Lang, type LineId, type Narrative, type Take, LANGS, LINE_IDS, takesOf, textIn, vanillaText, whenSaid } from './words';
+import { type PaletteName } from './palette';
 
 type Manifest = Record<string, Record<string, string>>;
 
-/** One thing to read aloud: a sentence, a part of one around a colour, or a colour phrase. */
-interface Item extends Take { id: LineId | null }
+/** One thing to read aloud: a sentence, or a sentence with one of the colours in it. */
+interface Item extends Take { id: LineId }
 
-/** Everything to record in this language and narrative, in order. */
+/**
+ * Everything to record in this language and narrative, in order. A
+ * sentence that names a colour is read whole, once for every colour of the
+ * chosen pebbles: a reader never has to stitch a sentence together.
+ */
 function items(): Item[] {
-  return [
-    ...LINE_IDS.flatMap(id => takesOf(narrative, id, lang).map(t => ({ ...t, id }))),
-    ...colourTakes(narrative, lang).map(t => ({ ...t, id: null })),
-  ];
+  // A sentence with a .munsell twin is said with the Okabe & Ito pebbles only; the twin with the Munsell ones.
+  const twin = (id: string) => (LINE_IDS as string[]).includes(`${id}.munsell`) && textIn(narrative, `${id}.munsell` as LineId, lang) !== '';
+  const needed = (id: LineId) => pebbles === 'both' || (pebbles === 'okabe-ito' ? !id.endsWith('.munsell') : !twin(id));
+  return LINE_IDS.filter(needed).flatMap(id => takesOf(narrative, id, lang, pebbles).map(t => ({ ...t, id })));
 }
 
 interface DirHandle {
@@ -43,6 +48,8 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 let lang: Lang = 'en';
 let narrative: Narrative = 'vanilla';
 let reader = 'main';
+/** Whose colours the colour sentences are read with. */
+let pebbles: PaletteName | 'both' = 'okabe-ito';
 const key = () => `${narrative}/${lang}/${reader}`;
 const folder = () => key();
 let at = 0;
@@ -79,11 +86,11 @@ function render() {
   const all = items();
   at = Math.min(at, all.length - 1);
   const it = all[at];
-  const when = it.id ? whenSaid(it.id) : 'A colour, said inside the sentences that name one. Read it as if in the middle of a sentence.';
-  const part = it.id && it.key !== it.id ? ' · a part of the sentence, around the colour' : '';
+  const when = whenSaid(it.id);
+  const part = it.colour ? ` · said with ${it.colour}` : '';
   $('#st-when').textContent = `${at + 1} of ${all.length} · ${it.key} · ${when}${part}${same(it) ? ' · unchanged in the enriched narrative: the vanilla take is used' : ''}`;
   $('#st-text').textContent = it.text;
-  $('#st-other').textContent = !it.id ? '' : lang === 'en' ? vanillaText(it.id, 'ru') : textIn(narrative, it.id, 'en');
+  $('#st-other').textContent = lang === 'en' ? vanillaText(it.id, 'ru') : textIn(narrative, it.id, 'en');
   $('#st-count').textContent = `${all.filter(done).length} of ${all.length} recorded in ${LANGS.find(l => l.code === lang)!.name}, ${narrative}, by “${reader}”.`;
   $('#st-rows').replaceChildren(...all.map((x, k) => {
     const tr = document.createElement('tr');
@@ -180,6 +187,7 @@ function go(d: number) {
 ($('#st-lang') as HTMLSelectElement).replaceChildren(...LANGS.map(l => new Option(l.name, l.code)));
 $('#st-lang').onchange = e => { lang = (e.target as HTMLSelectElement).value as Lang; render(); };
 $('#st-narrative').onchange = e => { narrative = (e.target as HTMLSelectElement).value as Narrative; render(); };
+$('#st-pebbles').onchange = e => { pebbles = (e.target as HTMLSelectElement).value as PaletteName | 'both'; at = 0; render(); };
 $('#st-reader').onchange = e => {
   const v = (e.target as HTMLInputElement).value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
   reader = v || 'main';

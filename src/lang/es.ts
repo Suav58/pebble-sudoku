@@ -38,6 +38,7 @@ export const lines: Record<BaseId, string> = {
   'look.row': 'Mira esta fila.',
   'look.tower': 'Mira esta torre.',
   'look.room': 'Mira esta habitación.',
+  'look.line': 'Mira los guijarros de los montones de abajo, uno por uno. ¿Cuál de ellos falta en el jardín?',
 
   'done.1': '¡El jardín está lleno!',
   'done.2': '¡Ya está! Todas las piedrecitas están en casa.',

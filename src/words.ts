@@ -84,6 +84,7 @@ export const LINES = {
   'look.row': { when: 'The child is stuck: a row glows.', en: 'Look at this row.', ru: 'Посмотри на этот ряд.' },
   'look.tower': { when: 'The child is stuck: a tower glows.', en: 'Look at this tower.', ru: 'Посмотри на эту башню.' },
   'look.room': { when: 'The child is stuck: a room glows.', en: 'Look at this room.', ru: 'Посмотри на эту комнату.' },
+  'look.line': { when: 'The child is stuck on a line: the piles at the bottom glow.', en: 'Look at the pebbles in the piles at the bottom, one by one. Which of them is missing in the garden?', ru: 'Посмотри на камешки внизу, по одному. Какого из них не хватает в саду?' },
 
   'done.1': { when: 'The garden is full.', en: 'The garden is full!', ru: 'Сад полон!' },
   'done.2': { when: 'Same.', en: 'All done. Every pebble is home.', ru: 'Готово. Все камешки дома.' },
@@ -171,6 +172,68 @@ export const ADDED = {
   'again.afternoon': 'After sleepy: the rest ends this afternoon.',
   'again.evening': 'After sleepy: the rest ends this evening, before the end of the playing day.',
   'again.tomorrow': 'After sleepy: no more playing today.',
+  'start.line.munsell': 'start.line, with the Munsell pebbles.',
+  'found': 'A line: the right pebble, the last one. {Pebble} is its colour.',
+  'try.again': 'A line: the first wrong pebble in this garden.',
+  'names.3': 'A line of three: the second wrong pebble in this garden, or the child is stuck. The colours are named from left to right.',
+  'names.3.munsell': 'names.3, with the Munsell pebbles.',
+  'names.4': 'Same, a line of four.',
+  'names.4.munsell': 'names.4, with the Munsell pebbles.',
+  'names.5': 'Same, a line of five.',
+  'names.5.munsell': 'names.5, with the Munsell pebbles.',
+  'names.6': 'Same, a line of six.',
+  'names.6.munsell': 'names.6, with the Munsell pebbles.',
+  'names.7': 'Same, a line of seven.',
+  'names.7.munsell': 'names.7, with the Munsell pebbles.',
+  'names.9': 'Same, a line of nine.',
+  'names.9.munsell': 'names.9, with the Munsell pebbles.',
+  'colours.4': 'The first line of four: a new colour.',
+  'colours.4.munsell': 'colours.4, with the Munsell pebbles.',
+  'colours.5': 'The first line of five: a new colour.',
+  'colours.5.munsell': 'colours.5, with the Munsell pebbles.',
+  'colours.6': 'The first line of six: a new colour.',
+  'colours.6.munsell': 'colours.6, with the Munsell pebbles.',
+  'colours.7': 'The first line of seven: a new colour.',
+  'colours.7.munsell': 'colours.7, with the Munsell pebbles.',
+  'colours.9': 'The first line of nine: two new colours.',
+  'colours.9.munsell': 'colours.9, with the Munsell pebbles.',
+  'start.garden.munsell': 'start.garden, with the Munsell pebbles.',
+  'rule.yes': 'After "Do you remember the rule?" (6×6): the child tapped yes. The rule follows.',
+  'rule.no': 'Same: the child tapped no. The rule follows.',
+  'rule': 'The rule, after rule.yes or rule.no.',
+  'stone.line.3': 'A stone crossed on a line of three.',
+  'stone.line.4': 'A stone crossed on a line of four.',
+  'stone.line.5': 'A stone crossed on a line of five.',
+  'stone.line.6': 'A stone crossed on a line of six.',
+  'stone.line.7': 'A stone crossed on a line of seven.',
+  'stone.line.9': 'A stone crossed on a line of nine.',
+  'stone.square': 'A stone crossed on the 3×3 pebble bed.',
+  'stone.rooms4.first': 'The first stone crossed in the 4×4 garden.',
+  'stone.rooms4': 'A later stone crossed in the 4×4 garden.',
+  'stone.rooms6': 'A stone crossed in the 6×6 garden.',
+  'stone.garden': 'A stone crossed in the big garden.',
+  'magic.line': 'Pebble magic on a line, at the end of the lines.',
+  'look.last.row': 'The child is stuck: a row with one empty well glows.',
+  'look.last.tower': 'The child is stuck: a column with one empty well glows.',
+  'look.last.room': 'The child is stuck: a bed with one empty well glows.',
+  'look.hidden.row': 'The child is stuck: a row glows, and the pebbles that keep {pebble} out of its other wells. The first two times in a garden; later look.row.',
+  'look.hidden.tower': 'Same, a column.',
+  'look.hidden.room': 'Same, a bed.',
+  'no.but.row.tower': 'Wrong pebble: the colour is already in the row; the column still needs it. Row and column glow.',
+  'no.but.row.room': 'Wrong pebble: the colour is already in the row; the bed still needs it.',
+  'no.but.tower.row': 'Wrong pebble: the colour is already in the column; the row still needs it.',
+  'no.but.tower.room': 'Wrong pebble: the colour is already in the column; the bed still needs it.',
+  'no.but.room.row': 'Wrong pebble: the colour is already in the bed; the row still needs it.',
+  'no.but.room.tower': 'Wrong pebble: the colour is already in the bed; the column still needs it.',
+  'no.any.row': 'The same colour tried again in a row that already has it (second time in this garden).',
+  'no.any.tower': 'Same, a column.',
+  'no.any.room': 'Same, a bed.',
+  'no.none.row': 'The same colour tried a third time in a row that already has it.',
+  'no.none.tower': 'Same, a column.',
+  'no.none.room': 'Same, a bed.',
+  'praise.see': 'Right pebble in a well that could take only one colour, the first time in this lesson. Row, column and bed glow in turn.',
+  'praise.fits': 'Same, the second time in this lesson.',
+  'praise.yes': 'Same, any later time: short, for the flow.',
 } as const;
 
 export type BaseId = keyof typeof LINES;
@@ -232,35 +295,24 @@ export function filled(t: string, colour: string | null, lang: Lang): string {
   return t.replace(SLOT, colour ? pebblePhrase(colour, lang, m[1] === 'P') : (m[1] === 'P' ? 'This pebble' : 'this pebble'));
 }
 
-/** One piece to record: a whole sentence, a part of one around a colour slot, or a colour phrase. */
-export interface Take { key: string; text: string }
+/** One thing to record: a sentence, or a sentence with a colour in it, whole. */
+export interface Take { key: string; text: string; colour?: string }
 
-/** What to record for a sentence: itself, or its parts around the colour slot. */
-export function takesOf(narrative: Narrative, id: LineId, lang: Lang): Take[] {
+/** The colours a sentence may be said with: those of the chosen pebbles. */
+export function colourNames(p: PaletteName | 'both'): string[] {
+  const all = p === 'both' ? [...palette('okabe-ito'), ...palette('munsell')] : palette(p);
+  return [...new Set(all.map(x => x.name))];
+}
+
+/** The file name of a sentence said with a colour: idea.room@sky-blue. */
+export const withColour = (id: string, colour: string) => `${id}@${colour.replace(/\s+/g, '-')}`;
+
+/** What to record for a sentence: itself, or itself once for every colour it can name. */
+export function takesOf(narrative: Narrative, id: LineId, lang: Lang, p: PaletteName | 'both'): Take[] {
   const t = textIn(narrative, id, lang);
-  const m = SLOT.exec(t);
-  if (!m) return t ? [{ key: id, text: t }] : [];
-  const [a, b] = [t.slice(0, m.index).trim(), t.slice(m.index + m[0].length).trim()];
-  return [...(a ? [{ key: `${id}~1`, text: `${a} …` }] : []), ...(b ? [{ key: `${id}~2`, text: `… ${b}` }] : [])];
-}
-
-/** The colour phrases, once each across both palettes, when any sentence has a slot. */
-export function colourTakes(narrative: Narrative, lang: Lang): Take[] {
-  if (!LINE_IDS.some(id => SLOT.test(textIn(narrative, id, lang)))) return [];
-  const names = [...new Set([...palette('okabe-ito'), ...palette('munsell')].map(p => p.name))];
-  return names.map(n => ({ key: colourKey(n), text: pebblePhrase(n, lang) }));
-}
-
-export const colourKey = (name: string) => `colour.${name.replace(/\s+/g, '-')}`;
-
-/** The recorded pieces of a sentence with its colour, in order. */
-export function piecesOf(id: LineId, colour: string | null, lang: Lang): string[] | null {
-  const t = text(id, lang);
-  const m = SLOT.exec(t);
-  if (!m) return [id];
-  if (!colour) return null;
-  const [a, b] = [t.slice(0, m.index).trim(), t.slice(m.index + m[0].length).trim()];
-  return [...(a ? [`${id}~1`] : []), colourKey(colour), ...(b ? [`${id}~2`] : [])];
+  if (!t) return [];
+  if (!SLOT.test(t)) return [{ key: id, text: t }];
+  return colourNames(p).map(c => ({ key: withColour(id, c), text: filled(t, c, lang), colour: c }));
 }
 
 /** Chapter names, the tour's titles and figures, in a language. */

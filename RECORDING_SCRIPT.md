@@ -1,6 +1,6 @@
 # Recording script
 
-89 sentences per language. Files: `public/audio/vanilla/<language>/<narrator>/<sentence>.webm`
+90 sentences per language. Files: `public/audio/vanilla/<language>/<narrator>/<sentence>.webm`
 (or .ogg, .mp3, .m4a, .wav), where the narrator is a short name of the
 reader's own. The studio (`npm run dev`, then open /studio.html) names and
 places them for you.
@@ -41,62 +41,63 @@ any speaker fits any child.
 | 28 | `look.row` | Look at this row. | Посмотри на этот ряд. | The child is stuck: a row glows. |
 | 29 | `look.tower` | Look at this tower. | Посмотри на эту башню. | The child is stuck: a tower glows. |
 | 30 | `look.room` | Look at this room. | Посмотри на эту комнату. | The child is stuck: a room glows. |
-| 31 | `done.1` | The garden is full! | Сад полон! | The garden is full. |
-| 32 | `done.2` | All done. Every pebble is home. | Готово. Все камешки дома. | Same. |
-| 33 | `quick.1` | Yes! | Да! | The garden is full, and the child went on quickly twice in a row: a short word instead of the praise. |
-| 34 | `quick.2` | Good! | Хорошо! | Same. |
-| 35 | `quick.3` | Done it! | Получилось! | Same. |
-| 36 | `again.slip` | Let us do one more like this. | Давай ещё один такой. | After a garden with slips: the same lesson again. |
-| 37 | `again.one` | No slips! One more like that and you cross a stone. | Без ошибок! Ещё один такой, и ты перейдёшь на новый камень. | Clean garden; one more clean one passes the lesson. |
-| 38 | `again.two` | No slips! Two more and you cross a stone. | Без ошибок! Ещё два, и ты перейдёшь на новый камень. | Clean garden; two more clean ones pass the lesson. |
-| 39 | `stone` | You crossed a stone! Look how far you have come. | Новый камень на тропинке! Смотри, сколько уже пройдено. | A lesson is passed: a stepping stone lights up. |
-| 40 | `chapter` | A new garden is waiting. But first, some pebble magic. | Нас ждёт новый сад. Но сначала немного волшебства. | A chapter is finished. |
-| 41 | `magic` | Magic! These two colours swap places everywhere. Is the garden still good? Yes, it is! | Волшебство! Эти два цвета меняются местами. Сад всё ещё правильный? Да! | Two colours swap places everywhere on the board. |
-| 42 | `look-back` | Remember this? Your very first garden. Three pebbles. Look at you now. | Помнишь? Твой самый первый сад. Три камешка. А теперь посмотри! | Every fifth stone: the first garden of three pebbles is shown. |
-| 43 | `old-game` | Let us play an old game, just for fun. | Давай сыграем в старую игру, просто так. | After two hard rounds: one easier lesson. |
-| 44 | `back-on-track` | Good. Now back to the new one. | Хорошо. Теперь снова к новой. | After the old game: back to the lesson. |
-| 45 | `pace.ask` | How is my pace? Am I walking you too fast? Maybe too slow? Tap the tortoise for slower, the hare for faster, or the tick if it is just right. | Как тебе мой шаг? Я веду тебя слишком быстро? Или слишком медленно? Нажми на черепаху, чтобы идти медленнее, на зайца, чтобы быстрее, или на галочку, если в самый раз. | The child's play suggests the pace may not suit. A tortoise, a tick and a hare. |
-| 46 | `pace.slower` | Then we will walk more slowly. Each garden stays with us a little longer. | Тогда пойдём медленнее. Каждый сад побудет с нами подольше. | The child tapped the tortoise. |
-| 47 | `pace.faster` | Then we will walk a little faster. | Тогда пойдём чуть быстрее. | The child tapped the hare. |
-| 48 | `pace.right` | Good. We keep walking like this. | Хорошо. Идём так же. | The child tapped the tick. |
-| 49 | `slow.down` | You are trying to fill the garden as fast as you can. Look, in a class there are a lot of children, and the teacher has to give some attention to every child. Even your parents have a lot to do and cannot be with you all the time. I have all the patience in the world. I am not grading you at all, least of all for speed. Take your time. Name the pebbles by their colours. Try to always take a second look. | Ты стараешься заполнить сад как можно быстрее. Смотри: в классе много детей, и учителю нужно уделить внимание каждому. Даже у родителей много дел, и они не могут быть с тобой всё время. А у меня терпения сколько угодно. Я вовсе не ставлю тебе оценок, а за скорость тем более. Не торопись. Называй камешки по цветам. Всегда смотри ещё раз. | Many quick wrong tries in a row: the child is racing. The piles rest while this is said. |
-| 50 | `slow.short` | Take your time. Take a second look. | Не торопись. Посмотри ещё раз. | The child races again, later the same day. |
-| 51 | `term.hidden` | Sudoku solvers call this a hidden single. | Любители судоку называют это «скрытый одиночка». | Right after a hidden-single idea is first shown (room, row or tower). |
-| 52 | `term.naked` | Sudoku solvers call this a naked single. | Любители судоку называют это «голый одиночка». | Right after the naked-single idea is first shown. |
-| 53 | `who.ask` | Who is playing today? Find yourself and tap. | Кто сегодня играет? Найди себя и нажми. | Meeting: the pictures of the children this game remembers are shown. |
-| 54 | `met.before` | I think we have met before. Let us go on where we stopped. | По-моему, мы уже знакомы. Продолжим с того места, где остановились. | Meeting: after the child's own recorded name. |
-| 55 | `remember.ask` | May I remember you? I would keep your name in your own voice, and a picture if you like. Tap yes or no. | Можно мне тебя запомнить? Я сохраню твоё имя твоим голосом и, если хочешь, фотографию. Нажми «да» или «нет». | Meeting someone new. A yes pebble and a no pebble. |
-| 56 | `remember.no` | Then I will be blind, deaf and forgetful. Next time I will ask your name again, and you do not have to answer. | Тогда я ничего не увижу, не услышу и не запомню. В следующий раз я снова спрошу твоё имя, а ты можешь не отвечать. | The child said no to being remembered. |
-| 57 | `name.ask` | Tell me your name, then. Speak while the pebble glows. | Тогда скажи мне своё имя. Говори, пока камешек светится. | The child is asked to say their name; a pebble glows while it listens. |
-| 58 | `name.check` | Is that your name? Tap yes or no. | Это твоё имя? Нажми «да» или «нет». | After the child's name is played back in their own voice. |
-| 59 | `name.again` | Let us try once more. Tell me your name. | Давай ещё раз. Скажи своё имя. | The name was not right: once more. |
-| 60 | `name.nomic` | My ears do not work here. | Здесь мне ничего не слышно. | No microphone here. |
-| 61 | `picture.ask` | Shall I take a picture of you, so you can find yourself next time? Tap yes or no. | Сфотографировать тебя, чтобы в следующий раз было легко себя найти? Нажми «да» или «нет». | Asking for a picture. |
-| 62 | `picture.smile` | Look at the camera. Three, two, one. | Посмотри в камеру. Три, два, один. | The camera is on. |
-| 63 | `picture.check` | Do you like this picture? Tap yes or no. | Нравится фотография? Нажми «да» или «нет». | The picture is shown. |
-| 64 | `pebble.ask` | Then pick a pebble of your own. It will be your sign. | Тогда выбери свой камешек. Это будет твой знак. | No picture: the child picks a pebble as their sign. |
-| 65 | `greet.morning` | Good morning! | Доброе утро! | Login: a child comes back, before noon. |
-| 66 | `greet.afternoon` | Good afternoon! | Добрый день! | Login: a child comes back, in the afternoon. |
-| 67 | `greet.evening` | Good evening! | Добрый вечер! | Login: a child comes back, in the evening. |
-| 68 | `greet.hello` | Hello! | Привет! | Login: a child comes back, at night. |
-| 69 | `name.remind` | Can you remind me what your name is? Find yourself and tap. | Напомни мне, как тебя зовут? Найди себя и нажми. | Login: after the greeting; the faces of the remembered children are shown. |
-| 70 | `back.again` | There you are. Let us go on. | Вот и ты. Продолжим. | Login: after the child's own recorded name, coming back the same day. |
-| 71 | `guest.on` | Let us go on with the garden that is here. | Продолжим с садом, который здесь. | Login: a guest taps the guest face again within 15 minutes; the garden in play waits under the faces. |
-| 72 | `guest.warn` | You are playing as a guest, so I do not keep your garden. If you like, I can remember you now: tap the plus. Or tap the guest and go on. When you leave, this garden will be forgotten. | Ты играешь как гость, поэтому я не храню твой сад. Если хочешь, я могу запомнить тебя прямо сейчас: нажми плюс. Или нажми на гостя и играй дальше. Когда ты уйдёшь, этот сад забудется. | Login: a guest was playing; said after the greeting, while the faces are shown. |
-| 73 | `nice.meet` | Nice to meet you! | Приятно познакомиться! | After the child's own recorded name, at the end of meeting. |
-| 74 | `tour.intro` | This is a walk through the whole garden. It takes about four minutes. Just watch. | Это прогулка по всему саду. Она займёт минуты четыре. Просто смотри. | Tour: the beginning. |
-| 75 | `tour.missing` | First: who is missing? Every colour lives once in a line, so the last empty well is easy. Sudoku solvers call it a full house. | Сначала: кого не хватает? В ряду каждый цвет живёт по разу, поэтому последняя ямка — лёгкая. Любители судоку называют это «фулл-хаус». | Tour: lines of pebbles fill up. |
-| 76 | `tour.square` | Then rows and towers at once. Sometimes a colour has only one place left in a row. That is a hidden single. | Потом ряды и башни сразу. Иногда цвету остаётся только одно место в ряду. Это «скрытый одиночка». | Tour: the small square. |
-| 77 | `tour.rooms` | Then rooms. One colour, one room, and only one free well for it: a hidden single in a room. | Потом комнаты. Один цвет, одна комната и только одна свободная ямка для него: скрытый одиночка в комнате. | Tour: four rooms. |
-| 78 | `tour.naked` | Then the hardest idea: one well whose row, tower and room already hold every colour but one. That is a naked single. | Потом самое трудное: ямка, у которой в ряду, башне и комнате уже есть все цвета, кроме одного. Это «голый одиночка». | Tour: six rooms. |
-| 79 | `tour.garden` | And at the end, a real Sudoku: nine colours, nine rooms, eighty-one pebbles. | А в конце — настоящее судоку: девять цветов, девять комнат, восемьдесят один камешек. | Tour: the big garden fills. |
-| 80 | `tour.magic` | Pebble magic: swap two colours everywhere, and the garden is still right. Mathematicians call such a change a symmetry. | Волшебство камешков: поменяй два цвета местами повсюду, и сад всё ещё правильный. Математики называют такое преобразование симметрией. | Tour: two colours swap places. |
-| 81 | `tour.rules` | Under it all there are only four rules: every well holds one pebble, and every colour lives once in each row, each tower and each room. | Под всем этим всего четыре правила: в каждой ямке один камешек, и каждый цвет живёт по разу в каждом ряду, в каждой башне и в каждой комнате. | Tour: a row, a tower and a room glow in turn. |
-| 82 | `tour.csp` | A puzzle made of rules like these is called a constraint satisfaction problem. A computer can turn the big garden into seven hundred and twenty-nine yes-or-no questions and give them to a SAT solver. | Задача из таких правил называется задачей удовлетворения ограничений. Компьютер может превратить большой сад в семьсот двадцать девять вопросов «да или нет» и отдать их SAT-решателю. | Tour: 729 on the screen. |
-| 83 | `tour.count` | Felgenhauer and Jarvis counted every full big garden: almost seven thousand billion billion. Russell and Jarvis then found that, leaving the symmetries out, about five and a half billion truly different ones remain. | Фельгенхауэр и Джарвис сосчитали все полные большие сады: почти семь тысяч миллиардов миллиардов. Потом Рассел и Джарвис нашли, что без симметрий остаётся около пяти с половиной миллиардов по-настоящему разных. | Tour: the two big numbers on the screen. |
-| 84 | `tour.end` | That was the walk through the garden. Now you know a little about patterns, rules, symmetry and counting. Shall we play? | Вот и вся прогулка по саду. Теперь ты знаешь немного об узорах, правилах, симметрии и счёте. Поиграем? | Tour: the end. |
-| 85 | `next` | Tap the big pebble when you are ready. | Нажми на большой камешек, и пойдём дальше. | The big pebble to go on appears. |
-| 86 | `sleepy` | The pebbles are sleepy now. We will play again tomorrow. | Камешки устали. Поиграем завтра. | The day's session is over. |
-| 87 | `sleepy.later` | The pebbles want a rest now. We can play again later. | Камешки хотят отдохнуть. Поиграем попозже. | A sitting is over, but there is time left today: a rest first. |
-| 88 | `rest.over` | The pebbles have rested. Shall we play? | Камешки отдохнули. Поиграем? | After the rest: the moon is tapped. |
-| 89 | `rest.ask` | If your grown-ups say yes. | Если взрослые разрешат. | After the goodbye, when a supervisor wants to be asked before the child plays again. |
+| 31 | `look.line` | Look at the pebbles in the piles at the bottom, one by one. Which of them is missing in the garden? | Посмотри на камешки внизу, по одному. Какого из них не хватает в саду? | The child is stuck on a line: the piles at the bottom glow. |
+| 32 | `done.1` | The garden is full! | Сад полон! | The garden is full. |
+| 33 | `done.2` | All done. Every pebble is home. | Готово. Все камешки дома. | Same. |
+| 34 | `quick.1` | Yes! | Да! | The garden is full, and the child went on quickly twice in a row: a short word instead of the praise. |
+| 35 | `quick.2` | Good! | Хорошо! | Same. |
+| 36 | `quick.3` | Done it! | Получилось! | Same. |
+| 37 | `again.slip` | Let us do one more like this. | Давай ещё один такой. | After a garden with slips: the same lesson again. |
+| 38 | `again.one` | No slips! One more like that and you cross a stone. | Без ошибок! Ещё один такой, и ты перейдёшь на новый камень. | Clean garden; one more clean one passes the lesson. |
+| 39 | `again.two` | No slips! Two more and you cross a stone. | Без ошибок! Ещё два, и ты перейдёшь на новый камень. | Clean garden; two more clean ones pass the lesson. |
+| 40 | `stone` | You crossed a stone! Look how far you have come. | Новый камень на тропинке! Смотри, сколько уже пройдено. | A lesson is passed: a stepping stone lights up. |
+| 41 | `chapter` | A new garden is waiting. But first, some pebble magic. | Нас ждёт новый сад. Но сначала немного волшебства. | A chapter is finished. |
+| 42 | `magic` | Magic! These two colours swap places everywhere. Is the garden still good? Yes, it is! | Волшебство! Эти два цвета меняются местами. Сад всё ещё правильный? Да! | Two colours swap places everywhere on the board. |
+| 43 | `look-back` | Remember this? Your very first garden. Three pebbles. Look at you now. | Помнишь? Твой самый первый сад. Три камешка. А теперь посмотри! | Every fifth stone: the first garden of three pebbles is shown. |
+| 44 | `old-game` | Let us play an old game, just for fun. | Давай сыграем в старую игру, просто так. | After two hard rounds: one easier lesson. |
+| 45 | `back-on-track` | Good. Now back to the new one. | Хорошо. Теперь снова к новой. | After the old game: back to the lesson. |
+| 46 | `pace.ask` | How is my pace? Am I walking you too fast? Maybe too slow? Tap the tortoise for slower, the hare for faster, or the tick if it is just right. | Как тебе мой шаг? Я веду тебя слишком быстро? Или слишком медленно? Нажми на черепаху, чтобы идти медленнее, на зайца, чтобы быстрее, или на галочку, если в самый раз. | The child's play suggests the pace may not suit. A tortoise, a tick and a hare. |
+| 47 | `pace.slower` | Then we will walk more slowly. Each garden stays with us a little longer. | Тогда пойдём медленнее. Каждый сад побудет с нами подольше. | The child tapped the tortoise. |
+| 48 | `pace.faster` | Then we will walk a little faster. | Тогда пойдём чуть быстрее. | The child tapped the hare. |
+| 49 | `pace.right` | Good. We keep walking like this. | Хорошо. Идём так же. | The child tapped the tick. |
+| 50 | `slow.down` | You are trying to fill the garden as fast as you can. Look, in a class there are a lot of children, and the teacher has to give some attention to every child. Even your parents have a lot to do and cannot be with you all the time. I have all the patience in the world. I am not grading you at all, least of all for speed. Take your time. Name the pebbles by their colours. Try to always take a second look. | Ты стараешься заполнить сад как можно быстрее. Смотри: в классе много детей, и учителю нужно уделить внимание каждому. Даже у родителей много дел, и они не могут быть с тобой всё время. А у меня терпения сколько угодно. Я вовсе не ставлю тебе оценок, а за скорость тем более. Не торопись. Называй камешки по цветам. Всегда смотри ещё раз. | Many quick wrong tries in a row: the child is racing. The piles rest while this is said. |
+| 51 | `slow.short` | Take your time. Take a second look. | Не торопись. Посмотри ещё раз. | The child races again, later the same day. |
+| 52 | `term.hidden` | Sudoku solvers call this a hidden single. | Любители судоку называют это «скрытый одиночка». | Right after a hidden-single idea is first shown (room, row or tower). |
+| 53 | `term.naked` | Sudoku solvers call this a naked single. | Любители судоку называют это «голый одиночка». | Right after the naked-single idea is first shown. |
+| 54 | `who.ask` | Who is playing today? Find yourself and tap. | Кто сегодня играет? Найди себя и нажми. | Meeting: the pictures of the children this game remembers are shown. |
+| 55 | `met.before` | I think we have met before. Let us go on where we stopped. | По-моему, мы уже знакомы. Продолжим с того места, где остановились. | Meeting: after the child's own recorded name. |
+| 56 | `remember.ask` | May I remember you? I would keep your name in your own voice, and a picture if you like. Tap yes or no. | Можно мне тебя запомнить? Я сохраню твоё имя твоим голосом и, если хочешь, фотографию. Нажми «да» или «нет». | Meeting someone new. A yes pebble and a no pebble. |
+| 57 | `remember.no` | Then I will be blind, deaf and forgetful. Next time I will ask your name again, and you do not have to answer. | Тогда я ничего не увижу, не услышу и не запомню. В следующий раз я снова спрошу твоё имя, а ты можешь не отвечать. | The child said no to being remembered. |
+| 58 | `name.ask` | Tell me your name, then. Speak while the pebble glows. | Тогда скажи мне своё имя. Говори, пока камешек светится. | The child is asked to say their name; a pebble glows while it listens. |
+| 59 | `name.check` | Is that your name? Tap yes or no. | Это твоё имя? Нажми «да» или «нет». | After the child's name is played back in their own voice. |
+| 60 | `name.again` | Let us try once more. Tell me your name. | Давай ещё раз. Скажи своё имя. | The name was not right: once more. |
+| 61 | `name.nomic` | My ears do not work here. | Здесь мне ничего не слышно. | No microphone here. |
+| 62 | `picture.ask` | Shall I take a picture of you, so you can find yourself next time? Tap yes or no. | Сфотографировать тебя, чтобы в следующий раз было легко себя найти? Нажми «да» или «нет». | Asking for a picture. |
+| 63 | `picture.smile` | Look at the camera. Three, two, one. | Посмотри в камеру. Три, два, один. | The camera is on. |
+| 64 | `picture.check` | Do you like this picture? Tap yes or no. | Нравится фотография? Нажми «да» или «нет». | The picture is shown. |
+| 65 | `pebble.ask` | Then pick a pebble of your own. It will be your sign. | Тогда выбери свой камешек. Это будет твой знак. | No picture: the child picks a pebble as their sign. |
+| 66 | `greet.morning` | Good morning! | Доброе утро! | Login: a child comes back, before noon. |
+| 67 | `greet.afternoon` | Good afternoon! | Добрый день! | Login: a child comes back, in the afternoon. |
+| 68 | `greet.evening` | Good evening! | Добрый вечер! | Login: a child comes back, in the evening. |
+| 69 | `greet.hello` | Hello! | Привет! | Login: a child comes back, at night. |
+| 70 | `name.remind` | Can you remind me what your name is? Find yourself and tap. | Напомни мне, как тебя зовут? Найди себя и нажми. | Login: after the greeting; the faces of the remembered children are shown. |
+| 71 | `back.again` | There you are. Let us go on. | Вот и ты. Продолжим. | Login: after the child's own recorded name, coming back the same day. |
+| 72 | `guest.on` | Let us go on with the garden that is here. | Продолжим с садом, который здесь. | Login: a guest taps the guest face again within 15 minutes; the garden in play waits under the faces. |
+| 73 | `guest.warn` | You are playing as a guest, so I do not keep your garden. If you like, I can remember you now: tap the plus. Or tap the guest and go on. When you leave, this garden will be forgotten. | Ты играешь как гость, поэтому я не храню твой сад. Если хочешь, я могу запомнить тебя прямо сейчас: нажми плюс. Или нажми на гостя и играй дальше. Когда ты уйдёшь, этот сад забудется. | Login: a guest was playing; said after the greeting, while the faces are shown. |
+| 74 | `nice.meet` | Nice to meet you! | Приятно познакомиться! | After the child's own recorded name, at the end of meeting. |
+| 75 | `tour.intro` | This is a walk through the whole garden. It takes about four minutes. Just watch. | Это прогулка по всему саду. Она займёт минуты четыре. Просто смотри. | Tour: the beginning. |
+| 76 | `tour.missing` | First: who is missing? Every colour lives once in a line, so the last empty well is easy. Sudoku solvers call it a full house. | Сначала: кого не хватает? В ряду каждый цвет живёт по разу, поэтому последняя ямка — лёгкая. Любители судоку называют это «фулл-хаус». | Tour: lines of pebbles fill up. |
+| 77 | `tour.square` | Then rows and towers at once. Sometimes a colour has only one place left in a row. That is a hidden single. | Потом ряды и башни сразу. Иногда цвету остаётся только одно место в ряду. Это «скрытый одиночка». | Tour: the small square. |
+| 78 | `tour.rooms` | Then rooms. One colour, one room, and only one free well for it: a hidden single in a room. | Потом комнаты. Один цвет, одна комната и только одна свободная ямка для него: скрытый одиночка в комнате. | Tour: four rooms. |
+| 79 | `tour.naked` | Then the hardest idea: one well whose row, tower and room already hold every colour but one. That is a naked single. | Потом самое трудное: ямка, у которой в ряду, башне и комнате уже есть все цвета, кроме одного. Это «голый одиночка». | Tour: six rooms. |
+| 80 | `tour.garden` | And at the end, a real Sudoku: nine colours, nine rooms, eighty-one pebbles. | А в конце — настоящее судоку: девять цветов, девять комнат, восемьдесят один камешек. | Tour: the big garden fills. |
+| 81 | `tour.magic` | Pebble magic: swap two colours everywhere, and the garden is still right. Mathematicians call such a change a symmetry. | Волшебство камешков: поменяй два цвета местами повсюду, и сад всё ещё правильный. Математики называют такое преобразование симметрией. | Tour: two colours swap places. |
+| 82 | `tour.rules` | Under it all there are only four rules: every well holds one pebble, and every colour lives once in each row, each tower and each room. | Под всем этим всего четыре правила: в каждой ямке один камешек, и каждый цвет живёт по разу в каждом ряду, в каждой башне и в каждой комнате. | Tour: a row, a tower and a room glow in turn. |
+| 83 | `tour.csp` | A puzzle made of rules like these is called a constraint satisfaction problem. A computer can turn the big garden into seven hundred and twenty-nine yes-or-no questions and give them to a SAT solver. | Задача из таких правил называется задачей удовлетворения ограничений. Компьютер может превратить большой сад в семьсот двадцать девять вопросов «да или нет» и отдать их SAT-решателю. | Tour: 729 on the screen. |
+| 84 | `tour.count` | Felgenhauer and Jarvis counted every full big garden: almost seven thousand billion billion. Russell and Jarvis then found that, leaving the symmetries out, about five and a half billion truly different ones remain. | Фельгенхауэр и Джарвис сосчитали все полные большие сады: почти семь тысяч миллиардов миллиардов. Потом Рассел и Джарвис нашли, что без симметрий остаётся около пяти с половиной миллиардов по-настоящему разных. | Tour: the two big numbers on the screen. |
+| 85 | `tour.end` | That was the walk through the garden. Now you know a little about patterns, rules, symmetry and counting. Shall we play? | Вот и вся прогулка по саду. Теперь ты знаешь немного об узорах, правилах, симметрии и счёте. Поиграем? | Tour: the end. |
+| 86 | `next` | Tap the big pebble when you are ready. | Нажми на большой камешек, и пойдём дальше. | The big pebble to go on appears. |
+| 87 | `sleepy` | The pebbles are sleepy now. We will play again tomorrow. | Камешки устали. Поиграем завтра. | The day's session is over. |
+| 88 | `sleepy.later` | The pebbles want a rest now. We can play again later. | Камешки хотят отдохнуть. Поиграем попозже. | A sitting is over, but there is time left today: a rest first. |
+| 89 | `rest.over` | The pebbles have rested. Shall we play? | Камешки отдохнули. Поиграем? | After the rest: the moon is tapped. |
+| 90 | `rest.ask` | If your grown-ups say yes. | Если взрослые разрешат. | After the goodbye, when a supervisor wants to be asked before the child plays again. |
