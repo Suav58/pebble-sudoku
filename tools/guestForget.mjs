@@ -4,7 +4,7 @@
 //   npx vite preview --port 4179 &  node tools/guestForget.mjs
 import puppeteer from 'puppeteer-core';
 const URL = process.env.PAGE ?? 'http://localhost:4179/';
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage();
 const log = [];
 page.on('pageerror', e => log.push(`PAGE ERROR: ${e.message}`));

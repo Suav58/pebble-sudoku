@@ -128,6 +128,9 @@ export function record(p0: Progress, a: Attempt): { progress: Progress; events: 
   p.jar++;
   events.push({ kind: 'jar', jar: p.jar });
 
+  // Judged against the pace as it was before this garden, not one this garden already moved.
+  const hard = isHard(l, a, p0);
+
   // The child's pace, per well, in full-house terms.
   const perHole = a.seconds / Math.max(1, a.holes) / (secondsPerHole(l) / baseSecondsPerHole(l));
   const old = p.pace[l.shape.n];
@@ -143,7 +146,15 @@ export function record(p0: Progress, a: Attempt): { progress: Progress; events: 
       return { progress: p, events };
     }
     p.streak++;
-    if (p.streak >= need(l, p) && p.lesson < LESSONS.length - 1) {
+    // The last lesson, mastered: its stone lights up once; after that, real Sudoku for as long as the child likes.
+    if (p.lesson === LESSONS.length - 1 && p.streak >= need(l, p)) {
+      if (p.furthest < LESSONS.length) {
+        p.furthest = LESSONS.length;
+        events.push({ kind: 'stone', lesson: p.lesson });
+      }
+      return { progress: p, events };
+    }
+    if (p.streak >= need(l, p)) {
       p.lesson++;
       p.streak = 0;
       if (p.lesson > p.furthest) {
@@ -159,7 +170,8 @@ export function record(p0: Progress, a: Attempt): { progress: Progress; events: 
   }
 
   p.streak = 0;
-  if (isHard(l, a, p)) p.hardRounds++;
+  // In a row: a round that was not hard starts the count again.
+  p.hardRounds = hard ? p.hardRounds + 1 : 0;
   if (p.hardRounds >= 2 && p.lesson > 0 && p.returnTo === null) {
     p.returnTo = p.lesson;
     p.lesson--;
@@ -253,7 +265,8 @@ export type PaceSignal = 'too-fast' | 'too-slow' | null;
 export function paceSignal(p: Progress, a: Attempt, raced: boolean): PaceSignal {
   const l = LESSONS.find(x => x.id === a.lessonId) ?? LESSONS[p.lesson];
   if (raced || isHard(l, a, p)) return 'too-fast';
-  const last = p.history.slice(-3);
+  // The garden just finished counts too.
+  const last = [...p.history, a].slice(-3);
   if (last.length === 3 && last.every(x => {
     const xl = LESSONS.find(y => y.id === x.lessonId) ?? l;
     return x.mistakes === 0 && x.shown === 0 && x.seconds < 0.5 * expectedSeconds(xl);

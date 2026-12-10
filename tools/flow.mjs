@@ -6,7 +6,7 @@
 import puppeteer from 'puppeteer-core';
 const out = process.argv[2] ?? '.';
 const URL = process.env.PAGE ?? 'http://localhost:4179/';
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'], defaultViewport: { width: 900, height: 950 } });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'], defaultViewport: { width: 900, height: 950 } });
 const page = await browser.newPage();
 const log = [];
 page.on('pageerror', e => log.push(`PAGE ERROR: ${e.message}`));
@@ -58,6 +58,15 @@ async function hurry() {
 await page.goto(URL);
 await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('pebble-sudoku-v1', JSON.stringify({ settings: { remember: false } })); });
 await page.reload();
+// ---- the supervisory controls can be held on the welcome screen
+{
+  const box = await (await page.$('#gu-open')).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down(); await wait(1200); await page.mouse.up(); await wait(400);
+  console.log('panel from the welcome screen:', await visible('#grownups'));
+  await page.click('#gu-close');
+  await wait(300);
+}
 await page.click('#hello-play');
 await until(async () => (await page.$$('#board .well')).length > 0);
 await wait(3500);

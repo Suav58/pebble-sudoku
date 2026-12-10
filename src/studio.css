@@ -1,5 +1,5 @@
 :root {
-  --ground: #E3DDD2; --ground-2: #D6CEBF; --ink: #3B352C; --ink-soft: #6E6556; --moss: #5E7D4A; --no: #B4432C; --card: #F4F0E8; --sun: #FFF3B0;
+  --ground: #E3DDD2; --ground-2: #D6CEBF; --ink: #3B352C; --ink-soft: #655D4F; --moss: #567444; --no: #B4432C; --card: #F4F0E8; --sun: #FFF3B0;
   --display: 'Fredoka', 'Trebuchet MS', system-ui, sans-serif;
   --body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
   color-scheme: light;

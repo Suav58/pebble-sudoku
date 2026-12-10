@@ -38,7 +38,7 @@ export const lines: Record<BaseId, string> = {
   'look.row': 'Mira esta fila.',
   'look.tower': 'Mira esta torre.',
   'look.room': 'Mira esta habitación.',
-  'look.line': 'Mira los guijarros de los montones de abajo, uno por uno. ¿Cuál de ellos falta en el jardín?',
+  'look.line': 'Mira las piedrecitas de abajo, una por una. ¿Cuál de ellas falta en el jardín?',
 
   'done.1': '¡El jardín está lleno!',
   'done.2': '¡Ya está! Todas las piedrecitas están en casa.',
@@ -48,7 +48,9 @@ export const lines: Record<BaseId, string> = {
   'again.slip': 'Hagamos otro como este.',
   'again.one': '¡Sin tropiezos! Uno más así y cruzas a otra piedra del camino.',
   'again.two': '¡Sin tropiezos! Dos más y cruzas a otra piedra del camino.',
+  'again.more': '¡Sin tropiezos! Unos cuantos más y cruzas a otra piedra del camino.',
   stone: '¡Cruzaste una piedra del camino! Mira hasta dónde has llegado.',
+  'last.stone': '¡La última piedra del camino! Esto es un sudoku de verdad, y lo resuelves por tu cuenta. Podemos jugar al sudoku de verdad todo el tiempo que quieras.',
   chapter: 'Un jardín nuevo te espera. Pero antes, un poco de magia de piedrecitas.',
   magic: '¡Magia! Estos dos colores cambian de lugar en todas partes. ¿El jardín sigue bien? ¡Sí!',
   'look-back': '¿Te acuerdas? Tu primerísimo jardín. Tres piedrecitas. ¡Y mira dónde estás ahora!',

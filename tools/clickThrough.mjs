@@ -4,7 +4,7 @@
 import puppeteer from 'puppeteer-core';
 const out = process.argv[2] ?? '.';
 const URL = process.env.PAGE ?? 'http://localhost:4179/';
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'], defaultViewport: { width: 900, height: 950 } });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'], defaultViewport: { width: 900, height: 950 } });
 const page = await browser.newPage();
 const log = [];
 page.on('console', m => log.push(`console.${m.type()}: ${m.text()}`));

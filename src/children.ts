@@ -65,6 +65,9 @@ export async function forgetChild(id: string) {
   saveChildren(loadChildren().filter(c => c.id !== id));
   try { localStorage.removeItem(progressKey(id)); } catch { /* private */ }
   await names('readwrite', s => s.delete(id)).catch(() => undefined);
+  // The recording is gone from memory too, not only from the device.
+  const url = nameUrls.get(id);
+  if (url) URL.revokeObjectURL(url);
   nameUrls.delete(id);
 }
 
@@ -92,6 +95,8 @@ const nameUrls = new Map<string, string>();
 
 export async function keepName(id: string, clip: Blob) {
   await names('readwrite', s => s.put(clip, id));
+  const old = nameUrls.get(id);
+  if (old) URL.revokeObjectURL(old);
   nameUrls.set(id, URL.createObjectURL(clip));
 }
 
@@ -117,11 +122,14 @@ export async function nameUrl(id: string): Promise<string | undefined> {
 export async function listenForName(stopEarly: Promise<void>, level?: (x: number) => void): Promise<Blob | null> {
   let stream: MediaStream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return null; }
+  // Whatever fails below, the microphone is let go.
+  let ctx: AudioContext | null = null;
+  try {
   const rec = new MediaRecorder(stream);
   const parts: Blob[] = [];
   rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
   const ended = new Promise<void>(r => { rec.onstop = () => r(); });
-  const ctx = new AudioContext();
+  ctx = new AudioContext();
   const an = ctx.createAnalyser();
   an.fftSize = 1024;
   ctx.createMediaStreamSource(stream).connect(an);
@@ -149,9 +157,13 @@ export async function listenForName(stopEarly: Promise<void>, level?: (x: number
   });
   rec.stop();
   await ended;
-  stream.getTracks().forEach(t => t.stop());
-  void ctx.close();
   return parts.length ? new Blob(parts, { type: rec.mimeType || 'audio/webm' }) : null;
+  } catch {
+    return null;
+  } finally {
+    stream.getTracks().forEach(t => t.stop());
+    void ctx?.close();
+  }
 }
 
 /** Start the camera into a video element; null when there is none. */
@@ -166,6 +178,7 @@ export async function openCamera(video: HTMLVideoElement): Promise<MediaStream |
 
 /** A small square picture from the middle of the video. */
 export function snap(video: HTMLVideoElement, px = 160): string {
+  if (!video.videoWidth || !video.videoHeight) return '';
   return square(video, video.videoWidth, video.videoHeight, px, true);
 }
 

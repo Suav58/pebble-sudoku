@@ -7,7 +7,7 @@
 //   npm run build:enriched && npx vite preview --outDir dist-enriched --port 4180 &  node tools/enrichedFlow.mjs
 import puppeteer from 'puppeteer-core';
 const URL = process.env.PAGE ?? 'http://localhost:4180/';
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'], defaultViewport: { width: 900, height: 950 } });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'], defaultViewport: { width: 900, height: 950 } });
 const page = await browser.newPage();
 const log = [];
 page.on('pageerror', e => log.push(`PAGE ERROR: ${e.message}`));
@@ -94,6 +94,8 @@ await until(() => visible('#next'));
 await page.click('#next');
 await wait(3000);
 console.log('the first line of four:', short(await spoken()));
+// Three quick clean gardens in a row: the pace question. "Just right", and on.
+if (await until(() => visible('#pace'), 4000)) { await page.click('#pace-right'); await wait(2500); console.log('pace answered:', short(await spoken())); await free(); }
 
 // ---- stuck on a line: the piles to look at, then the colours named
 await page.evaluate(() => { window.__perf += 26000; });
@@ -103,6 +105,12 @@ console.log('stuck on a line:', short(await spoken()));
 // ---- the 4×4 hidden single, stuck: explained, with the pebbles that keep it out
 await open('#l16');
 await spoken();
+// The new idea is said first; the 25 seconds of a stuck child start once the words end.
+await page.evaluate(() => { window.__perf += 26000; });
+await wait(1500);
+console.log('the idea, said:', short(await spoken()));
+await free();
+await wait(800);
 await page.evaluate(() => { window.__perf += 26000; });
 await wait(1500);
 console.log('stuck in 4×4:', short(await spoken()), '| glowing:', await page.$$eval('#board .well.says-no', w => w.length), 'pebbles keep it out');
@@ -121,6 +129,23 @@ const wrong4 = await page.evaluate(() => {
 if (wrong4) {
   for (let t = 0; t < 3; t++) { await put(wrong4.k, wrong4.hole); await wait(2200); console.log(`wrong in 4×4 (${t + 1}):`, short(await spoken())); }
 }
+
+// ---- a wrong pebble in the 3×3 bed (no beds inside it): this used to freeze the board
+await open('#l9');
+await spoken();
+const wrong3 = await page.evaluate(() => {
+  const n = 3, wells = [...document.querySelectorAll('#board .well')];
+  const at = i => wells[i].querySelector('.pebble')?.dataset.k;
+  for (let i = 0; i < 9; i++) {
+    if (at(i)) continue;
+    const r = Math.floor(i / n);
+    for (let c = 0; c < n; c++) { const k = at(r * n + c); if (k) return { hole: i, k }; }
+  }
+  return null;
+});
+await put(wrong3.k, wrong3.hole);
+await wait(1500);
+console.log('wrong in 3×3:', short(await spoken()), '| board free again:', !(await page.evaluate(() => document.querySelector('#board .well:not(:disabled)') === null)));
 
 // ---- six colours: the rule
 await open('#l25');

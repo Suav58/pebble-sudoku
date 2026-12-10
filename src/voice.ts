@@ -166,7 +166,8 @@ function synth(said: string, q: NonNullable<typeof queue>): void {
     u.onend = () => go(250);
     u.onerror = () => go(0);
     // Chrome drops an utterance spoken in the same tick as cancel().
-    setTimeout(() => s.speak(u), 60);
+    // …and something else may have been said meanwhile: then this one is not.
+    setTimeout(() => { if (queue === q) s.speak(u); }, 60);
   } catch { go(0); }
 }
 
@@ -176,6 +177,8 @@ let ctx: AudioContext | null = null;
 export function clack(ok: boolean): void {
   try {
     ctx ??= new AudioContext();
+    // A context made before the first tap starts out suspended.
+    if (ctx.state === 'suspended') void ctx.resume();
     const t = ctx.currentTime;
     const o = ctx.createOscillator();
     const g = ctx.createGain();

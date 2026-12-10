@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export function buildInfo(root: string) {
-  const git = (cmd: string) => { try { return execSync(`git ${cmd}`, { cwd: root, encoding: 'utf8' }).trim(); } catch { return ''; } };
+  const git = (cmd: string) => { try { return execSync(`git ${cmd}`, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
   return {
     version: JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version as string,
     built: new Date().toISOString(),

@@ -51,7 +51,8 @@ let reader = 'main';
 /** Whose colours the colour sentences are read with. */
 let pebbles: PaletteName | 'both' = 'okabe-ito';
 const key = () => `${narrative}/${lang}/${reader}`;
-const folder = () => key();
+/** Where a sentence's take lives: an unchanged enriched sentence is the vanilla take. */
+const keyOf = (it: Item) => (same(it) ? `vanilla/${lang}/${reader}` : key());
 let at = 0;
 let dir: DirHandle | null = null;
 let manifest: Manifest = {};
@@ -78,7 +79,7 @@ async function loadManifest() {
 const same = (it: Item) => narrative === 'enriched' && it.id === it.key && textIn('enriched', it.id, lang) === vanillaText(it.id, lang);
 
 function done(it: Item): boolean {
-  const k = same(it) ? `vanilla/${lang}/${reader}` : key();
+  const k = keyOf(it);
   return Boolean(manifest[k]?.[it.key]) || takes.has(`${k}/${it.key}`);
 }
 
@@ -95,7 +96,7 @@ function render() {
   $('#st-rows').replaceChildren(...all.map((x, k) => {
     const tr = document.createElement('tr');
     if (k === at) tr.className = 'here';
-    tr.onclick = () => { at = k; render(); };
+    tr.onclick = () => { if (recorder) return; at = k; render(); };
     for (const v of [x.key, x.text, done(x) ? '✓' : '']) {
       const td = document.createElement('td'); td.textContent = v; tr.append(td);
     }
@@ -104,24 +105,29 @@ function render() {
   $('#st-rows tr.here')?.scrollIntoView({ block: 'nearest' });
 }
 
-async function save(id: string, blob: Blob) {
-  const name = `${id}.webm`;
-  takes.set(`${key()}/${id}`, blob);
+/** The file ending the browser really recorded in: Safari makes mp4, not webm. */
+const ending = (b: Blob) => (/mp4|aac/.test(b.type) ? 'm4a' : /ogg/.test(b.type) ? 'ogg' : 'webm');
+
+async function save(it: Item, blob: Blob) {
+  const id = it.key, k = keyOf(it);
+  const name = `${id}.${ending(blob)}`;
+  takes.set(`${k}/${id}`, blob);
   if (dir) {
     let sub = dir;
-    for (const part of folder().split('/')) sub = await sub.getDirectoryHandle(part, { create: true });
+    for (const part of k.split('/')) sub = await sub.getDirectoryHandle(part, { create: true });
     const w = await (await sub.getFileHandle(name, { create: true })).createWritable();
     await w.write(blob);
     await w.close();
-    (manifest[key()] ??= {})[id] = `${folder()}/${name}`;
+    (manifest[k] ??= {})[id] = `${k}/${name}`;
     const m = await (await dir.getFileHandle('manifest.json', { create: true })).createWritable();
     await m.write(JSON.stringify(manifest, null, 1) + '\n');
     await m.close();
   } else {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${narrative}-${lang}-${reader}-${name}`;
+    a.download = `${k.split('/').join('-')}-${name}`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 }
 
@@ -134,7 +140,7 @@ async function toggleRecord() {
     $('#st-folder-state').textContent = 'The microphone is not available. Allow it in the browser, and open the studio from npm run dev (localhost).';
     return;
   }
-  const id = items()[at].key;
+  const it = items()[at];
   const chunks: Blob[] = [];
   recorder = new MediaRecorder(stream, MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus' } : undefined);
   recorder.ondataavailable = e => chunks.push(e.data);
@@ -143,7 +149,7 @@ async function toggleRecord() {
     btn.textContent = '● Record';
     btn.classList.remove('on');
     cancelAnimationFrame(meterFrame);
-    await save(id, new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' }));
+    await save(it, new Blob(chunks, { type: chunks[0]?.type || 'audio/webm' }));
     render();
     play();
   };
@@ -171,11 +177,14 @@ function meter(s: MediaStream) {
 
 function play() {
   const it = items()[at];
-  const k = same(it) ? `vanilla/${lang}/${reader}` : key();
+  const k = keyOf(it);
   const take = takes.get(`${k}/${it.key}`);
   const file = manifest[k]?.[it.key];
   const src = take ? URL.createObjectURL(take) : file ? `audio/${file}` : '';
-  if (src) void new Audio(src).play();
+  if (!src) return;
+  const a = new Audio(src);
+  if (take) a.onended = () => URL.revokeObjectURL(src);
+  void a.play();
 }
 
 function go(d: number) {

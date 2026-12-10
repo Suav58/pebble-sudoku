@@ -2,11 +2,11 @@
 //   OUT=some/dir npx vite build --config tools/single.config.ts
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
-import { buildInfo } from './buildInfo';
+import { buildInfo } from './buildInfo.ts';
 export default defineConfig({
-  root: resolve(__dirname, '..'),
+  root: resolve(import.meta.dirname, '..'),
   base: './',
   publicDir: false,
-  define: { __BUILD__: JSON.stringify(buildInfo(resolve(__dirname, '..'))) },
-  build: { outDir: process.env.OUT ?? 'dist-single', emptyOutDir: true, rollupOptions: { input: resolve(__dirname, '../index.html') } },
+  define: { __BUILD__: JSON.stringify(buildInfo(resolve(import.meta.dirname, '..'))) },
+  build: { outDir: process.env.OUT ?? 'dist-single', emptyOutDir: true, rollupOptions: { input: resolve(import.meta.dirname, '../index.html') } },
 });

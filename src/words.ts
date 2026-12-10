@@ -94,7 +94,9 @@ export const LINES = {
   'again.slip': { when: 'After a garden with slips: the same lesson again.', en: 'Let us do one more like this.', ru: 'Давай ещё один такой.' },
   'again.one': { when: 'Clean garden; one more clean one passes the lesson.', en: 'No slips! One more like that and you cross a stone.', ru: 'Без ошибок! Ещё один такой, и ты перейдёшь на новый камень.' },
   'again.two': { when: 'Clean garden; two more clean ones pass the lesson.', en: 'No slips! Two more and you cross a stone.', ru: 'Без ошибок! Ещё два, и ты перейдёшь на новый камень.' },
+  'again.more': { when: 'Clean garden; three or more clean ones still pass the lesson (the child asked for a slower pace).', en: 'No slips! A few more like that and you cross a stone.', ru: 'Без ошибок! Ещё несколько таких, и ты перейдёшь на новый камень.' },
   stone: { when: 'A lesson is passed: a stepping stone lights up.', en: 'You crossed a stone! Look how far you have come.', ru: 'Новый камень на тропинке! Смотри, сколько уже пройдено.' },
+  'last.stone': { when: 'The last lesson is mastered: the last stone lights up. After it, real Sudoku as long as the child likes.', en: 'You crossed the last stone! This is a real Sudoku, and you solve it on your own. We can play real Sudoku for as long as you like.', ru: 'Последний камень на тропинке! Это настоящее судоку, и оно тебе по силам. Будем играть в настоящее судоку сколько захочешь.' },
   chapter: { when: 'A chapter is finished.', en: 'A new garden is waiting. But first, some pebble magic.', ru: 'Нас ждёт новый сад. Но сначала немного волшебства.' },
   magic: { when: 'Two colours swap places everywhere on the board.', en: 'Magic! These two colours swap places everywhere. Is the garden still good? Yes, it is!', ru: 'Волшебство! Эти два цвета меняются местами. Сад всё ещё правильный? Да!' },
   'look-back': { when: 'Every fifth stone: the first garden of three pebbles is shown.', en: 'Remember this? Your very first garden. Three pebbles. Look at you now.', ru: 'Помнишь? Твой самый первый сад. Три камешка. А теперь посмотри!' },
@@ -292,7 +294,10 @@ export function pebblePhrase(name: string, _lang: Lang, capital = false): string
 export function filled(t: string, colour: string | null, lang: Lang): string {
   const m = SLOT.exec(t);
   if (!m) return t;
-  return t.replace(SLOT, colour ? pebblePhrase(colour, lang, m[1] === 'P') : (m[1] === 'P' ? 'This pebble' : 'this pebble'));
+  // "{Pebble}s in the bed…" without a colour: "These pebbles", not "This pebbles".
+  const many = t[m.index + m[0].length] === 's';
+  const none = many ? 'these pebble' : 'this pebble';
+  return t.replace(SLOT, colour ? pebblePhrase(colour, lang, m[1] === 'P') : (m[1] === 'P' ? none[0].toUpperCase() + none.slice(1) : none));
 }
 
 /** One thing to record: a sentence, or a sentence with a colour in it, whole. */

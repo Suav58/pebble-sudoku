@@ -294,11 +294,11 @@ The child hears, in this order of preference: a **recorded sentence**, the
 are unreliable: Chrome on Linux has none unless speech-dispatcher is
 installed, and some embedded pages refuse speech.
 
-The vanilla speech is 90 fixed sentences per language (`src/words.ts`, and
+The vanilla speech is 92 fixed sentences per language (`src/words.ts`, and
 `src/lang/` for French, Polish and Spanish; `RECORDING_SCRIPT.md` and
 `RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each). No colour
 is named in it, because the pebble that matters glows instead, so every
-sentence is recorded whole. The enriched narrative has 169 sentences (its
+sentence is recorded whole. The enriched narrative has 171 sentences (its
 script lists them); the ones that name a colour are recorded whole too,
 once for every colour: the studio's *Pebbles* choice (Okabe & Ito, Munsell
 or both) says which colours to list.
@@ -435,7 +435,7 @@ have played.
 
 ```sh
 npm run dev           # play it
-npm test              # curriculum, puzzles, mastery, symmetries (77 tests)
+npm test              # curriculum, puzzles, mastery, symmetries (78 tests)
 npm run curriculum    # print every lesson with its expected time and growth
 npm run simulate      # the model children above
 npm run small-boards  # which ideas small boards can ever need (exhaustive, ~90 s)
@@ -459,7 +459,7 @@ npm run build:enriched && npx vite preview --outDir dist-enriched --port 4180 & 
 
 ## Not done yet
 
-- The recordings themselves (90 vanilla sentences per language, and the enriched ones).
+- The recordings themselves (92 vanilla sentences per language, and the enriched ones).
 - Chinese (planned, with Kimi).
 - Saying yes or no aloud instead of tapping (possible offline, with a small
   on-device model, later).

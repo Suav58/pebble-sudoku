@@ -36,7 +36,7 @@
  *
  * Nothing of a guest is kept. Their garden lives in memory and in this
  * tab's sessionStorage (so that a reload does not lose it), and is
- * forgotten after 15 minutes without a touch, at the goodbye, when the tab
+ * forgotten after 15 minutes without a touch (asleep or awake), when the tab
  * closes, or when a remembered child plays. Only a clock stays, for the
  * whole device and no one in particular: the minutes guests played today
  * and when the last sitting ended, so that rests still hold.
@@ -270,7 +270,12 @@ function talk(...items: Said[]): Promise<void> {
   b.classList.add('pop');
   const p = speak(items, settings.lang);
   talking = true;
-  void p.then(() => { if (saying === p) talking = false; });
+  void p.then(() => {
+    if (saying !== p) return;
+    talking = false;
+    // Listening is not being stuck: the 25 seconds before a hint start when the words end.
+    if (round) round.lastAction = Math.max(round.lastAction, performance.now());
+  });
   return (saying = p);
 }
 
@@ -320,6 +325,12 @@ const PIPS: Record<number, number[]> = {
   6: [0, 2, 3, 5, 6, 8], 7: [0, 2, 3, 4, 5, 6, 8], 8: [0, 1, 2, 3, 5, 6, 7, 8], 9: [0, 1, 2, 3, 4, 5, 6, 7, 8],
 };
 
+/** WCAG relative luminance of a #RRGGBB colour. */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 function pebbleEl(k: number, extra = ''): HTMLElement {
   const el = document.createElement('span');
   el.className = `pebble ${extra}`;
@@ -330,6 +341,8 @@ function pebbleEl(k: number, extra = ''): HTMLElement {
   el.style.setProperty('--r1', `${44 + Math.round(r() * 12)}%`);
   el.style.setProperty('--r2', `${44 + Math.round(r() * 12)}%`);
   if (settings.dots) {
+    // White dots where they stand out (3:1 or more), dark ones on light pebbles such as yellow.
+    if (1.05 / (luminance(pebble(settings.palette, k).hex) + 0.05) < 3) el.classList.add('light');
     const pips = document.createElement('span');
     pips.className = 'pips';
     for (let s = 0; s < 9; s++) {
@@ -514,13 +527,19 @@ function hold(k: number) {
 }
 
 /** Tap to pick up, or drag straight onto a well. */
+/** The pointer dragging a pebble now, if any. */
+let dragging: number | null = null;
+
 function wirePile(pile: HTMLElement, k: number) {
   pile.addEventListener('pointerdown', down => {
-    if (!round || round.busy || pile.hasAttribute('disabled')) return;
+    // One finger at a time: a second touch while a pebble is being dragged is ignored.
+    if (!round || round.busy || pile.hasAttribute('disabled') || dragging !== null) return;
     down.preventDefault();
+    dragging = down.pointerId;
     const x0 = down.clientX, y0 = down.clientY;
     let float: HTMLElement | null = null;
     const move = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
       if (!float && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) {
         float = pebbleEl(k, 'floating');
         document.body.append(float);
@@ -528,9 +547,17 @@ function wirePile(pile: HTMLElement, k: number) {
       }
       if (float) float.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
     };
-    const up = (e: PointerEvent) => {
+    const end = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
+      dragging = null;
+    };
+    // The browser took the touch (a scroll, a system gesture): the pebble goes back, nothing is placed.
+    const cancel = (e: PointerEvent) => { if (e.pointerId !== down.pointerId) return; end(); float?.remove(); };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== down.pointerId) return;
+      end();
       if (!float) { hold(k); return; }
       const rect = float.getBoundingClientRect();
       float.remove();
@@ -539,6 +566,7 @@ function wirePile(pile: HTMLElement, k: number) {
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
   });
   // Keyboard: Enter or Space on a pile picks it up.
   pile.addEventListener('click', e => { if (e.detail === 0) hold(k); });
@@ -622,6 +650,8 @@ async function placeAt(i: number, from?: DOMRect) {
   r.tries.push({ t: performance.now(), ok: false });
   r.triesAt.set(i, (r.triesAt.get(i) ?? 0) + 1);
   const no = conflicts(s, r.cells, i, k);
+  // Whatever goes wrong in the words, the pebble rolls back and the board is free again.
+  try {
   if (s.rows === 1 && has('try.again', settings.lang) && r.mistakes <= 2) {
     // A line: first "try again"; then the colours named, left to right.
     spotlight(no, 'says-no', 2600);
@@ -637,8 +667,10 @@ async function placeAt(i: number, from?: DOMRect) {
   } else {
     talk('no.other');
   }
+  } catch (e) { console.error(e); }
   if (start) { setTimeout(() => clack(false), 450); await fly(k, start, target, true); }
   r.busy = false;
+  if (round !== r) return;
   if (!walking() && racing(r)) { await slowDown(r); return; }
   if ((r.triesAt.get(i) ?? 0) >= 3) lookHere(i);
 }
@@ -660,7 +692,7 @@ function whyNot(r: Round, i: number, k: number, kind: UnitKind, index: number): 
   if (n > 2) return [`no.none.${name}` as LineId];
   // Another unit of this well that still needs the colour: it glows too.
   const mine = ([['box', boxOf(s, i)], ['row', rowOf(s, i)], ['col', colOf(s, i)]] as [UnitKind, number][])
-    .filter(([u]) => u !== kind && (u === 'box' || (u === 'row' ? s.cols === s.n : s.rows === s.n)));
+    .filter(([u]) => u !== kind && (u === 'box' ? s.boxH > 0 : u === 'row' ? s.cols === s.n : s.rows === s.n));
   const needs = mine.find(([u, x]) => !unitCells(s, u, x).some(c => r.cells[c] === k));
   if (!needs) return [`no.${name}` as LineId];
   spotlight(unitCells(s, needs[0], needs[1]), 'lit', 4000);
@@ -680,7 +712,7 @@ function praiseWell(i: number, k: number) {
   const id: LineId = n === 0 ? 'praise.see' : n === 1 ? 'praise.fits' : 'praise.yes';
   talk(about(id, k));
   if (n < 2) {
-    const parts: [UnitKind, number][] = [['row', rowOf(s, i)], ['col', colOf(s, i)], ['box', boxOf(s, i)]];
+    const parts = ([['row', rowOf(s, i)], ['col', colOf(s, i)], ['box', boxOf(s, i)]] as [UnitKind, number][]).filter(([u]) => u !== 'box' || s.boxH > 0);
     parts.forEach(([u, x], t) => setTimeout(() => spotlight(unitCells(s, u, x), 'lit', 1400), 600 + t * 1200));
   }
 }
@@ -958,8 +990,8 @@ function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = 
   let magic = false, lookBack = false;
   for (const e of events) {
     // What is new is said in full all the same: a stone, a chapter, an old game.
-    if (e.kind === 'again' && !short) lines.push(e.streak === 0 ? 'again.slip' : e.need - e.streak === 1 ? 'again.one' : 'again.two');
-    if (e.kind === 'stone') lines.push(stoneLine(passed));
+    if (e.kind === 'again' && !short) lines.push(e.streak === 0 ? 'again.slip' : e.need - e.streak === 1 ? 'again.one' : e.need - e.streak === 2 ? 'again.two' : 'again.more');
+    if (e.kind === 'stone') lines.push(e.lesson === LESSONS.length - 1 ? 'last.stone' : stoneLine(passed));
     if (e.kind === 'chapter') { lines.push('chapter'); magic = true; }
     if (e.kind === 'look-back') lookBack = true;
     if (e.kind === 'old-game') lines.push('old-game');
@@ -1109,8 +1141,9 @@ function showLookBack(then: () => void) {
   const dlg = $('#lookback');
   $('#lookback-board').replaceChildren(pebbleEl(1), pebbleEl(2), pebbleEl(3));
   dlg.hidden = false;
+  asking = true;
   talk('look-back');
-  $('#lookback-ok').onclick = () => { dlg.hidden = true; then(); };
+  $('#lookback-ok').onclick = () => { dlg.hidden = true; asking = false; then(); };
 }
 
 let resting: 'later' | 'tomorrow' | null = null;
@@ -1168,7 +1201,7 @@ setInterval(() => {
       addPlayed(dt / 1000);
       if ((unsaved += dt) > 15000) { unsaved = 0; save(); }
     }
-    if (!walking() && !round.idleHinted && now - round.lastAction > 25000) { round.idleHinted = true; lookHere(); }
+    if (!walking() && !round.idleHinted && !talking && now - round.lastAction > 25000) { round.idleHinted = true; lookHere(); }
   }
   if (round) round.lastTick = now;
   $('#board').classList.toggle('idle', !!round && !round.finished && !round.busy && round.held > 0 && now - round.lastAction > 2500);
@@ -1228,10 +1261,7 @@ function renderGrownups() {
   $('#gu-numbers').textContent =
     `Clean solves in a row: ${progress.streak} of ${need(l, progress)}${progress.tempo ? ` (the child asked for ${progress.tempo > 0 ? 'a slower' : 'a faster'} pace)` : ''}. Expected ${expectedSeconds(l)} s; this child ~${predictedSeconds(progress, l)} s. ` +
     `This sitting ${Math.round(c.sitting / 60)} min${sit === Infinity ? '' : ` of ${sit / 60}`}; today ${Math.round(c.today / 60)} min${limitsNow().daily ? ` of ${limitsNow().daily}` : ''}. Days played: ${progress.sessions}. Jar: ${progress.jar}.`;
-  const voices = LANGS.map(x => `${x.name} ${recordedCount(x.code)}`).join(', ');
-  $('#gu-voices').textContent =
-    `Recorded sentences (of ${LINE_IDS.length}, chosen narrator): ${voices}. Browser voices for ${LANGS.find(x => x.code === settings.lang)!.name}: ${browserVoices(settings.lang)}. ` +
-    (recordedCount(settings.lang) + browserVoices(settings.lang) === 0 ? 'Nothing can speak this language here, so the child only sees the words.' : '');
+  renderVoices();
   ($('#gu-palette') as HTMLSelectElement).value = settings.palette;
   ($('#gu-dots') as HTMLInputElement).checked = settings.dots;
   const lang = $('#gu-lang') as HTMLSelectElement;
@@ -1241,11 +1271,6 @@ function renderGrownups() {
   nar.replaceChildren(new Option('Whoever recorded most', ''), ...narrators(settings.lang).map(n => new Option(n, n)), new Option('The browser\'s own voice', 'browser'));
   nar.value = [...nar.options].some(o => o.value === settings.narrator) ? settings.narrator : '';
   ($('#gu-voice') as HTMLInputElement).checked = settings.voice;
-  const synth = $('#gu-synth') as HTMLSelectElement;
-  const names = synthVoiceNames(settings.lang);
-  synth.replaceChildren(new Option(names.length ? 'The first one' : 'None here', ''), ...names.map(n => new Option(n, n)));
-  synth.value = names.includes(settings.synthVoice[settings.lang] ?? '') ? settings.synthVoice[settings.lang]! : '';
-  synth.disabled = names.length < 2;
   ($('#gu-sitting') as HTMLSelectElement).value = String(settings.limits.sitting);
   ($('#gu-daily') as HTMLSelectElement).value = String(settings.limits.daily);
   ($('#gu-rest') as HTMLSelectElement).value = String(settings.limits.rest);
@@ -1259,6 +1284,19 @@ function renderGrownups() {
   renderChildrenList();
   renderNextChoice();
   renderRecord();
+}
+
+/** What can speak: the recordings and the browser's voices (which arrive late). */
+function renderVoices() {
+  const voices = LANGS.map(x => `${x.name} ${recordedCount(x.code)}`).join(', ');
+  $('#gu-voices').textContent =
+    `Recorded sentences (of ${LINE_IDS.length}, chosen narrator): ${voices}. Browser voices for ${LANGS.find(x => x.code === settings.lang)!.name}: ${browserVoices(settings.lang)}. ` +
+    (recordedCount(settings.lang) + browserVoices(settings.lang) === 0 ? 'Nothing can speak this language here, so the child only sees the words.' : '');
+  const synth = $('#gu-synth') as HTMLSelectElement;
+  const names = synthVoiceNames(settings.lang);
+  synth.replaceChildren(new Option(names.length ? 'The first one' : 'None here', ''), ...names.map(n => new Option(n, n)));
+  synth.value = names.includes(settings.synthVoice[settings.lang] ?? '') ? settings.synthVoice[settings.lang]! : '';
+  synth.disabled = names.length < 2;
 }
 
 const kids = () => loadChildren();
@@ -1336,19 +1374,19 @@ function renderChildrenList() {
     const tools = document.createElement('div');
     tools.className = 'gu-child-tools';
     tools.append(
-      small('Plays now', () => { closePanel(); switchTo(c); }),
+      small('Plays now', () => { closePanel(); leaveHello(); switchTo(c); }),
       small('New name', () => editChild(c, 'name')),
       small('New picture', () => editChild(c, 'camera')),
       small('Picture from a file', () => pictureFile(c)),
       small('A pebble instead', () => editChild(c, 'pebble')),
       armed('Erase progress', 'Tap again to erase', () => {
         saveChildProgress(c.id, freshProgress());
-        if (current?.id === c.id) { childProgress = null; useChild(c); startRound(true); }
+        if (current?.id === c.id) { if (walking()) stopWalk(false); childProgress = null; useChild(c); startRound(true); }
         renderGrownups();
       }),
       armed('Delete', 'Tap again to delete the child', async () => {
         await forgetChild(c.id);
-        if (current?.id === c.id) { childProgress = null; useChild(null); }
+        if (current?.id === c.id) { if (walking()) stopWalk(false); childProgress = null; useChild(null); }
         renderGrownups();
       }),
     );
@@ -1364,7 +1402,7 @@ function guestRow(): HTMLElement {
   if (!current) f.classList.add('now');
   const at = document.createElement('span');
   const g = current ? guest : childProgress ?? progress;
-  at.textContent = `The guest · lesson ${LESSONS[g.lesson].id} · jar ${g.jar} · forgotten after 15 minutes without a touch, at the goodbye, or when the tab closes`;
+  at.textContent = `The guest · lesson ${LESSONS[g.lesson].id} · jar ${g.jar} · forgotten after 15 minutes without a touch, when the tab closes, or when a remembered child plays`;
   const tools = document.createElement('div');
   tools.className = 'gu-child-tools';
   tools.append(
@@ -1438,6 +1476,7 @@ function exportRecord() {
   const k = kids().findIndex(c => c.id === recordWho);
   a.download = `pebble-sudoku-record-child-${k + 1}-${today()}.csv`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 function wireRecord() {
@@ -1543,8 +1582,9 @@ async function leavePanel() {
 }
 
 function switchTo(c: Child | null) {
-  if (walking()) stopWalk();
-  if ((c?.id ?? null) === (current?.id ?? null) && round) return;
+  const same = (c?.id ?? null) === (current?.id ?? null);
+  if (walking()) stopWalk(same);
+  if (same && round) return;
   useChild(c);
   startRound(true);
 }
@@ -1557,7 +1597,7 @@ async function editChild(c: Child, what: 'name' | 'camera' | 'pebble') {
   let next = { ...c };
   if (what === 'name') {
     const clip = await askName();
-    if (clip) { try { await keepName(c.id, clip.blob); next.hasName = true; } catch { /* no IndexedDB */ } }
+    if (clip) { try { await keepName(c.id, clip); next.hasName = true; } catch { /* no IndexedDB */ } }
   } else if (what === 'camera') {
     const shot = await askPicture(false);
     if (shot) next = { ...next, photo: shot, pebble: undefined };
@@ -1591,13 +1631,15 @@ function pictureFile(c: Child) {
 function wireGrownups() {
   wireHold($('#gu-open'), async () => { if (await supervisor()) openPanel(); });
   $('#gu-close').onclick = () => { void leavePanel(); };
-  $('#gu-show').onclick = () => { closePanel(); void playOnePebble(!walking()); };
-  $('#gu-walk').onclick = () => { closePanel(); startWalk(); };
+  $('#gu-show').onclick = () => { closePanel(); leaveHello(); void playOnePebble(!walking()); };
+  $('#gu-walk').onclick = () => { closePanel(); leaveHello(); startWalk(); };
   $('#gu-test').onclick = () => talk('welcome');
-  $('#gu-tour').onclick = () => { closePanel(); void startTour('game'); };
+  $('#gu-tour').onclick = () => { closePanel(); leaveHello(); void startTour('game'); };
   $('#gu-add').onclick = async () => {
+    if (!settings.privacy) { ($('#gu-sec-privacy') as HTMLDetailsElement).open = true; $('#gu-privacy-state').scrollIntoView({ block: 'center' }); return; }
     closePanel();
-    if (walking()) stopWalk();
+    leaveHello();
+    if (walking()) stopWalk(false);
     round = null;
     await meetNew();
     startRound(true);
@@ -1670,14 +1712,14 @@ function startWalk() {
   jumpTo(progress.lesson);
 }
 
-function stopWalk() {
+function stopWalk(restart = true) {
   autoplay = false;
   if (childProgress) progress = childProgress;
   childProgress = null;
   $('#walk').hidden = true;
   app.classList.remove('walking');
   renderJar();
-  startRound(true);
+  if (restart) startRound(true);
 }
 
 function renderWalk() {
@@ -1714,7 +1756,7 @@ function wireWalk() {
     renderTray();
     void placeAt(m.cell);
   };
-  $('#walk-exit').onclick = stopWalk;
+  $('#walk-exit').onclick = () => stopWalk();
 }
 
 // ---------- the tour: the whole path, then what is underneath ----------
@@ -1961,7 +2003,7 @@ async function met(who: Child | 'new' | 'guest', line: LineId, asGuest: LineId =
 }
 
 /** The child says their name; null when they did not, or cannot (no microphone). */
-async function askName(): Promise<{ blob: Blob; url: string } | null> {
+async function askName(): Promise<Blob | null> {
   for (let tries = 0; tries < 3; tries++) {
     meetPanel(null);
     await talk(tries ? 'name.again' : 'name.ask');
@@ -1974,7 +2016,9 @@ async function askName(): Promise<{ blob: Blob; url: string } | null> {
     const u = URL.createObjectURL(heard);
     meetPanel(null, true);
     void talk({ clip: u }, 'name.check');
-    if (await yesNo()) return { blob: heard, url: u };
+    const yes = await yesNo();
+    URL.revokeObjectURL(u);
+    if (yes) return heard;
   }
   return null;
 }
@@ -1997,6 +2041,7 @@ async function askPicture(ask = true): Promise<string | undefined> {
     await Promise.all([talk('picture.smile'), sleep(3200)]);
     const shot = snap(video);
     stream.getTracks().forEach(t => t.stop());
+    if (!shot) return undefined;
     img.src = shot;
     img.hidden = false;
     video.hidden = true;
@@ -2029,7 +2074,7 @@ async function meetNew(): Promise<void> {
     child.pebble = await pickPebble();
   }
   if (name) {
-    try { await keepName(child.id, name.blob); child.hasName = true; } catch { /* no IndexedDB: no name kept */ }
+    try { await keepName(child.id, name); child.hasName = true; } catch { /* no IndexedDB: no name kept */ }
   }
   saveChildren([...kids(), child]);
   // A guest who wants to be remembered keeps the garden's place on the path.
@@ -2037,7 +2082,8 @@ async function meetNew(): Promise<void> {
   useChild(child);
   $('#meet-faces').replaceChildren(faceEl(child));
   meetPanel('#meet-faces');
-  await talk(...(name ? [{ clip: name.url }] : []), 'nice.meet');
+  const said = child.hasName ? await nameUrl(child.id) : undefined;
+  await talk(...(said ? [{ clip: said }] : []), 'nice.meet');
   $('#meet').hidden = true;
   asking = false;
 }
@@ -2058,11 +2104,17 @@ void loadManifest();
 try {
   speechSynthesis.getVoices();
   // The browser's voices arrive late; the voice choice lists them once they do.
-  speechSynthesis.addEventListener('voiceschanged', () => renderGrownups());
+  // Only that part of the panel changes, so nothing a supervisor is doing there is undone.
+  speechSynthesis.addEventListener('voiceschanged', () => { if (!$('#grownups').hidden) renderVoices(); });
 } catch { /* none */ }
 
 const hello = $('#hello');
 let started = false;
+/** Something started from the panel on the welcome screen: the welcome steps aside. */
+function leaveHello() {
+  started = true;
+  hello.hidden = true;
+}
 $('#hello-play').addEventListener('click', async () => {
   if (started) return;
   started = true;

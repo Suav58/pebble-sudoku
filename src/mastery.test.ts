@@ -97,5 +97,17 @@ describe('mastery', () => {
     expect(paceSignal(p, hard(p), false)).toBe('too-fast');
     const quick = { ...clean(p), seconds: 1 };
     expect(paceSignal({ ...p, history: [quick, quick, quick] }, quick, false)).toBe('too-slow');
+    expect(paceSignal({ ...p, history: [quick, quick] }, quick, false)).toBe('too-slow');
+    expect(paceSignal({ ...p, history: [quick] }, quick, false)).toBe(null);
+  });
+
+  it('lights the last stone once, then lets the child go on with real Sudoku', () => {
+    let p: Progress = { ...freshProgress(), lesson: LESSONS.length - 1, furthest: LESSONS.length - 1 };
+    const said: string[] = [];
+    for (let k = 0; k < 6; k++) { const r = record(p, clean(p)); p = r.progress; said.push(r.events.filter(e => e.kind !== 'jar').map(e => e.kind).join(',')); }
+    expect(said.filter(x => x === 'stone')).toHaveLength(1);
+    expect(said.slice(said.indexOf('stone') + 1).every(x => x === '')).toBe(true);
+    expect(p.furthest).toBe(LESSONS.length);
+    expect(p.lesson).toBe(LESSONS.length - 1);
   });
 });
