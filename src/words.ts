@@ -3,9 +3,12 @@
  *
  * Everything the child hears, as a fixed catalogue of sentences in English
  * and Russian. Fixed on purpose: every sentence can be recorded once by a
- * real voice (audio/<lang>/<id>.<ext>, see the studio), so nothing is
- * pieced together from fragments. Colours are never named: the pebble that
- * matters glows, and that says which colour better than a word can.
+ * real voice (see the studio). The vanilla narrative never names a colour:
+ * the pebble that matters glows, and that says which colour better than a
+ * word can. The enriched narrative names them: a sentence may hold a colour
+ * slot, {pebble} (or {Pebble} at the start of a sentence), filled with "the
+ * yellow pebble"; such a sentence is recorded in parts around the slot, and
+ * each colour once as a phrase of its own.
  *
  * One plain fact a sentence, said slowly. The praise names what the child
  * did (looked at the whole room), never what the child is (clever).
@@ -19,6 +22,7 @@
  * sentence stays as it is.
  */
 import enrichedTexts from './narrative/enriched.json';
+import { type PaletteName, palette } from './palette';
 import * as es from './lang/es';
 import * as fr from './lang/fr';
 import * as pl from './lang/pl';
@@ -119,6 +123,7 @@ export const LINES = {
   'greet.hello': { when: 'Login: a child comes back, at night.', en: 'Hello!', ru: 'Привет!' },
   'name.remind': { when: 'Login: after the greeting; the faces of the remembered children are shown.', en: 'Can you remind me what your name is? Find yourself and tap.', ru: 'Напомни мне, как тебя зовут? Найди себя и нажми.' },
   'back.again': { when: 'Login: after the child\'s own recorded name, coming back the same day.', en: 'There you are. Let us go on.', ru: 'Вот и ты. Продолжим.' },
+  'guest.on': { when: 'Login: a guest taps the guest face again within 15 minutes; the garden in play waits under the faces.', en: 'Let us go on with the garden that is here.', ru: 'Продолжим с садом, который здесь.' },
   'nice.meet': { when: 'After the child\'s own recorded name, at the end of meeting.', en: 'Nice to meet you!', ru: 'Приятно познакомиться!' },
 
   'tour.intro': { when: 'Tour: the beginning.', en: 'This is a walk through the whole garden. It takes about four minutes. Just watch.', ru: 'Это прогулка по всему саду. Она займёт минуты четыре. Просто смотри.' },
@@ -137,16 +142,51 @@ export const LINES = {
   sleepy: { when: 'The day\'s session is over.', en: 'The pebbles are sleepy now. We will play again tomorrow.', ru: 'Камешки устали. Поиграем завтра.' },
   'sleepy.later': { when: 'A sitting is over, but there is time left today: a rest first.', en: 'The pebbles want a rest now. We can play again later.', ru: 'Камешки хотят отдохнуть. Поиграем попозже.' },
   'rest.over': { when: 'After the rest: the moon is tapped.', en: 'The pebbles have rested. Shall we play?', ru: 'Камешки отдохнули. Поиграем?' },
+  'rest.ask': { when: 'After the goodbye, when a supervisor wants to be asked before the child plays again.', en: 'If your grown-ups say yes.', ru: 'Если взрослые разрешат.' },
 } satisfies Record<string, Line>;
 
-export type LineId = keyof typeof LINES;
+/**
+ * Sentences only the enriched narrative says, in a language its script
+ * gives a text for. Elsewhere the game says what the vanilla one does.
+ */
+export const ADDED = {
+  'welcome.munsell': 'welcome, when the supervisor chose the Munsell pebbles.',
+  'start.rooms4.munsell': 'start.rooms4, with the Munsell pebbles.',
+  'start.rooms6.munsell': 'start.rooms6, with the Munsell pebbles.',
+  'start.name.1': 'The first few puzzles of chapter 1 after its first: a line.',
+  'start.name.2': 'The first few puzzles of chapter 2 after its first: the 3×3 pebble bed.',
+  'start.name.3': 'The first few puzzles of chapter 3 after its first: 4×4, four beds.',
+  'start.name.4': 'The first few puzzles of chapter 4 after its first: 6×6, six beds.',
+  'start.name.5': 'The first few puzzles of chapter 5 after its first: the full 9×9.',
+  'start.more.1': 'Any later puzzle of chapter 1, for variety.',
+  'start.more.2': 'Any later puzzle of chapter 2, for variety.',
+  'start.more.3': 'Any later puzzle of chapter 3, for variety.',
+  'start.more.4': 'Any later puzzle of chapter 4, for variety.',
+  'start.more.5': 'Any later puzzle of chapter 5, for variety.',
+  'again.morning': 'After sleepy: the rest ends this morning.',
+  'again.afternoon': 'After sleepy: the rest ends this afternoon.',
+  'again.evening': 'After sleepy: the rest ends this evening, before the end of the playing day.',
+  'again.tomorrow': 'After sleepy: no more playing today.',
+} as const;
 
-export const LINE_IDS = Object.keys(LINES) as LineId[];
+export type BaseId = keyof typeof LINES;
+export type LineId = BaseId | keyof typeof ADDED;
+
+export const BASE_IDS = Object.keys(LINES) as BaseId[];
+export const LINE_IDS = [...BASE_IDS, ...Object.keys(ADDED)] as LineId[];
+
+const added = (id: LineId): id is keyof typeof ADDED => id in ADDED;
+
+/** When the child hears a sentence: for whoever records it. */
+export function whenSaid(id: LineId): string {
+  return added(id) ? ADDED[id] : LINES[id].when;
+}
 
 const OTHER = { fr, pl, es };
 
-/** The vanilla text, whatever narrative is built. */
+/** The vanilla text, whatever narrative is built ('' for a sentence only the enriched one has). */
 export function vanillaText(id: LineId, lang: Lang): string {
+  if (added(id)) return '';
   return lang === 'en' || lang === 'ru' ? LINES[id][lang] : OTHER[lang].lines[id];
 }
 
@@ -159,6 +199,64 @@ export function textIn(narrative: Narrative, id: LineId, lang: Lang): string {
 
 export function text(id: LineId, lang: Lang): string {
   return textIn(NARRATIVE, id, lang);
+}
+
+/** Does the narrative being played have this sentence of its own in this language? */
+export function has(id: LineId, lang: Lang): boolean {
+  return NARRATIVE === 'enriched' && ENRICHED[lang]?.[id] !== undefined;
+}
+
+/** A sentence's version for the chosen pebbles, when it has one. */
+export function forPalette(id: LineId, p: PaletteName, lang: Lang): LineId {
+  const v = `${id}.munsell` as LineId;
+  return p === 'munsell' && LINE_IDS.includes(v) && has(v, lang) ? v : id;
+}
+
+const SLOT = /\{([Pp])ebble\}/;
+
+/** "the yellow pebble". Only the English enriched text names colours so far;
+ *  a language that does will need its own phrase (and agreement). */
+export function pebblePhrase(name: string, _lang: Lang, capital = false): string {
+  const t = `the ${name} pebble`;
+  return capital ? t[0].toUpperCase() + t.slice(1) : t;
+}
+
+/** A sentence with its colour slot filled (or as it is, without one). */
+export function filled(t: string, colour: string | null, lang: Lang): string {
+  const m = SLOT.exec(t);
+  if (!m) return t;
+  return t.replace(SLOT, colour ? pebblePhrase(colour, lang, m[1] === 'P') : (m[1] === 'P' ? 'This pebble' : 'this pebble'));
+}
+
+/** One piece to record: a whole sentence, a part of one around a colour slot, or a colour phrase. */
+export interface Take { key: string; text: string }
+
+/** What to record for a sentence: itself, or its parts around the colour slot. */
+export function takesOf(narrative: Narrative, id: LineId, lang: Lang): Take[] {
+  const t = textIn(narrative, id, lang);
+  const m = SLOT.exec(t);
+  if (!m) return t ? [{ key: id, text: t }] : [];
+  const [a, b] = [t.slice(0, m.index).trim(), t.slice(m.index + m[0].length).trim()];
+  return [...(a ? [{ key: `${id}~1`, text: `${a} …` }] : []), ...(b ? [{ key: `${id}~2`, text: `… ${b}` }] : [])];
+}
+
+/** The colour phrases, once each across both palettes, when any sentence has a slot. */
+export function colourTakes(narrative: Narrative, lang: Lang): Take[] {
+  if (!LINE_IDS.some(id => SLOT.test(textIn(narrative, id, lang)))) return [];
+  const names = [...new Set([...palette('okabe-ito'), ...palette('munsell')].map(p => p.name))];
+  return names.map(n => ({ key: colourKey(n), text: pebblePhrase(n, lang) }));
+}
+
+export const colourKey = (name: string) => `colour.${name.replace(/\s+/g, '-')}`;
+
+/** The recorded pieces of a sentence with its colour, in order. */
+export function piecesOf(id: LineId, colour: string | null, lang: Lang): string[] | null {
+  const t = text(id, lang);
+  const m = SLOT.exec(t);
+  if (!m) return [id];
+  if (!colour) return null;
+  const [a, b] = [t.slice(0, m.index).trim(), t.slice(m.index + m[0].length).trim()];
+  return [...(a ? [`${id}~1`] : []), colourKey(colour), ...(b ? [`${id}~2`] : [])];
 }
 
 /** Chapter names, the tour's titles and figures, in a language. */

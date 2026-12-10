@@ -91,6 +91,6 @@ await page.screenshot({ path: `${out}/walk-9x9.png` });
 console.log('walk 9x9 wrong pebble:', await say());
 await page.click('#walk-exit');
 await wait(600);
-console.log('back to child at:', await page.evaluate(() => JSON.parse(localStorage.getItem('pebble-sudoku-v1')).progress.lesson));
+console.log('back to child at:', await page.evaluate(() => JSON.parse(sessionStorage.getItem('pebble-sudoku-guest')).progress.lesson));
 console.log(log.join('\n') || 'no console messages');
 await browser.close();

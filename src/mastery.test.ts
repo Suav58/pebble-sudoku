@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from './curriculum';
-import { freshProgress, need, paceSignal, record, sessionBudget, shouldRest, whenToRest, type Attempt, type Progress } from './mastery';
+import { freshProgress, need, nextSitting, paceSignal, record, sessionBudget, shouldRest, whenToRest, type Attempt, type Progress } from './mastery';
 
 const clean = (p: Progress): Attempt => {
   const l = LESSONS[p.lesson];
@@ -63,12 +63,31 @@ describe('mastery', () => {
 
   it('rests after a sitting, stops after the day, and knows no limit when there is none', () => {
     const p = freshProgress();
+    const noon = new Date(2026, 10, 27, 12, 0);
     const lim = { sitting: 10, daily: 20, rest: 30 };
-    expect(whenToRest(p, lim, 30, 30)).toBe('go');
-    expect(whenToRest(p, lim, 601, 601)).toBe('later');
-    expect(whenToRest(p, lim, 100, 1201)).toBe('tomorrow');
-    expect(whenToRest(p, { sitting: 'growing', daily: 0, rest: 30 }, 361, 5000)).toBe('later');
-    expect(whenToRest(p, { sitting: 0, daily: 0, rest: 30 }, 99999, 99999)).toBe('go');
+    expect(whenToRest(p, lim, 30, 30, noon)).toBe('go');
+    expect(whenToRest(p, lim, 601, 601, noon)).toBe('later');
+    expect(whenToRest(p, lim, 100, 1201, noon)).toBe('tomorrow');
+    expect(whenToRest(p, { sitting: 'growing', daily: 0, rest: 30 }, 361, 5000, noon)).toBe('later');
+    expect(whenToRest(p, { sitting: 0, daily: 0, rest: 30 }, 99999, 99999, noon)).toBe('go');
+  });
+
+  it('ends the playing day at its hour, and says when the next sitting can be', () => {
+    const p = freshProgress();
+    const at = (h: number, m = 0) => new Date(2026, 10, 27, h, m);
+    const lim = { sitting: 10, daily: 0, rest: 60, endOfDay: 19 };
+    expect(whenToRest(p, lim, 0, 0, at(18, 30))).toBe('go');
+    expect(whenToRest(p, lim, 0, 0, at(19, 5))).toBe('go');
+    expect(whenToRest(p, lim, 0, 300, at(19, 5))).toBe('tomorrow');
+    expect(whenToRest(p, lim, 300, 300, at(19, 5))).toBe('go');
+    expect(whenToRest(p, lim, 601, 601, at(18, 15))).toBe('tomorrow');
+    expect(whenToRest(p, lim, 601, 601, at(16, 30))).toBe('later');
+    expect(nextSitting(at(10), lim, 'later')).toBe('morning');
+    expect(nextSitting(at(11, 30), lim, 'later')).toBe('afternoon');
+    expect(nextSitting(at(17, 30), { ...lim, endOfDay: 21 }, 'later')).toBe('evening');
+    expect(nextSitting(at(18, 30), lim, 'later')).toBe('tomorrow');
+    expect(nextSitting(at(10), lim, 'tomorrow')).toBe('tomorrow');
+    expect(nextSitting(at(23, 30), { ...lim, endOfDay: 0 }, 'later')).toBe('tomorrow');
   });
 
   it('reads a hard round or racing as too fast, three quick clean ones as too slow', () => {

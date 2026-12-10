@@ -24,7 +24,7 @@ export const OKABE_ITO_EXTENDED: Pebble[] = [
   { hex: '#56B4E9', name: 'sky blue', nameRu: 'голубой' },
   { hex: '#009E73', name: 'green', nameRu: 'зелёный' },
   { hex: '#F0E442', name: 'yellow', nameRu: 'жёлтый' },
-  { hex: '#0072B2', name: 'blue', nameRu: 'синий' },
+  { hex: '#0072B2', name: 'dark blue', nameRu: 'синий' },
   { hex: '#D55E00', name: 'red', nameRu: 'красный' },
   { hex: '#CC79A7', name: 'pink', nameRu: 'розовый' },
   { hex: '#1A1A1A', name: 'black', nameRu: 'чёрный' },

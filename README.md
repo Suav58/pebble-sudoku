@@ -31,6 +31,27 @@ The supervisory controls say which narrative is playing. Recordings of the
 enriched narrative are needed only for the sentences it rewrites; for the
 others the vanilla recording plays. Both can be field-tested side by side.
 
+What the enriched narrative adds, beyond its fuller sentences:
+
+- **Columns and beds.** It says *column* where the vanilla one says
+  *tower*, and *pebble bed* for a *room*: the 3×3 square is one full pebble
+  bed, and from the 4×4 board on we see more of the garden, with many beds.
+- **Colours named.** "Where can the yellow pebble go?" A sentence with a
+  colour slot (`{pebble}`) is recorded in two parts around it, and each
+  colour once as a phrase ("the yellow pebble"); the game joins them, or
+  the computer voice says the whole sentence.
+- **The palette.** A sentence that names the first colours (the welcome,
+  the 4×4 and 6×6 openings) has a `.munsell` twin, said when a supervisor
+  chose the Munsell pebbles.
+- **The board named.** The first few gardens after a chapter opens say
+  which board it is ("Here is a new pebble bed."); then "I have one more
+  garden for you" joins the variety.
+- **When we play again.** The goodbye says *this afternoon*, *this evening*
+  or *tomorrow*, as the clock and the limits really allow.
+- **A new idea** is introduced with the words swelling slowly and breathing
+  out, and then the place to look lights up for eleven seconds (both
+  narratives).
+
 ## The tour
 
 *Watch the walk through the garden* on the first screen (or *Watch the
@@ -124,11 +145,12 @@ then the PIN, when one is set. The panel folds into sections:
   never by name; tap the face to hear the name), with *Plays now*, *New
   name* and *New picture* (the child speaks and smiles; the game asks them),
   *Picture from a file* (any format the browser shows, cut to a small
-  square), *A pebble instead*, *Erase progress* and *Delete*; the guest;
+  square), *A pebble instead*, *Erase progress* and *Delete*; the guest, with
+  *End the guest's play*;
   *Add a child*; whether the game may offer to remember; and *When I close
   this panel*: ask the child who is playing (the default), go on as now, or
   a chosen child.
-- **Record and score**, per child, consent first: *I asked the child if it
+- **Record and score**, per remembered child (a guest has none), consent first: *I asked the child if it
   is all right to keep the score of their progress, and the child gave
   verbal consent.* Only then: the record disabled or enabled (every garden:
   when, lesson, time, wrong tries, help, racing, the pace answers), and the
@@ -140,8 +162,14 @@ then the PIN, when one is set. The panel folds into sections:
   none), the rest before the next sitting, and a whole day's limit. Only
   time with hands on the game counts. After a sitting the pebbles sleep,
   and when the rest is over the moon turns into a pebble the child can tap
-  themselves. After the day's limit, or to cut a rest short, only a
-  supervisor can let the child play on (the hold, and the PIN).
+  themselves, or, if the supervisor chose "a grown-up says yes", the
+  goodbye adds "If your grown-ups say yes" and only the supervisor's hold
+  wakes the pebbles. The playing day ends at 19:00 (or another hour, or
+  never): after it no new sitting starts once the child has played that
+  day, and the goodbye says when the child can play again. After the day's
+  limit, or to cut a rest short, only a supervisor can let the child play
+  on (the hold, and the PIN), and that lifts the day's limit and its end
+  for the rest of the day.
 - **Language and narrator:** five languages, and any narrator who recorded
   that language (or the browser's voice). The computer voice, for sentences
   nobody has recorded, when the browser offers several for the language
@@ -153,13 +181,28 @@ then the PIN, when one is set. The panel folds into sections:
 - **Supervisor login:** set or remove the PIN. A lock against small fingers,
   not a safe: like everything else it is kept (as a hash) in this browser.
 - **Privacy:** the note a supervisor agrees to before the game may offer to
-  remember a child (`src/privacy.ts`; approved 27 November 2026).
+  remember a child (`src/privacy.ts`; approved 27 November 2026, the
+  guest's part changed on 28 November).
 
 **Coming back.** When the supervisor closes the panel without choosing a
 child, and after five minutes without a touch, the game greets whoever is
 there for the time of day (*Good morning!*), asks *Can you remind me what
-your name is?*, and shows the faces. The same child goes on with the
-garden in play; someone else starts their own.
+your name is?* (or *Who is playing today?* when nobody is remembered yet),
+and shows the faces. The same child goes on with the garden in play;
+someone else starts their own.
+
+**A guest is not kept.** A guest's garden lives in memory, and in the
+tab's sessionStorage so that a reload does not lose it. It is forgotten
+after 15 minutes without a touch, at the goodbye, when the tab is closed,
+when someone new or a remembered child plays, or when a supervisor taps
+*End the guest's play*. Between 5 and 15 minutes a tap on the guest face
+brings the same garden back (*Let us go on with the garden that is here.*:
+the game cannot know whether it is the same child, so it does not say so);
+after 15, the guest starts afresh at the first lesson. When the faces are
+not on screen at 15 minutes, the game goes back to its first screen. Only
+a clock is kept for guests, for the device and nobody in particular: the
+minutes guests played today and when the last sitting ended, so that rests
+and the day's limit still hold. Guests have no record and no score.
 
 ## The child's own pace
 
@@ -187,11 +230,13 @@ The child hears, in this order of preference: a **recorded sentence**, the
 are unreliable: Chrome on Linux has none unless speech-dispatcher is
 installed, and some embedded pages refuse speech.
 
-All the speech is 83 fixed sentences per language (`src/words.ts`, and
+The vanilla speech is 85 fixed sentences per language (`src/words.ts`, and
 `src/lang/` for French, Polish and Spanish; `RECORDING_SCRIPT.md` and
 `RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each). No colour
-is ever named, because the pebble that matters glows instead. So nothing is
-pieced together from fragments, and every sentence can be recorded whole.
+is named in it, because the pebble that matters glows instead, so every
+sentence is recorded whole. The enriched narrative has 102 sentences (its
+script lists them); the few that name a colour are recorded in pieces, as
+the studio shows.
 
 Recording:
 
@@ -346,7 +391,7 @@ node tools/supervisor.mjs     # PIN, consent and score, Polish, racing, the pace
 
 ## Not done yet
 
-- The recordings themselves (83 sentences per language and narrative).
+- The recordings themselves (85 vanilla sentences per language, and the enriched ones).
 - Chinese (planned, with Kimi).
 - Saying yes or no aloud instead of tapping (possible offline, with a small
   on-device model, later).

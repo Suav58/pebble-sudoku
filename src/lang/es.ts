@@ -1,7 +1,7 @@
 /** Spanish: every sentence of words.ts, plus the few labels the child's screen and the tour show. */
-import type { LineId } from '../words';
+import type { BaseId } from '../words';
 
-export const lines: Record<LineId, string> = {
+export const lines: Record<BaseId, string> = {
   welcome: '¡Hola! Estas son tus piedrecitas. ¿Jugamos?',
 
   'start.line': 'En la fila, cada color va una sola vez. Falta uno. ¿Cuál?',
@@ -77,6 +77,7 @@ export const lines: Record<LineId, string> = {
   'greet.hello': '¡Hola!',
   'name.remind': '¿Me recuerdas cómo te llamas? Búscate y toca ahí.',
   'back.again': '¡Ahí estás! Sigamos.',
+  'guest.on': 'Sigamos con el jardín que está aquí.',
   'nice.meet': '¡Qué gusto conocerte!',
 
   'tour.intro': 'Este es un paseo por todo el jardín. Dura unos cuatro minutos. Tú solo mira.',
@@ -95,6 +96,7 @@ export const lines: Record<LineId, string> = {
   sleepy: 'Las piedrecitas ya tienen sueño. Volveremos a jugar mañana.',
   'sleepy.later': 'Las piedrecitas quieren descansar un rato. Podemos jugar otra vez más tarde.',
   'rest.over': 'Las piedrecitas ya descansaron. ¿Jugamos?',
+  'rest.ask': 'Si tus mayores dicen que sí.',
 };
 
 /** The five chapters, in order (source: 'Who is missing?', 'Little squares', 'Four rooms', 'Six rooms', 'The big garden'). */

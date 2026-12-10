@@ -1,7 +1,7 @@
 /** Polish: every sentence of words.ts, plus the few labels the child's screen and the tour show. */
-import type { LineId } from '../words';
+import type { BaseId } from '../words';
 
-export const lines: Record<LineId, string> = {
+export const lines: Record<BaseId, string> = {
   welcome: 'Cześć! To są twoje kamyki. Zagramy?',
 
   'start.line': 'W rzędzie każdy kolor jest jeden raz. Jednego brakuje. Którego?',
@@ -77,6 +77,7 @@ export const lines: Record<LineId, string> = {
   'greet.hello': 'Cześć!',
   'name.remind': 'Przypomnisz mi, jak masz na imię? Znajdź siebie i dotknij.',
   'back.again': 'O, jesteś. Gramy dalej.',
+  'guest.on': 'Grajmy dalej w ogrodzie, który tu jest.',
   'nice.meet': 'Miło cię poznać!',
 
   'tour.intro': 'To jest spacer po całym ogrodzie. Potrwa mniej więcej cztery minuty. Po prostu patrz.',
@@ -95,6 +96,7 @@ export const lines: Record<LineId, string> = {
   sleepy: 'Kamyki są już śpiące. Zagramy znowu jutro.',
   'sleepy.later': 'Kamyki chcą teraz odpocząć. Możemy zagrać jeszcze później.',
   'rest.over': 'Kamyki już odpoczęły. Zagramy?',
+  'rest.ask': 'Jeśli twoi dorośli się zgodzą.',
 };
 
 /** The five chapters, in order (source: 'Who is missing?', 'Little squares', 'Four rooms', 'Six rooms', 'The big garden'). */

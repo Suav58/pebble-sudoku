@@ -56,15 +56,15 @@ async function put(k, hole) {
   await page.click(`#board .well[data-i="${hole}"]`);
 }
 
-// A guest five gardens along (so the pace may be asked), and one remembered child.
+// One remembered child five gardens along (so the pace may be asked); a guest plays first.
+const child = () => page.evaluate(() => JSON.parse(localStorage.getItem('pebble-sudoku-child-ctest')));
 await page.goto(URL);
 await page.evaluate(() => {
   localStorage.clear();
-  localStorage.setItem('pebble-sudoku-v1', JSON.stringify({
-    progress: { lesson: 0, streak: 0, hardRounds: 0, returnTo: null, furthest: 0, jar: 5, sessions: 0, pace: {}, history: [] },
-    settings: { remember: false, privacy: null },
-  }));
+  sessionStorage.clear();
+  localStorage.setItem('pebble-sudoku-v1', JSON.stringify({ settings: { remember: false, privacy: null } }));
   localStorage.setItem('pebble-sudoku-children', JSON.stringify([{ id: 'ctest', created: Date.now(), hasName: false, pebble: 4 }]));
+  localStorage.setItem('pebble-sudoku-child-ctest', JSON.stringify({ lesson: 0, streak: 0, hardRounds: 0, returnTo: null, furthest: 0, jar: 5, sessions: 0, history: [] }));
 });
 await page.reload();
 await page.click('#hello-play');
@@ -95,8 +95,9 @@ await page.click('#gu-privacy-ok');
 await page.click('#gu-remember');
 console.log('remember after agreeing:', await page.$eval('#gu-remember', e => e.checked));
 
-// ---- consent, record, score
+// ---- consent, record, score: only for a remembered child
 await page.evaluate(() => { document.querySelector('#gu-sec-record').open = true; });
+console.log('record choices:', await page.$$eval('#gu-record-who option', o => o.map(x => x.textContent).join(' · ')));
 console.log('record choices before consent disabled:', await page.$eval('#gu-keep', e => e.disabled));
 await page.click('#gu-consent');
 await select('#gu-keep', 'on');
@@ -110,7 +111,7 @@ await page.click('#gu-test');
 await wait(300);
 console.log('Polish:', await say());
 await select('#gu-lang', 'en');
-await select('#gu-next', 'keep');
+await select('#gu-next', 'ctest');
 await page.click('#gu-close');
 await wait(500);
 console.log('score on demand, shown:', await visible('#score'), '| numbers hidden until a tap:', await page.$eval('#score b', e => getComputedStyle(e).display === 'none'));
@@ -130,8 +131,9 @@ await page.click('#next');
 console.log('pace asked:', await until(() => visible('#pace')), '|', (await say()).slice(0, 40), '…');
 await page.click('#pace-slower');
 await wait(500);
-const s1 = await store();
-console.log('tempo:', s1.progress.tempo, '| record kept:', s1.progress.history.length, 'garden(s), raced:', s1.progress.history[0]?.raced, ', pace:', JSON.stringify(s1.progress.history[0]?.pace));
+const s1 = await child();
+console.log('tempo:', s1.tempo, '| record kept:', s1.history.length, 'garden(s), raced:', s1.history[0]?.raced, ', pace:', JSON.stringify(s1.history[0]?.pace));
+console.log('nothing of a guest in localStorage:', !('progress' in (await store())), '| no guest record setting:', !('guestRecord' in (await store()).settings));
 await wait(4000);
 
 // ---- five minutes without a touch: who is here?
@@ -144,7 +146,7 @@ await wait(3000);
 // ---- a sitting of 5 minutes and a 10-minute rest
 await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('pebble-sudoku-v1'));
-  s.settings.limits = { sitting: 5, daily: 0, rest: 10 };
+  s.settings.limits = { sitting: 5, daily: 0, rest: 10, endOfDay: 0 };
   s.settings.pin = null;
   localStorage.setItem('pebble-sudoku-v1', JSON.stringify(s));
 });

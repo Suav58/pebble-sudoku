@@ -1,7 +1,7 @@
 /** French: every sentence of words.ts, plus the few labels the child's screen and the tour show. */
-import type { LineId } from '../words';
+import type { BaseId } from '../words';
 
-export const lines: Record<LineId, string> = {
+export const lines: Record<BaseId, string> = {
   welcome: 'Bonjour ! Voici tes cailloux. On joue ?',
   'start.line': 'Chaque couleur une seule fois dans la ligne. Il en manque une. Laquelle ?',
   'start.square': 'Dans chaque rangée et dans chaque tour, chaque couleur est là une seule fois.',
@@ -69,6 +69,7 @@ export const lines: Record<LineId, string> = {
   'greet.hello': 'Coucou !',
   'name.remind': 'Tu peux me rappeler comment tu t\'appelles ? Trouve-toi, puis touche.',
   'back.again': 'Te revoilà. On continue.',
+  'guest.on': 'Continuons avec le jardin qui est là.',
   'nice.meet': 'Quel plaisir de te rencontrer !',
   'tour.intro': 'Voici une promenade dans tout le jardin. Elle dure environ quatre minutes. Tu n\'as qu\'à regarder.',
   'tour.missing': 'D\'abord : qui manque ? Chaque couleur habite une seule fois dans une ligne, alors le dernier trou vide est facile. Les joueurs de sudoku appellent ça un « full house », ou « dernière case libre ».',
@@ -85,6 +86,7 @@ export const lines: Record<LineId, string> = {
   sleepy: 'Les cailloux ont sommeil, maintenant. On rejouera demain.',
   'sleepy.later': 'Les cailloux veulent se reposer un peu. On pourra rejouer plus tard.',
   'rest.over': 'Les cailloux se sont reposés. On joue ?',
+  'rest.ask': 'Si tes grandes personnes sont d’accord.',
 };
 
 /** The five chapters, in order (source: 'Who is missing?', 'Little squares', 'Four rooms', 'Six rooms', 'The big garden'). */

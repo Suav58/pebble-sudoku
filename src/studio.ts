@@ -18,9 +18,20 @@
  * ogg, mp3, m4a or wav will do after `npm run audio-manifest`.
  */
 import './studio.css';
-import { type Lang, type LineId, type Narrative, LANGS, LINES, LINE_IDS, textIn, vanillaText } from './words';
+import { type Lang, type LineId, type Narrative, type Take, LANGS, LINE_IDS, colourTakes, takesOf, textIn, vanillaText, whenSaid } from './words';
 
-type Manifest = Record<string, Partial<Record<LineId, string>>>;
+type Manifest = Record<string, Record<string, string>>;
+
+/** One thing to read aloud: a sentence, a part of one around a colour, or a colour phrase. */
+interface Item extends Take { id: LineId | null }
+
+/** Everything to record in this language and narrative, in order. */
+function items(): Item[] {
+  return [
+    ...LINE_IDS.flatMap(id => takesOf(narrative, id, lang).map(t => ({ ...t, id }))),
+    ...colourTakes(narrative, lang).map(t => ({ ...t, id: null })),
+  ];
+}
 
 interface DirHandle {
   getDirectoryHandle(name: string, o?: { create?: boolean }): Promise<DirHandle>;
@@ -57,25 +68,28 @@ async function loadManifest() {
 }
 
 /** In the enriched narrative an unchanged sentence is the vanilla take. */
-const same = (id: LineId) => narrative === 'enriched' && textIn('enriched', id, lang) === vanillaText(id, lang);
+const same = (it: Item) => narrative === 'enriched' && it.id === it.key && textIn('enriched', it.id, lang) === vanillaText(it.id, lang);
 
-function done(id: LineId): boolean {
-  const k = same(id) ? `vanilla/${lang}/${reader}` : key();
-  return Boolean(manifest[k]?.[id]) || takes.has(`${k}/${id}`);
+function done(it: Item): boolean {
+  const k = same(it) ? `vanilla/${lang}/${reader}` : key();
+  return Boolean(manifest[k]?.[it.key]) || takes.has(`${k}/${it.key}`);
 }
 
 function render() {
-  const id = LINE_IDS[at];
-  const line = LINES[id];
-  $('#st-when').textContent = `${at + 1} of ${LINE_IDS.length} · ${id} · ${line.when}${same(id) ? ' · unchanged in the enriched narrative: the vanilla take is used' : ''}`;
-  $('#st-text').textContent = textIn(narrative, id, lang);
-  $('#st-other').textContent = lang === 'en' ? line.ru : textIn(narrative, id, 'en');
-  $('#st-count').textContent = `${LINE_IDS.filter(done).length} of ${LINE_IDS.length} recorded in ${LANGS.find(l => l.code === lang)!.name}, ${narrative}, by “${reader}”.`;
-  $('#st-rows').replaceChildren(...LINE_IDS.map((x, k) => {
+  const all = items();
+  at = Math.min(at, all.length - 1);
+  const it = all[at];
+  const when = it.id ? whenSaid(it.id) : 'A colour, said inside the sentences that name one. Read it as if in the middle of a sentence.';
+  const part = it.id && it.key !== it.id ? ' · a part of the sentence, around the colour' : '';
+  $('#st-when').textContent = `${at + 1} of ${all.length} · ${it.key} · ${when}${part}${same(it) ? ' · unchanged in the enriched narrative: the vanilla take is used' : ''}`;
+  $('#st-text').textContent = it.text;
+  $('#st-other').textContent = !it.id ? '' : lang === 'en' ? vanillaText(it.id, 'ru') : textIn(narrative, it.id, 'en');
+  $('#st-count').textContent = `${all.filter(done).length} of ${all.length} recorded in ${LANGS.find(l => l.code === lang)!.name}, ${narrative}, by “${reader}”.`;
+  $('#st-rows').replaceChildren(...all.map((x, k) => {
     const tr = document.createElement('tr');
     if (k === at) tr.className = 'here';
     tr.onclick = () => { at = k; render(); };
-    for (const v of [x, textIn(narrative, x, lang), done(x) ? '✓' : '']) {
+    for (const v of [x.key, x.text, done(x) ? '✓' : '']) {
       const td = document.createElement('td'); td.textContent = v; tr.append(td);
     }
     return tr;
@@ -83,7 +97,7 @@ function render() {
   $('#st-rows tr.here')?.scrollIntoView({ block: 'nearest' });
 }
 
-async function save(id: LineId, blob: Blob) {
+async function save(id: string, blob: Blob) {
   const name = `${id}.webm`;
   takes.set(`${key()}/${id}`, blob);
   if (dir) {
@@ -113,7 +127,7 @@ async function toggleRecord() {
     $('#st-folder-state').textContent = 'The microphone is not available. Allow it in the browser, and open the studio from npm run dev (localhost).';
     return;
   }
-  const id = LINE_IDS[at];
+  const id = items()[at].key;
   const chunks: Blob[] = [];
   recorder = new MediaRecorder(stream, MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus' } : undefined);
   recorder.ondataavailable = e => chunks.push(e.data);
@@ -149,17 +163,17 @@ function meter(s: MediaStream) {
 }
 
 function play() {
-  const id = LINE_IDS[at];
-  const k = same(id) ? `vanilla/${lang}/${reader}` : key();
-  const take = takes.get(`${k}/${id}`);
-  const file = manifest[k]?.[id];
+  const it = items()[at];
+  const k = same(it) ? `vanilla/${lang}/${reader}` : key();
+  const take = takes.get(`${k}/${it.key}`);
+  const file = manifest[k]?.[it.key];
   const src = take ? URL.createObjectURL(take) : file ? `audio/${file}` : '';
   if (src) void new Audio(src).play();
 }
 
 function go(d: number) {
   if (recorder) return;
-  at = Math.max(0, Math.min(LINE_IDS.length - 1, at + d));
+  at = Math.max(0, Math.min(items().length - 1, at + d));
   render();
 }
 

@@ -80,6 +80,9 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .bubble p { margin: 0; font: 500 clamp(17px, 2.6vw, 22px)/1.35 var(--display); text-wrap: balance; }
 .bubble.pop { animation: pop .35s ease-out; }
 @keyframes pop { from { transform: scale(.97); } to { transform: none; } }
+/* A new idea: the words swell slowly, then breathe out (the place to look lights up as they do). */
+.bubble.swell p { animation: swell 3s ease-in-out; transform-origin: left center; position: relative; z-index: 5; }
+@keyframes swell { 0% { transform: none; } 50% { transform: scale(1.14); color: var(--ink); } 100% { transform: none; } }
 .say { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--moss); display: grid; place-items: center; }
 .say svg { width: 24px; height: 24px; fill: var(--card); stroke: var(--card); stroke-width: 2; stroke-linecap: round; }
 
@@ -190,7 +193,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   animation: breathe 1.6s ease-in-out infinite;
 }
 .next .pebble.big { width: 120px; grid-area: 1 / 1; }
-.next svg { grid-area: 1 / 1; width: 52px; height: 52px; fill: var(--card); }
+.next svg { grid-area: 1 / 1; position: relative; width: 52px; height: 52px; fill: var(--card); }
 @keyframes breathe { 50% { transform: scale(1.1); } }
 
 /* A pebble in hand and nothing happening for a while: the empty wells glow softly, waiting for it. */

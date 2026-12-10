@@ -7,8 +7,8 @@
  * this browser (localStorage for the small things, IndexedDB for the
  * recording); nothing is ever sent anywhere.
  *
- * A child who says no plays as a guest: the game keeps how far the garden
- * got, not who played it.
+ * A child who says no plays as a guest, and nothing of the guest is kept
+ * (see main.ts): the garden is forgotten after 15 minutes without a touch.
  */
 
 /**

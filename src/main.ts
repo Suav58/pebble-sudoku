@@ -33,6 +33,13 @@
  * their own voice and a picture or a pebble of their own, and next time
  * the child finds themselves among the faces. A child who says no plays
  * as a guest, and is asked again next time.
+ *
+ * Nothing of a guest is kept. Their garden lives in memory and in this
+ * tab's sessionStorage (so that a reload does not lose it), and is
+ * forgotten after 15 minutes without a touch, at the goodbye, when the tab
+ * closes, or when a remembered child plays. Only a clock stays, for the
+ * whole device and no one in particular: the minutes guests played today
+ * and when the last sitting ended, so that rests still hold.
  */
 
 import './style.css';
@@ -41,13 +48,13 @@ import { type Cells, type Shape, type UnitKind, boxOf, colOf, conflicts, isCompl
 import { swapColours } from './generate';
 import { puzzleFor } from './lessonPuzzle';
 import { type Child, NO_RECORD, type RecordPrefs, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
-import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, freshProgress, need, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
+import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, freshProgress, need, nextSitting, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
 import { type PaletteName, pebble } from './palette';
 import type { Puzzle } from './puzzle';
 import { rng } from './random';
 import { type Move, type Technique, findMoves } from './solver';
 import { type Said, browserVoices, clack, loadManifest, narrators, recordedCount, setNarrator, setSynthVoices, setVoice, speak, synthVoiceNames } from './voice';
-import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, labels, text, variant } from './words';
+import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, forPalette, has, labels, text, variant } from './words';
 import { PRIVACY_NOTE } from './privacy';
 
 // ---------- persisted state ----------
@@ -66,28 +73,48 @@ interface Settings {
   pin: string | null;
   /** When a supervisor agreed to the privacy note (ms since 1970). */
   privacy: number | null;
-  /** The guest's record and score: kept only with consent, like a child's. */
-  guestRecord: RecordPrefs;
 }
 const STORE = 'pebble-sudoku-v1';
+/** The guest's garden, in this tab only, with when it was last touched. */
+const GUEST_STORE = 'pebble-sudoku-guest';
+/** A guest's garden is forgotten after this long without a touch. */
+const GUEST_FORGET_MS = 15 * 60000;
+
+/** What is kept of guests, for the device and not for anyone: the clock of the limits. */
+type GuestClock = Pick<Progress, 'today' | 'sitting' | 'dailyWaived'>;
+const clockPart = (p: Partial<Progress>): GuestClock => ({ today: p.today, sitting: p.sitting, dailyWaived: p.dailyWaived });
 
 function load(): { progress: Progress; settings: Settings } {
   const settings: Settings = {
     palette: 'okabe-ito', dots: false, lang: 'en', voice: true, remember: null,
-    limits: { sitting: 'growing', daily: 0, rest: 60 }, narrator: '', synthVoice: {}, pin: null, privacy: null, guestRecord: { ...NO_RECORD },
+    limits: { sitting: 'growing', daily: 0, rest: 60, endOfDay: 19, afterRest: 'child' }, narrator: '', synthVoice: {}, pin: null, privacy: null,
   };
   const fallback = { progress: freshProgress(), settings };
   try {
     const raw = localStorage.getItem(STORE);
-    if (!raw) return fallback;
+    if (!raw) return { ...fallback, progress: { ...fallback.progress, ...recentGuest() } };
     const v = JSON.parse(raw);
-    const out = { progress: { ...fallback.progress, ...v.progress }, settings: { ...settings, ...v.settings } as Settings & { limit?: string } };
+    // Older versions kept the guest's whole progress: only its clock is kept now.
+    const clock: GuestClock = v.guestClock ?? clockPart(v.progress ?? {});
+    const out = { progress: { ...fallback.progress, ...recentGuest(), ...clock }, settings: { ...settings, ...v.settings } as Settings & { limit?: string; guestRecord?: unknown } };
     // The first versions had one switch: the growing limit, or none.
     if (out.settings.limit === 'off' && !v.settings.limits) out.settings.limits = { ...settings.limits, sitting: 0 };
     delete out.settings.limit;
+    // Guests once could have a record; no longer.
+    delete out.settings.guestRecord;
     if (!LANGS.some(l => l.code === out.settings.lang)) out.settings.lang = 'en';
     return out;
   } catch { return fallback; }
+}
+
+/** The guest's garden from this tab, when it was touched less than 15 minutes ago. */
+function recentGuest(): Partial<Progress> {
+  try {
+    const g = JSON.parse(sessionStorage.getItem(GUEST_STORE) ?? 'null');
+    if (g && Date.now() - g.at < GUEST_FORGET_MS) return g.progress;
+    sessionStorage.removeItem(GUEST_STORE);
+  } catch { /* none */ }
+  return {};
 }
 
 const loaded = load();
@@ -110,11 +137,38 @@ function save() {
   const mine = childProgress ?? progress;
   if (current) saveChildProgress(current.id, mine); else guest = mine;
   try {
-    localStorage.setItem(STORE, JSON.stringify({ progress: guest, settings }));
+    localStorage.setItem(STORE, JSON.stringify({ guestClock: clockPart(guest), settings }));
+  } catch { /* private window */ }
+  keepGuestInTab();
+}
+
+/** The guest's garden in this tab only, with when it was last touched. */
+function keepGuestInTab() {
+  try {
+    if (current) sessionStorage.removeItem(GUEST_STORE);
+    else sessionStorage.setItem(GUEST_STORE, JSON.stringify({ progress: childProgress ?? progress, at: lastTouch }));
   } catch { /* private window */ }
 }
 
+/** A new guest each time the last one is forgotten. */
+let guestNo = 0;
+
+/** Forget the guest's garden; only the device's clock of the limits stays. */
+function forgetGuest() {
+  const was = current ? guest : childProgress ?? progress;
+  guest = { ...freshProgress(), ...clockPart(was) };
+  guestNo++;
+  if (!current) {
+    if (childProgress) childProgress = guest; else progress = guest;
+    recent = [];
+  }
+  save();
+  try { sessionStorage.removeItem(GUEST_STORE); } catch { /* none */ }
+}
+
 function useChild(c: Child | null) {
+  // A remembered child plays: whatever a guest did here is forgotten.
+  if (c && !current) forgetGuest();
   current = c;
   progress = c ? { ...freshProgress(), ...(loadChildProgress<Progress>(c.id) ?? {}) } : guest;
   recent = [];
@@ -124,9 +178,9 @@ function useChild(c: Child | null) {
   renderScore();
 }
 
-/** The record choices of a child (or of the guest). */
+/** The record choices of a child; a guest has none. */
 function prefsOf(c: Child | null): RecordPrefs {
-  return c ? { ...NO_RECORD, ...c.record } : settings.guestRecord;
+  return c ? { ...NO_RECORD, ...c.record } : NO_RECORD;
 }
 
 /** A record is kept only with the child's consent and the supervisor's choice. */
@@ -135,7 +189,11 @@ const keeping = () => { const r = prefsOf(current); return r.consent && r.keep; 
 const today = () => new Date().toLocaleDateString('sv');
 
 /** The limits for today: a supervisor may have waived the day's limit. */
-const limitsNow = (): Limits => (progress.dailyWaived === today() ? { ...settings.limits, daily: 0 } : settings.limits);
+/** The limits in force now: a supervisor's "play on" lifts the day's limit and its end for the rest of today. */
+const limitsNow = (): Limits => {
+  const lim: Limits = { endOfDay: 19, afterRest: 'child', ...settings.limits };
+  return progress.dailyWaived === today() ? { ...lim, daily: 0, endOfDay: 0 } : lim;
+};
 
 /** Seconds played today and in this sitting (a long enough rest starts a new sitting). */
 function clockOf(p: Progress): { today: number; sitting: number } {
@@ -195,9 +253,10 @@ let lastSaid: Said[] = [];
 
 /** Show and say; settles when it has been said (or something else is). */
 function talk(...items: Said[]): Promise<void> {
-  const ids = items.filter((x): x is LineId => typeof x === 'string');
+  const lines = items.flatMap(x => (typeof x === 'string' ? [{ id: x, t: text(x, settings.lang) }] : 'line' in x ? [{ id: x.line, t: filled(text(x.line, settings.lang), x.colour, settings.lang) }] : []));
+  const ids = lines.map(x => x.id);
   lastSaid = items;
-  $('#bubble-text').textContent = ids.map(id => text(id, settings.lang)).join(' ');
+  $('#bubble-text').textContent = lines.map(x => x.t).join(' ');
   $('#bubble-text').dataset.ids = ids.join(' ');
   const b = $('#bubble');
   b.classList.remove('pop');
@@ -222,6 +281,11 @@ async function quiet(): Promise<void> {
 }
 
 const lesson = () => LESSONS[progress.lesson];
+
+/** A sentence about pebble k: its colour goes into the sentence's slot, if it has one. */
+function about(id: LineId, k: number): Said {
+  return /\{[Pp]ebble\}/.test(text(id, settings.lang)) ? { line: id, colour: pebble(settings.palette, k).name } : id;
+}
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
 // ---------- pebbles ----------
@@ -520,7 +584,7 @@ async function placeAt(i: number, from?: DOMRect) {
     cellEl(i).classList.add('landed');
     if (isComplete(s, r.cells)) { finish(); return; }
     r.tries.push({ t: performance.now(), ok: true });
-    if (!touring && move && (move.technique !== 'full-house' || Math.random() < 0.3) && Math.random() < 0.55) talk(variant(`praise.${ideaOf(move.technique)}`));
+    if (!touring && move && (move.technique !== 'full-house' || Math.random() < 0.3) && Math.random() < 0.55) talk(about(variant(`praise.${ideaOf(move.technique)}`), k));
     maybeIntroduce();
     return;
   }
@@ -611,13 +675,22 @@ function maybeIntroduce() {
   setTimeout(async () => {
     await quiet();
     if (round !== r || r.finished) return;
-    if (m.unit) spotlight(unitCells(s, m.unit.kind, m.unit.index), 'lit', 7000);
-    else spotlight(units(s).filter(u => u.cells.includes(m.cell)).flatMap(u => u.cells), 'lit', 7000);
-    spotlight([m.cell], 'target', 7000);
-    if (m.unit) callPile(m.value, 7000);
     // The idea first, then its real name: children take words seriously.
-    void talk(!m.unit ? 'idea.well' : m.unit.kind === 'box' ? 'idea.room' : m.unit.kind === 'row' ? 'idea.row' : 'idea.tower',
-      m.unit ? 'term.hidden' : 'term.naked');
+    const idea: LineId = !m.unit ? 'idea.well' : m.unit.kind === 'box' ? 'idea.room' : m.unit.kind === 'row' ? 'idea.row' : 'idea.tower';
+    void talk(about(idea, m.value), m.unit ? 'term.hidden' : 'term.naked');
+    // The words swell slowly while the child's eyes are elsewhere, breathe
+    // out, and then the place to look lights up, and stays lit a good while.
+    const bubble = $('#bubble');
+    bubble.classList.remove('swell');
+    void bubble.offsetWidth;
+    bubble.classList.add('swell');
+    await sleep(1500);
+    if (round !== r || r.finished) return;
+    const lit = 11000;
+    if (m.unit) spotlight(unitCells(s, m.unit.kind, m.unit.index), 'lit', lit);
+    else spotlight(units(s).filter(u => u.cells.includes(m.cell)).flatMap(u => u.cells), 'lit', lit);
+    spotlight([m.cell], 'target', lit);
+    if (m.unit) callPile(m.value, lit);
   }, 1200);
 }
 
@@ -645,13 +718,31 @@ function startRound(firstOfLesson: boolean) {
   app.dataset.chapter = String(l.chapter);
   renderPath();
   renderBoard();
-  const starts: LineId[] = ['start.line', 'start.square', 'start.rooms4', 'start.rooms6', 'start.garden'];
+  const opens = firstOfLesson && l.id.endsWith('.1');
+  if (!touring && !walking()) {
+    const n = !opens && progress.inChapter?.chapter === l.chapter ? progress.inChapter.rounds + 1 : 0;
+    progress = { ...progress, inChapter: { chapter: l.chapter, rounds: n } };
+  }
   const r = round;
-  if (!touring) void quiet().then(() => { if (round === r) void talk(firstOfLesson && l.id.endsWith('.1') ? starts[l.chapter] : variant('start.other')); });
+  if (!touring) void quiet().then(() => { if (round === r) void talk(startLine(l, opens)); });
   maybeIntroduce();
   renderGrownups();
   renderWalk();
   renderScore();
+}
+
+/**
+ * What is said as a garden starts. A chapter opens with its own sentence.
+ * In the enriched narrative the next few name the board ("Here is a new
+ * pebble bed."), and then the variety takes over.
+ */
+function startLine(l: Lesson, opens: boolean): LineId {
+  const starts: LineId[] = ['start.line', 'start.square', 'start.rooms4', 'start.rooms6', 'start.garden'];
+  if (opens) return forPalette(starts[l.chapter], settings.palette, settings.lang);
+  const name = `start.name.${l.chapter + 1}` as LineId, more = `start.more.${l.chapter + 1}` as LineId;
+  if (has(name, settings.lang) && (progress.inChapter?.rounds ?? 99) <= 3) return name;
+  const pool = LINE_IDS.filter(id => id.startsWith('start.other.')).concat(has(more, settings.lang) ? [more] : []);
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function finish() {
@@ -862,11 +953,20 @@ function goodbye(rest: 'later' | 'tomorrow') {
   // A day counts once, however often a supervisor lets the child play on.
   if (progress.lastDay !== today()) progress = { ...progress, sessions: progress.sessions + 1, lastDay: today() };
   save();
+  // A guest's garden ends with the sitting; the clock stays, so the rest holds.
+  if (!current && !walking()) forgetGuest();
   round = null;
   resting = rest;
   $('#rest-over').hidden = true;
   $('#sleep').hidden = false;
-  talk(rest === 'later' ? 'sleepy.later' : 'sleepy');
+  // The goodbye says when, as the clock and the limits really allow: this
+  // afternoon, this evening, tomorrow (the enriched narrative); later or
+  // tomorrow (the vanilla one). And whether the grown-ups have a say.
+  const lim = limitsNow();
+  const again = `again.${nextSitting(new Date(), lim, rest)}` as LineId;
+  const lines: LineId[] = has(again, settings.lang) ? ['sleepy', again] : [rest === 'later' ? 'sleepy.later' : 'sleepy'];
+  if (rest === 'later' && lim.afterRest === 'grown-up') lines.push('rest.ask');
+  talk(...lines);
 }
 
 /** Wake up from sleep: after the rest (the child may), or a supervisor's say. */
@@ -887,7 +987,8 @@ setInterval(() => {
   if (resting !== 'later' || $('#sleep').hidden) return;
   const c = clockOf(progress);
   const over = c.sitting === 0 && whenToRest(progress, limitsNow(), 0, c.today) === 'go';
-  $('#rest-over').hidden = !over;
+  // When the grown-ups want to be asked, only the supervisor's hold wakes the pebbles.
+  $('#rest-over').hidden = !over || limitsNow().afterRest === 'grown-up';
 }, 5000);
 
 // ---------- the clock: active time only, and a quiet look-here when idle ----------
@@ -908,9 +1009,36 @@ setInterval(() => {
   if (round) round.lastTick = now;
   $('#board').classList.toggle('idle', !!round && !round.finished && !round.busy && round.held > 0 && now - round.lastAction > 2500);
   // Five minutes without a touch: someone else may be here now.
-  if (round && !walking() && !touring && !asking && !document.hidden && settings.remember && loadChildren().length
+  if (round && !walking() && !touring && !asking && !document.hidden && settings.remember
     && Date.now() - lastTouch > 5 * 60000 && $('#grownups').hidden) void login();
+  // Fifteen: the guest is forgotten.
+  if (!current && !walking() && !touring && resting === null && lastTouch > guestForgotAt && Date.now() - lastTouch > GUEST_FORGET_MS) guestGone();
 }, 500);
+
+/** When the guest was last forgotten for want of a touch (ms since 1970). */
+let guestForgotAt = 0;
+
+/**
+ * The guest's garden is forgotten. The faces, when they are on screen,
+ * stay: a tap on the guest then starts afresh. Otherwise the game goes back
+ * to its first screen, as if just opened.
+ */
+function guestGone() {
+  guestForgotAt = Date.now();
+  forgetGuest();
+  renderJar();
+  renderPath();
+  renderScore();
+  if (asking || !started) return;
+  void speak([], settings.lang);
+  round = null;
+  $('#board').replaceChildren();
+  $('#next').hidden = true;
+  $('#lookback').hidden = true;
+  started = false;
+  hello.hidden = false;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepGuestInTab(); });
 document.addEventListener('pointerdown', () => { lastTouch = Date.now(); $('#board').classList.remove('idle'); }, true);
 document.addEventListener('keydown', () => { lastTouch = Date.now(); }, true);
 
@@ -946,6 +1074,8 @@ function renderGrownups() {
   ($('#gu-sitting') as HTMLSelectElement).value = String(settings.limits.sitting);
   ($('#gu-daily') as HTMLSelectElement).value = String(settings.limits.daily);
   ($('#gu-rest') as HTMLSelectElement).value = String(settings.limits.rest);
+  ($('#gu-end') as HTMLSelectElement).value = String(settings.limits.endOfDay ?? 19);
+  ($('#gu-after') as HTMLSelectElement).value = settings.limits.afterRest ?? 'child';
   ($('#gu-remember') as HTMLInputElement).checked = settings.remember === true;
   $('#gu-pin-state').textContent = settings.pin ? 'A PIN is set: it is asked for the controls and for playing on.' : 'No PIN is set.';
   ($('#gu-pin-clear') as HTMLButtonElement).disabled = !settings.pin;
@@ -1058,14 +1188,16 @@ function guestRow(): HTMLElement {
   const f = faceEl('guest');
   if (!current) f.classList.add('now');
   const at = document.createElement('span');
-  at.textContent = `The guest · lesson ${LESSONS[(current ? guest : childProgress ?? progress).lesson].id} · jar ${(current ? guest : childProgress ?? progress).jar}`;
+  const g = current ? guest : childProgress ?? progress;
+  at.textContent = `The guest · lesson ${LESSONS[g.lesson].id} · jar ${g.jar} · forgotten after 15 minutes without a touch, at the goodbye, or when the tab closes`;
   const tools = document.createElement('div');
   tools.className = 'gu-child-tools';
   tools.append(
     small('Plays now', () => { closePanel(); switchTo(null); }),
-    armed('Erase progress', 'Tap again to erase', () => {
-      guest = freshProgress();
-      if (!current) { childProgress = null; progress = guest; save(); renderJar(); startRound(true); } else save();
+    armed('End the guest\'s play', 'Tap again to forget the guest', () => {
+      if (!current && walking()) stopWalk();
+      forgetGuest();
+      if (!current) { renderJar(); renderPath(); startRound(true); }
       renderGrownups();
     }),
   );
@@ -1078,30 +1210,31 @@ function guestRow(): HTMLElement {
 let recordWho = '';
 
 function prefsFor(id: string): RecordPrefs {
-  return id === 'guest' ? settings.guestRecord : prefsOf(kids().find(c => c.id === id) ?? null);
+  return prefsOf(kids().find(c => c.id === id) ?? null);
 }
 
 function setPrefs(id: string, r: RecordPrefs) {
-  if (id === 'guest') settings.guestRecord = r;
-  else {
-    const c = kids().find(x => x.id === id);
-    if (c) { updateChild({ ...c, record: r }); if (current?.id === id) current = { ...current, record: r }; }
-  }
+  const c = kids().find(x => x.id === id);
+  if (c) { updateChild({ ...c, record: r }); if (current?.id === id) current = { ...current, record: r }; }
   save();
   renderScore();
   renderRecord();
 }
 
 function historyOf(id: string): Attempt[] {
-  if (current?.id === id || (id === 'guest' && !current)) return (childProgress ?? progress).history;
-  return id === 'guest' ? guest.history : loadChildProgress<Progress>(id)?.history ?? [];
+  if (current?.id === id) return (childProgress ?? progress).history;
+  return loadChildProgress<Progress>(id)?.history ?? [];
 }
 
 function renderRecord() {
   const sel = $('#gu-record-who') as HTMLSelectElement;
-  sel.replaceChildren(...kids().map((c, k) => new Option(childLabel(c, k), c.id)), new Option('The guest', 'guest'));
-  if (!recordWho || ![...sel.options].some(o => o.value === recordWho)) recordWho = current?.id ?? 'guest';
+  const list = kids();
+  sel.replaceChildren(...list.map((c, k) => new Option(childLabel(c, k), c.id)));
+  if (!recordWho || !list.some(c => c.id === recordWho)) recordWho = current?.id ?? list[0]?.id ?? '';
   sel.value = recordWho;
+  // Only a remembered child can have a record; a guest is forgotten.
+  $('#gu-record-none').hidden = !!list.length;
+  $('#gu-record-some').hidden = !list.length;
   const r = prefsFor(recordWho);
   ($('#gu-consent') as HTMLInputElement).checked = r.consent;
   $('#gu-consent-when').textContent = r.consent && r.consentAt ? `Consent given on ${new Date(r.consentAt).toLocaleString()}. Untick if the child changes their mind: the record is then erased.` : 'Without consent nothing is kept beyond where the child is on the path, and no score is shown.';
@@ -1128,7 +1261,7 @@ function exportRecord() {
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   // The file carries no name: the child is a number, as in the panel.
   const k = kids().findIndex(c => c.id === recordWho);
-  a.download = `pebble-sudoku-record-${k < 0 ? 'guest' : `child-${k + 1}`}-${today()}.csv`;
+  a.download = `pebble-sudoku-record-child-${k + 1}-${today()}.csv`;
   a.click();
 }
 
@@ -1160,11 +1293,10 @@ function wireRecord() {
 }
 
 function eraseHistory(id: string) {
-  if (current?.id === id || (id === 'guest' && !current)) {
+  if (current?.id === id) {
     if (childProgress) childProgress = { ...childProgress, history: [] }; else progress = { ...progress, history: [] };
     save();
-  } else if (id === 'guest') { guest = { ...guest, history: [] }; save(); }
-  else { const p = loadChildProgress<Progress>(id); if (p) saveChildProgress(id, { ...p, history: [] }); }
+  } else { const p = loadChildProgress<Progress>(id); if (p) saveChildProgress(id, { ...p, history: [] }); }
   renderRecord();
 }
 
@@ -1304,6 +1436,12 @@ function wireGrownups() {
   $('#gu-sitting').onchange = limit('sitting');
   $('#gu-daily').onchange = limit('daily');
   $('#gu-rest').onchange = limit('rest');
+  $('#gu-end').onchange = limit('endOfDay');
+  $('#gu-after').onchange = e => {
+    settings.limits = { ...settings.limits, afterRest: (e.target as HTMLSelectElement).value as 'child' | 'grown-up' };
+    save();
+    renderGrownups();
+  };
   $('#gu-remember').onchange = e => {
     const on = (e.target as HTMLInputElement).checked;
     if (on && !settings.privacy) { (e.target as HTMLInputElement).checked = false; ($('#gu-sec-privacy') as HTMLDetailsElement).open = true; $('#gu-privacy-state').scrollIntoView({ block: 'center' }); return; }
@@ -1617,22 +1755,25 @@ async function login(): Promise<void> {
   asking = true;
   save();
   const before = current?.id ?? null;
+  const guestBefore = guestNo;
   const h = new Date().getHours();
   const greet: LineId = h >= 5 && h < 12 ? 'greet.morning' : h >= 12 && h < 18 ? 'greet.afternoon' : h >= 18 && h < 22 ? 'greet.evening' : 'greet.hello';
   $('#meet').hidden = false;
-  const who = await pickFace(kids(), greet, 'name.remind');
-  await met(who, 'back.again');
+  const who = await pickFace(kids(), greet, kids().length ? 'name.remind' : 'who.ask');
+  // A guest within the fifteen minutes finds the garden still here.
+  const guestOn = who === 'guest' && before === null && guestNo === guestBefore;
+  await met(who, 'back.again', guestOn ? 'guest.on' : 'remember.no');
   lastTouch = Date.now();
-  // The same child goes on with the garden in play; someone else starts afresh.
-  if ((current?.id ?? null) !== before || !round) startRound(true);
+  // The same child (or guest) goes on with the garden in play; someone else starts afresh.
+  if ((current?.id ?? null) !== before || (!current && guestNo !== guestBefore) || !round) startRound(true);
 }
 
-async function met(who: Child | 'new' | 'guest', line: LineId): Promise<void> {
-  if (who === 'new') return meetNew();
+async function met(who: Child | 'new' | 'guest', line: LineId, asGuest: LineId = 'remember.no'): Promise<void> {
+  if (who === 'new') { if (!current) forgetGuest(); return meetNew(); }
   meetPanel(null);
   if (who === 'guest') {
     useChild(null);
-    await talk('remember.no');
+    await talk(asGuest);
   } else {
     useChild(who);
     const url = await nameUrl(who.id);
@@ -1752,7 +1893,7 @@ $('#hello-play').addEventListener('click', async () => {
     begin();
     return;
   }
-  void talk('welcome');
+  void talk(forPalette('welcome', settings.palette, settings.lang));
   setTimeout(begin, 2600);
 });
 

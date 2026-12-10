@@ -14,7 +14,8 @@ await page.evaluateOnNewDocument(() => {
 });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const visible = sel => page.$eval(sel, e => !e.hidden);
-const days = () => page.evaluate(() => JSON.parse(localStorage.getItem('pebble-sudoku-v1')).progress.sessions);
+/** What the tab holds of the guest, and the device's clock of the limits. */
+const guest = () => page.evaluate(() => `jar ${JSON.parse(sessionStorage.getItem('pebble-sudoku-guest') ?? '{}').progress?.jar ?? '-'}, clock kept: ${!!JSON.parse(localStorage.getItem('pebble-sudoku-v1')).guestClock?.today}`);
 
 async function solveOneGarden(skewMinutes) {
   await page.evaluate(m => { window.__skew += m * 60000; }, skewMinutes);
@@ -55,7 +56,7 @@ await page.reload();
 await page.click('#hello-play');
 await wait(3500);
 await solveOneGarden(7);
-console.log('after 7 minutes, sleepy:', await visible('#sleep'), '| days:', await days());
+console.log('after 7 minutes, sleepy:', await visible('#sleep'), '| guest forgotten:', await guest());
 await page.click('#sleep-again');
 await wait(500);
 console.log('a child\'s tap, still sleepy:', await visible('#sleep'));
@@ -63,7 +64,7 @@ await hold('#sleep-again', 1200);
 console.log('a grown-up\'s hold, sleepy:', await visible('#sleep'));
 await wait(3000);
 await solveOneGarden(7);
-console.log('limit again the same day, sleepy:', await visible('#sleep'), '| days still:', await days());
+console.log('limit again the same day, sleepy:', await visible('#sleep'), '| guest forgotten:', await guest());
 await hold('#sleep-again', 1200);
 await page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem('pebble-sudoku-v1'));

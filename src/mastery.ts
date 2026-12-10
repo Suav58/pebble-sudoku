@@ -68,6 +68,8 @@ export interface Progress {
   sitting?: { seconds: number; last: number };
   /** A day a supervisor let the child play on past the day's limit. */
   dailyWaived?: string;
+  /** Which chapter the child is in, and how many gardens of it came after its first (for what is said as one starts). */
+  inChapter?: { chapter: number; rounds: number };
   /** The day the child was last asked about the pace. */
   paceAsked?: string;
   /** The child's own seconds per well, per board size n (moving average). */
@@ -191,6 +193,10 @@ export interface Limits {
   daily: number;
   /** Minutes of rest after a sitting before the next one may start. */
   rest: number;
+  /** The end of the playing day: from this hour (0–23) until 5 next morning no new sitting starts, once the child has played that day; 0 or none for no end. */
+  endOfDay?: number;
+  /** After a rest, may the child go on alone, or does a grown-up say yes? */
+  afterRest?: 'child' | 'grown-up';
 }
 
 export const NO_LIMITS: Limits = { sitting: 0, daily: 0, rest: 0 };
@@ -207,12 +213,31 @@ export type Rest = 'go' | 'later' | 'tomorrow';
  * not), or stop until tomorrow. A puzzle that would not fit what is left
  * is saved for next time, unless nothing has been played yet.
  */
-export function whenToRest(p: Progress, lim: Limits, sittingSeconds: number, todaySeconds: number): Rest {
+export function whenToRest(p: Progress, lim: Limits, sittingSeconds: number, todaySeconds: number, now = new Date()): Rest {
   const want = predictedSeconds(p, LESSONS[p.lesson]);
   const over = (left: number, played: number) => left <= 0 || (played > 60 && want > left);
   if (lim.daily > 0 && over(lim.daily * 60 - todaySeconds, todaySeconds)) return 'tomorrow';
-  if (over(sittingBudget(p, lim) - sittingSeconds, sittingSeconds)) return 'later';
+  // No new sitting after the end of the playing day, once the child has
+  // played today; the day's first sitting, and one under way, play on.
+  if (sittingSeconds === 0 && todaySeconds > 0 && pastEndOfDay(now, lim)) return 'tomorrow';
+  if (over(sittingBudget(p, lim) - sittingSeconds, sittingSeconds)) return nextSitting(now, lim, 'later') === 'tomorrow' ? 'tomorrow' : 'later';
   return 'go';
+}
+
+function pastEndOfDay(t: Date, lim: Limits): boolean {
+  const h = t.getHours() + t.getMinutes() / 60;
+  return Boolean(lim.endOfDay) && (h >= lim.endOfDay! || h < 5);
+}
+
+export type DayPart = 'morning' | 'afternoon' | 'evening' | 'tomorrow';
+
+/** When the child can play again after this goodbye: the part of today the rest ends in, or tomorrow. */
+export function nextSitting(now: Date, lim: Limits, rest: Rest): DayPart {
+  if (rest === 'tomorrow') return 'tomorrow';
+  const t = new Date(now.getTime() + lim.rest * 60000);
+  if (t.toDateString() !== now.toDateString() || pastEndOfDay(t, lim) || t.getHours() < 5) return 'tomorrow';
+  const h = t.getHours();
+  return h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
 }
 
 // ---------- is the pace right for this child? ----------

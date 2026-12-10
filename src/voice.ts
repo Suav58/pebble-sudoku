@@ -14,13 +14,13 @@
  * Browser voices are unreliable: Chrome on Linux has none unless
  * speech-dispatcher is installed, and some embedded pages refuse speech.
  */
-import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, text, vanillaText } from './words';
+import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, piecesOf, text, vanillaText } from './words';
 
 /** "<narrative>/<lang>/<narrator>" → sentence → file under audio/. */
-export type Manifest = Record<string, Partial<Record<LineId, string>>>;
+export type Manifest = Record<string, Record<string, string>>;
 
-/** A sentence from the catalogue, or a clip such as a child's own name. */
-export type Said = LineId | { clip: string };
+/** A sentence from the catalogue, one with a colour in its slot, or a clip such as a child's own name. */
+export type Said = LineId | { line: LineId; colour: string | null } | { clip: string };
 
 let enabled = true;
 let manifest: Manifest = {};
@@ -75,10 +75,11 @@ function who(lang: Lang): string {
   return all.sort((a, b) => LINE_IDS.filter(id => fileFor(id, lang, b)).length - LINE_IDS.filter(id => fileFor(id, lang, a)).length)[0] ?? '';
 }
 
-function fileFor(id: LineId, lang: Lang, name: string): string | undefined {
+/** A recorded sentence, part of one (id~1) or colour phrase (colour.<name>). */
+function fileFor(id: string, lang: Lang, name: string): string | undefined {
   const own = manifest[`${NARRATIVE}/${lang}/${name}`]?.[id];
-  if (own || NARRATIVE === 'vanilla') return own;
-  return text(id, lang) === vanillaText(id, lang) ? manifest[`vanilla/${lang}/${name}`]?.[id] : undefined;
+  if (own || NARRATIVE === 'vanilla' || !(LINE_IDS as string[]).includes(id)) return own;
+  return text(id as LineId, lang) === vanillaText(id as LineId, lang) ? manifest[`vanilla/${lang}/${name}`]?.[id] : undefined;
 }
 
 /** How many sentences the chosen narrator has recorded for this narrative. */
@@ -118,6 +119,13 @@ function next(): void {
   if (!q.items.length) { queue = null; q.done(); return; }
   const item = q.items.shift()!;
   const name = who(q.lang);
+  if (typeof item === 'object' && 'line' in item) {
+    // Recorded in pieces around the colour: play them close together; else the voice says it whole.
+    const files = name ? piecesOf(item.line, item.colour, q.lang)?.map(k => fileFor(k, q.lang, name)) : undefined;
+    if (files?.length && files.every(Boolean)) { pieces(files.map(f => `audio/${f}`), q, filled(text(item.line, q.lang), item.colour, q.lang)); return; }
+    synth(filled(text(item.line, q.lang), item.colour, q.lang), q);
+    return;
+  }
   const file = typeof item === 'string' && name ? fileFor(item, q.lang, name) : undefined;
   const url = typeof item === 'string' ? (file ? `audio/${file}` : null) : item.clip;
   if (url) {
@@ -127,29 +135,41 @@ function next(): void {
     const fallBack = () => {
       if (fellBack || queue !== q) return;
       fellBack = true;
-      if (typeof item === 'string') synth(item, q); else next();
+      if (typeof item === 'string') synth(text(item, q.lang), q); else next();
     };
     a.onended = () => { if (queue === q) setTimeout(next, 350); };
     a.onerror = fallBack;
     a.play().catch(fallBack);
     return;
   }
-  synth(item as LineId, q);
+  synth(text(item as LineId, q.lang), q);
 }
 
-function synth(id: LineId, q: NonNullable<typeof queue>): void {
+/** The recorded pieces of one sentence, one after another with hardly a gap. */
+function pieces(urls: string[], q: NonNullable<typeof queue>, whole: string): void {
+  const [url, ...rest] = urls;
+  const a = new Audio(url);
+  playing = a;
+  let fellBack = false;
+  const fallBack = () => { if (!fellBack && queue === q) { fellBack = true; synth(whole, q); } };
+  a.onended = () => { if (queue !== q) return; if (rest.length) pieces(rest, q, whole); else setTimeout(next, 350); };
+  a.onerror = fallBack;
+  a.play().catch(fallBack);
+}
+
+function synth(said: string, q: NonNullable<typeof queue>): void {
   // Some browsers never end an utterance they cannot say (no voices): move
   // on after a generous reading time all the same. Once the voice has
   // started, wait for its end instead: a slow voice (Piper loads its model
   // for every sentence) must not be cut off by the next sentence.
   let moved = false, started = false;
   const go = (after: number) => { if (!moved && queue === q) { moved = true; setTimeout(next, after); } };
-  const reading = 2500 + text(id, q.lang).length * 110;
+  const reading = 2500 + said.length * 110;
   setTimeout(() => { if (!started) go(0); }, reading);
   setTimeout(() => go(0), 4 * reading + 15000);
   try {
     const s = window.speechSynthesis;
-    const u = new SpeechSynthesisUtterance(text(id, q.lang));
+    const u = new SpeechSynthesisUtterance(said);
     u.lang = LANGS.find(l => l.code === q.lang)!.speech;
     const fits = s.getVoices().filter(x => x.lang.toLowerCase().startsWith(q.lang));
     const v = fits.find(x => x.name === synthChoice[q.lang]) ?? fits[0];

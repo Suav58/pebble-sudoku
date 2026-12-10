@@ -131,6 +131,8 @@
 
       <details id="gu-sec-record">
         <summary>Record and score</summary>
+        <p id="gu-record-none" class="numbers">Only a remembered child can have a record. A guest's garden is forgotten after 15 minutes without a touch, at the goodbye, or when the tab closes.</p>
+        <div id="gu-record-some">
         <div class="gu-row">
           <label for="gu-record-who">Child <select id="gu-record-who"></select></label>
         </div>
@@ -149,6 +151,7 @@
           <thead><tr><th>When</th><th>Lesson</th><th>Wells</th><th>Time</th><th>Wrong tries</th><th>Shown</th></tr></thead>
           <tbody id="gu-history"></tbody>
         </table>
+        </div>
       </details>
 
       <details id="gu-sec-time">
@@ -163,8 +166,14 @@
           <label for="gu-daily">A whole day
             <select id="gu-daily"><option value="0">No daily limit</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select>
           </label>
+          <label for="gu-end">The playing day ends
+            <select id="gu-end"><option value="17">at 17:00</option><option value="18">at 18:00</option><option value="19">at 19:00</option><option value="20">at 20:00</option><option value="21">at 21:00</option><option value="0">No end</option></select>
+          </label>
+          <label for="gu-after">After a rest
+            <select id="gu-after"><option value="child">the child may go on</option><option value="grown-up">a grown-up says yes</option></select>
+          </label>
         </div>
-        <p class="numbers">Only time with the child's hands on the game counts; a minute without a touch stops the clock. When a limit is reached the pebbles go to sleep after the garden in play. A supervisor can let the child play on (holding the button, and the PIN when one is set); playing on the same day is not counted as a new day.</p>
+        <p class="numbers">Only time with the child's hands on the game counts; a minute without a touch stops the clock. When a limit is reached the pebbles go to sleep after the garden in play. After the end of the playing day (until 5 the next morning) no new sitting starts once the child has played that day, and the goodbye says when the child can play again: this afternoon, this evening or tomorrow. A supervisor can let the child play on (holding the button, and the PIN when one is set); playing on the same day is not counted as a new day.</p>
       </details>
 
       <details id="gu-sec-voice">
