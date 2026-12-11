@@ -42,6 +42,7 @@
  * and when the last sitting ended, so that rests still hold.
  */
 
+import './fonts.css';
 import './style.css';
 import { CHAPTERS, LESSONS, type Lesson, expectedSeconds } from './curriculum';
 import { type Cells, type Shape, type UnitKind, boxOf, colOf, conflicts, isComplete, rowOf, size, units } from './grid';
@@ -1261,6 +1262,7 @@ function renderGrownups() {
   $('#gu-numbers').textContent =
     `Clean solves in a row: ${progress.streak} of ${need(l, progress)}${progress.tempo ? ` (the child asked for ${progress.tempo > 0 ? 'a slower' : 'a faster'} pace)` : ''}. Expected ${expectedSeconds(l)} s; this child ~${predictedSeconds(progress, l)} s. ` +
     `This sitting ${Math.round(c.sitting / 60)} min${sit === Infinity ? '' : ` of ${sit / 60}`}; today ${Math.round(c.today / 60)} min${limitsNow().daily ? ` of ${limitsNow().daily}` : ''}. Days played: ${progress.sessions}. Jar: ${progress.jar}.`;
+  ($('#gu-show') as HTMLButtonElement).disabled = !round;
   renderVoices();
   ($('#gu-palette') as HTMLSelectElement).value = settings.palette;
   ($('#gu-dots') as HTMLInputElement).checked = settings.dots;
@@ -1406,7 +1408,7 @@ function guestRow(): HTMLElement {
   const tools = document.createElement('div');
   tools.className = 'gu-child-tools';
   tools.append(
-    small('Plays now', () => { closePanel(); switchTo(null); }),
+    small('Plays now', () => { closePanel(); leaveHello(); switchTo(null); }),
     armed('End the guest\'s play', 'Tap again to forget the guest', () => {
       if (!current && walking()) stopWalk();
       forgetGuest();
@@ -1629,9 +1631,11 @@ function pictureFile(c: Child) {
 }
 
 function wireGrownups() {
-  wireHold($('#gu-open'), async () => { if (await supervisor()) openPanel(); });
+  // Not again over the panel or the PIN pad themselves.
+  wireHold($('#gu-open'), async () => { if (!$('#grownups').hidden || !$('#pin').hidden) return; if (await supervisor()) openPanel(); });
   $('#gu-close').onclick = () => { void leavePanel(); };
-  $('#gu-show').onclick = () => { closePanel(); leaveHello(); void playOnePebble(!walking()); };
+  // Only on a garden: from the welcome screen there is none to put a pebble in.
+  $('#gu-show').onclick = () => { if (!round) return; closePanel(); void playOnePebble(!walking()); };
   $('#gu-walk').onclick = () => { closePanel(); leaveHello(); startWalk(); };
   $('#gu-test').onclick = () => talk('welcome');
   $('#gu-tour').onclick = () => { closePanel(); leaveHello(); void startTour('game'); };

@@ -8,5 +8,6 @@ export default defineConfig({
   base: './',
   publicDir: false,
   define: { __BUILD__: JSON.stringify(buildInfo(resolve(import.meta.dirname, '..'))) },
-  build: { outDir: process.env.OUT ?? 'dist-single', emptyOutDir: true, rollupOptions: { input: resolve(import.meta.dirname, '../index.html') } },
+  // The typefaces go inside the one page too.
+  build: { assetsInlineLimit: 100_000, outDir: process.env.OUT ?? 'dist-single', emptyOutDir: true, rollupOptions: { input: resolve(import.meta.dirname, '../index.html') } },
 });

@@ -146,8 +146,9 @@ export function record(p0: Progress, a: Attempt): { progress: Progress; events: 
       return { progress: p, events };
     }
     p.streak++;
-    // The last lesson, mastered: its stone lights up once; after that, real Sudoku for as long as the child likes.
-    if (p.lesson === LESSONS.length - 1 && p.streak >= need(l, p)) {
+    // The last lesson, mastered: its stone lights up once; after that, real Sudoku for as long as the
+    // child likes, with no more counting towards a stone (not even after a slip).
+    if (p.lesson === LESSONS.length - 1 && (p.furthest >= LESSONS.length || p.streak >= need(l, p))) {
       if (p.furthest < LESSONS.length) {
         p.furthest = LESSONS.length;
         events.push({ kind: 'stone', lesson: p.lesson });

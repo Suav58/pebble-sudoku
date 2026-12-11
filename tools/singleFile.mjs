@@ -19,8 +19,6 @@ const body = src.slice(src.indexOf('<body>') + 6, src.indexOf('<script type="mod
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `<title>Pebble Sudoku</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>${css}</style>
 ${body}
 <script type="module">${js}</script>

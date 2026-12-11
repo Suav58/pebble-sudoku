@@ -17,6 +17,7 @@
  * by an AI voice tool, say) only has to keep its file name; any of webm,
  * ogg, mp3, m4a or wav will do after `npm run audio-manifest`.
  */
+import './fonts.css';
 import './studio.css';
 import { type Lang, type LineId, type Narrative, type Take, LANGS, LINE_IDS, takesOf, textIn, vanillaText, whenSaid } from './words';
 import { type PaletteName } from './palette';

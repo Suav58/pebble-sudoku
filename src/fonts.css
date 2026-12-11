@@ -1,0 +1,14 @@
+/* The two typefaces, served with the game itself: no call to a font
+   service. Fredoka and Atkinson Hyperlegible, SIL Open Font License 1.1
+   (public/fonts/), from the @fontsource packages. Latin and Latin
+   Extended (Polish, Spanish, French); Cyrillic falls back to the system. */
+@import '@fontsource/fredoka/latin-400.css';
+@import '@fontsource/fredoka/latin-ext-400.css';
+@import '@fontsource/fredoka/latin-500.css';
+@import '@fontsource/fredoka/latin-ext-500.css';
+@import '@fontsource/fredoka/latin-600.css';
+@import '@fontsource/fredoka/latin-ext-600.css';
+@import '@fontsource/atkinson-hyperlegible/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible/latin-ext-400.css';
+@import '@fontsource/atkinson-hyperlegible/latin-700.css';
+@import '@fontsource/atkinson-hyperlegible/latin-ext-700.css';

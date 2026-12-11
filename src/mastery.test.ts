@@ -109,5 +109,8 @@ describe('mastery', () => {
     expect(said.slice(said.indexOf('stone') + 1).every(x => x === '')).toBe(true);
     expect(p.furthest).toBe(LESSONS.length);
     expect(p.lesson).toBe(LESSONS.length - 1);
+    // A slip later, then a clean garden: no "one more and you cross a stone".
+    p = record(p, { ...clean(p), mistakes: 1 }).progress;
+    expect(record(p, clean(p)).events.filter(e => e.kind === 'again')).toHaveLength(0);
   });
 });

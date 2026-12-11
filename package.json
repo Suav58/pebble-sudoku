@@ -1,7 +1,8 @@
 {
   "name": "sudoku-for-a-5-year-old",
   "private": true,
-  "version": "0.0.1",
+  "license": "MIT",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,6 +22,8 @@
     "single:enriched": "node tools/singleFile.mjs dist-single/pebble-sudoku-enriched.html --enriched"
   },
   "devDependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
     "@types/node": "^26.6.4",
     "puppeteer-core": "^23.11.1",
     "typescript": "~5.3.3",

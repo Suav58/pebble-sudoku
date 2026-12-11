@@ -27,3 +27,6 @@ dist-single/
 # Screenshots written by the click-through tests
 /*.png
 dist-enriched/
+
+# Internal review snapshots, answered on the board; not published
+DEPLOYMENT_REVIEW_*.md

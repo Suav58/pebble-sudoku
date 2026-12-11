@@ -1,9 +1,20 @@
 # Pebble Sudoku
 
-**Version 0.0.1: preliminary.** A sibling of *Sudoku Symmetry Explorer*,
+**Version 0.1.0: preliminary.** A sibling of *Sudoku Symmetry Explorer*,
 for a child who cannot read yet. The child gets 81 pebbles, nine of each of
 nine colours, and a long, slow path that starts with "which one of three is
 missing?" and ends, weeks later, on a real 9×9 Sudoku with 33 pebbles given.
+
+<p align="center">
+  <img src="docs/line.png" width="49%" alt="The first garden: a line of three wells, a sky blue and an orange pebble in two of them, and three piles below: orange, sky blue and green. The words read: Every colour once in the line. One is missing. Which one?">
+  <img src="docs/garden9.png" width="40%" alt="The last lesson: a 9×9 garden of nine colours with nine beds, about a third of the wells filled, and nine piles below.">
+</p>
+<p align="center"><sub>Where the path starts, and where it ends.</sub></p>
+
+**Play it:** <https://suav58.github.io/pebble-sudoku/> (the vanilla
+narrative) or <https://suav58.github.io/pebble-sudoku/enriched/> (the
+enriched one, English). Nothing leaves the browser; see *Privacy* in the
+supervisory controls.
 
 No digits, no words to read, no clock on the screen, and no score unless
 the child agreed to one. The child hears every sentence (English, Russian,
@@ -325,6 +336,10 @@ Spanish ones are first drafts and want a native speaker's ear, above all
 the names of the techniques (singleton caché / ukryta jedynka / solitario
 oculto) and the racing words.
 
+A recording is the narrator's performance: before a narrator's first file goes
+into the repository they agree, in writing, to the licence of the recordings
+(see *Licence*), and their name joins the Credits.
+
 ## The teaching, in three answers
 
 **Split into lessons?** Yes: 61 lessons in 5 chapters, one new thing at a
@@ -445,6 +460,8 @@ npm run enriched          # read the enriched narrative from its script
 npm run audio-manifest    # rebuild public/audio/manifest.json from the files
 npm run build         # type-check and build
 npm run single        # the one-file preview, dist-single/pebble-sudoku.html
+# The browser tests drive Chrome through puppeteer-core: /usr/bin/google-chrome,
+# or wherever CHROME_PATH says (Chromium or Edge will do).
 npx vite preview --port 4179 & node tools/clickThrough.mjs  # real clicks in Chrome
 node tools/meetAndTour.mjs    # the tour and the meeting, with Chrome's fake camera and microphone
 node tools/sleepKey.mjs       # the sitting limit and the supervisor's hold to play on
@@ -467,6 +484,39 @@ npm run build:enriched && npx vite preview --outDir dist-enriched --port 4180 & 
   room and the pebble's pile glow, and the idea is said once, at the moment
   the easier ideas run out.
 - The pace model is invented; the times need watching a real child.
+
+## Licence
+
+Two licences, by the kind of thing:
+
+- **The code** (everything under `src/` and `tools/`, the HTML, the CSS and
+  the configuration files) is under the **MIT licence**: `LICENSE`.
+- **The words and the voices**: every sentence the child hears, in whichever
+  file it is kept (`src/words.ts`, `src/lang/`, `src/narrative/`, the
+  `RECORDING_SCRIPT*.md` files), the recordings under `public/audio/`, the
+  pictures and this README are under **Creative Commons
+  Attribution-ShareAlike 4.0 International** (CC BY-SA 4.0):
+  `LICENSE-CONTENT.txt`. Use them, translate them, re-record them, for any
+  purpose, with credit to *Pebble Sudoku, by Suav, Sławomir Piotr Krzysztof Wójcik (Suav58)* and a link here; what you
+  make from them carries the same licence.
+
+The puzzle bank (`src/bank.json`) is made by the code and goes with the code.
+The two typefaces, Fredoka and Atkinson Hyperlegible, are served with the
+game (from the `@fontsource` packages, so the page calls no font service);
+they are not ours and stay under the SIL Open Font License 1.1, whose text is
+in `public/fonts/`.
+
+**Narrators.** A recording is a performance, and its licence is the
+narrator's to give. By handing in recordings for Pebble Sudoku a narrator
+agrees that they are published under CC BY-SA 4.0, credited to the narrator
+by the name they choose (the narrator name in the studio, or another). The
+agreement is given in writing (an e-mail will do) before the first file is
+committed. Recordings cleaned up or re-voiced by a tool keep the narrator's
+credit; the tool's own terms are checked before its output is committed.
+
+**Children.** Nothing a child says or shows to the game is in this
+repository or under any licence here: names, pictures and progress stay in
+the browser they were made in (see *Privacy* in the supervisory controls).
 
 ## Credits
 
