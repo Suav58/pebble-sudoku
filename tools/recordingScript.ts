@@ -35,5 +35,6 @@ ${rows.join('\n')}
 }
 
 writeFileSync(new URL('../RECORDING_SCRIPT.md', import.meta.url), script('ru'));
-for (const l of LANGS) if (l.code !== 'en' && l.code !== 'ru') writeFileSync(new URL(`../RECORDING_SCRIPT.${l.code}.md`, import.meta.url), script(l.code));
+// RECORDING_SCRIPT.zh.md is made by hand (Kimi's, with pinyin for the readers): never overwritten here.
+for (const l of LANGS) if (l.code !== 'en' && l.code !== 'ru' && l.code !== 'zh') writeFileSync(new URL(`../RECORDING_SCRIPT.${l.code}.md`, import.meta.url), script(l.code));
 console.log(`${BASE_IDS.length} sentences written to RECORDING_SCRIPT.md and RECORDING_SCRIPT.{fr,pl,es}.md`);

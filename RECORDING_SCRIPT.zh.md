@@ -6,11 +6,28 @@ not yet wired into the game: when approved, `src/lang/zh.ts` gets these lines,
 `src/narrative/enriched.json` a `zh` block, and `tools/recordingScript.ts` will
 then regenerate this file like the others.
 
+Since 0.1.1 the two narratives are called **rich** and **slim** in the game (the
+panel shows `mode: rich` / `mode: slim`). The rich narrative — this file's
+subject — is the main arm, served at the site root; the slim arm (earlier
+vanilla) is served at `/slim/`. The code still builds them with
+`--mode enriched` and the studio's audio folders say enriched/vanilla: those
+are build names only.
+
 **v1.1 (2026-12-10):** `again.more` (row 92) and `last.stone` (row 94) added —
 the narrative grew 169 → 171 sentences since the first draft; 314 rows now.
 
-171 sentences of the enriched narrative (92 shared with the vanilla one + 79
-enriched-only), 314 rows in the table: the 11 sentences that name a colour
+**v1.2 (2026-12-11, for the 0.1.1 wiring):** terminology updated to rich/slim.
+Drift fixed: row 147 (`start.rooms6.munsell`) held the pre-0.1.0 English; it now
+matches the deployed text and asks the rule like its Okabe twin. Six rows whose
+中文 was shortened (4, 5, 6, 146, 200, 211) now translate the full sentence —
+the project's rule is that sentences are recorded in full. Added per the board
+brief: the 27 slim-only sentences, the colour-phrase table (one/several +
+colourless) with the 11 slot templates, and the labels (chapters, tour titles,
+tour figures) — the appendix at the end.
+
+171 sentences of the rich narrative (92 that cover the slim set — 65 identical
+in both arms + 27 rewritten — plus 79 rich-only), 314 rows in the table: the 11
+sentences that name a colour
 (`{pebble}` slot) are recorded whole, once per colour, and both palettes are
 listed (the Okabe–Ito set and the Munsell set; only the colours of the pebbles
 actually in use will be recorded — the studio's *Pebbles* choice lists which).
@@ -45,6 +62,11 @@ and after. 请读得慢一点、温和一点，像对五岁的孩子说话；每
 | well / slot | 格子 | gézi | neutral; never 洞 |
 | row / column | 行 / 列 | háng / liè | standard grid words |
 | (a line of pebbles) | 排 | pái | keeps the EN line/row distinction |
+| tower (slim arm) | 塔 | tǎ | the slim arm's column word; the rich arm says 列 |
+| room (slim arm) | 房间 | fángjiān | the slim arm's bed word; the rich arm says 花坛 |
+| square board | 方块 | fāngkuài | the little-squares chapter |
+| sleepy | 困 | kùn | |
+| the big Next pebble | 大石头 | dà shítou | |
 | pebble bed | （石头）花坛 | (shítou) huātán | the flower-bed metaphor, Q5 |
 | garden | 花园 | huāyuán | the big Sudoku is 大花园 |
 | pile | 堆 | duī | |
@@ -124,15 +146,23 @@ two greens are told apart by their prefixes 草 (leaf) and 湖 (sea).
 12. **Traditional edition** (Taiwan/HK): worth planning later? It is a
     word-choice pass, not a charset swap (石头/石頭 is trivial, but vocabulary
     differs).
+13. **Colour phrases without a demonstrative:** in the slot templates, one and
+    several are the same string (e.g. 橙色的小石头), because Chinese does not
+    mark number — and the on-screen text then matches the whole-sentence
+    recordings exactly. An explicit 这些 ("these") would mark plurality but
+    diverge from the recordings. Keep as-is?
+14. **Two arms, two unit-words:** the slim arm says 塔/房间 where the rich arm
+    says 列/花坛. A child playing both arms hears both pairs, as the English
+    child hears both tower and column. Acceptable, or unify?
 
 | # | Sentence (file name) | English | 中文 | Pīnyīn | When the child hears it |
 |---|---|---|---|---|---|
 | 1 | `welcome` | Hello! I have three pebbles for you here: orange, sky blue and green. I want you to play a game with me. Shall we? | 你好！我这里有三颗小石头：橙色、天蓝色和绿色。我想跟你玩一个游戏。好吗？ | Nǐ hǎo! Wǒ zhèli yǒu sān kē xiǎoshítou: chéngsè, tiānlánsè hé lǜsè. Wǒ xiǎng gēn nǐ wán yí ge yóuxì. Hǎo ma? | The very first screen, after Play. |
 | 2 | `start.line` | I have three pebbles for you here: orange is on your left, sky blue in the centre, and bluish green on your right. These are the piles at the bottom. In the garden above them there are bigger pebbles, but one is missing. Touch the missing colour in the piles with your finger, or click it with the mouse. Then touch the empty well with your finger, or click it with the mouse. You can drag the pebble there instead. | 我这里有三颗小石头：橙色在你的左边，天蓝色在中间，绿色在你的右边。这是下面的三堆。上面的花园里有更大的石头，可是有一颗不见了。用手指点一下堆里不见的颜色，或者用鼠标点一下。然后点一下那个空格子。你也可以把小石头拖过去。 | Wǒ zhèli yǒu sān kē xiǎoshítou: chéngsè zài nǐ de zuǒbiān, tiānlánsè zài zhōngjiān, lǜsè zài nǐ de yòubiān. Zhè shì xiàmiàn de sān duī. Shàngmiàn de huāyuán lǐ yǒu gèng dà de shítou, kěshì yǒu yì kē bú jiàn le. Yòng shǒuzhǐ diǎn yīxià duī lǐ bú jiàn de yánsè, huòzhě yòng shǔbiāo diǎn yīxià. Ránhòu diǎn yīxià nà ge kōng gézi. Nǐ yě kěyǐ bǎ xiǎoshítou tuō guòqù. | First puzzle of chapter 1: a line of pebbles. |
 | 3 | `start.square` | Look now! This is not a line any more. Now we have a pebble bed, much like a flower bed in a garden. It is three pebbles wide and three pebbles tall. Let us call every line across a row, and every line going up a column. Every row and every column holds each colour only once. Which colour is missing in this bed? | 你看！现在不是一排了。我们有了一个石头花坛，就像花园里的花坛一样。它三颗石头宽，三颗石头高。横着的每一行我们叫它「行」，竖着的每一列我们叫它「列」。每一行、每一列里，每种颜色都只有一次。这个花坛里少了哪种颜色？ | Nǐ kàn! Xiànzài bú shì yì pái le. Wǒmen yǒu le yí ge shítou huātán, jiù xiàng huāyuán lǐ de huātán yíyàng. Tā sān kē shítou kuān, sān kē shítou gāo. Héngzhe de měi yì háng wǒmen jiào tā "háng", shùzhe de měi yí liè wǒmen jiào tā "liè". Měi yì háng, měi yí liè lǐ, měi zhǒng yánsè dōu zhǐ yǒu yí cì. Zhè ge huātán lǐ shǎo le nǎ zhǒng yánsè? | First puzzle of chapter 2: a small square. |
-| 4 | `start.rooms4` | Our garden had only one pebble bed. Now we are seeing more of the garden, and there are many beds. As with rows and columns before, every pebble bed has to hold all the colours and each of them only once. As flower beds in a real garden, our pebble beds are either square or rectangular. To fill the fourth place, a colour comes back from the lines. Have you spotted it? Can you name it? Yes! This colour is a nice bright yellow; as bright as the Sun, ... or, maybe a bit less bright, but still. | 我们的花园原来只有一个石头花坛。现在我们看到花园的更多地方了，有好多个花坛。跟行和列一样，每个花坛里每种颜色也只有一次。 | Wǒmen de huāyuán yuánlái zhǐ yǒu yí ge shítou huātán. Xiànzài wǒmen kàndào huāyuán de gèng duō dìfang le, yǒu hǎo duō ge huātán. Gēn háng hé liè yíyàng, měi ge huātán lǐ měi zhǒng yánsè yě zhǐ yǒu yí cì. | First puzzle of chapter 3: rooms appear. |
-| 5 | `start.rooms6` | Now you see six colours: orange, sky blue, green, yellow, dark blue and red. Dark blue and red have come back. The pebble beds are three pebbles wide and two pebbles tall, and hold six pebbles each. There are six pebble beds. This has changed, but the rule stays the same. Do you remember the rule? Tap yes or no. | 现在你看见六种颜色：橙色、天蓝色、绿色、黄色、深蓝色和红色。深蓝色和红色又回来了。花坛三颗宽、两颗高，一共有六个花坛。这变了，可是规则没有变。你还记得规则吗？ | Xiànzài nǐ kànjiàn liù zhǒng yánsè: chéngsè, tiānlánsè, lǜsè, huángsè, shēnlánsè hé hóngsè. Shēnlánsè hé hóngsè yòu huílái le. Huātán sān kē kuān, liǎng kē gāo, yígòng yǒu liù ge huātán. Zhè biàn le, kěshì guīzé méiyǒu biàn. Nǐ hái jìde guīzé ma? | First puzzle of chapter 4. |
-| 6 | `start.garden` | This is now a big, quite adult pebble garden. It has pebbles of nine colours in nine beds. We have nine pebble beds and nine pebbles in every bed; one of each colour. This makes for quite a number of pebbles. Do you know how many? … Eighty-one. You can count them, if you like. Pink, black and grey have come back, so now you have all nine: orange, sky blue, green, yellow, dark blue, red, pink, black and grey. | 现在是一个又大又正式的石头花园。九种颜色、九个花坛，每种颜色有九颗小石头。八十一个格子，八十一颗小石头。 | Xiànzài shì yí ge yòu dà yòu zhèngshì de shítou huāyuán. Jiǔ zhǒng yánsè, jiǔ ge huātán, měi zhǒng yánsè yǒu jiǔ kē xiǎoshítou. Bāshíyī ge gézi, bāshíyī kē xiǎoshítou. | First puzzle of chapter 5: the full 9×9. |
+| 4 | `start.rooms4` | Our garden had only one pebble bed. Now we are seeing more of the garden, and there are many beds. As with rows and columns before, every pebble bed has to hold all the colours and each of them only once. As flower beds in a real garden, our pebble beds are either square or rectangular. To fill the fourth place, a colour comes back from the lines. Have you spotted it? Can you name it? Yes! This colour is a nice bright yellow; as bright as the Sun, ... or, maybe a bit less bright, but still. | 我们的花园原来只有一个石头花坛。现在我们看到花园的更多地方了，有好多个花坛。跟行和列一样，每个花坛都要装下所有的颜色，每种颜色只有一次。就像真花园里的花坛一样，我们的石头花坛有的是正方形，有的是长方形。要填满第四个位置，有一个颜色从一排那儿回来了。你发现了吗？能说出它的名字吗？对！这种颜色是漂亮的亮黄色，像太阳那么亮……嗯，也许稍微没那么亮，不过还是很亮。 | Wǒmen de huāyuán yuánlái zhǐ yǒu yí ge shítou huātán. Xiànzài wǒmen kàndào huāyuán de gèng duō dìfang le, yǒu hǎo duō ge huātán. Gēn háng hé liè yíyàng, měi ge huātán dōu yào zhuāng xià suǒyǒu de yánsè, měi zhǒng yánsè zhǐ yǒu yí cì. Jiù xiàng zhēn huāyuán lǐ de huātán yíyàng, wǒmen de shítou huātán yǒude shì zhèngfāngxíng, yǒude shì chángfāngxíng. Yào tiánmǎn dì sì ge wèizhi, yǒu yí ge yánsè cóng yì pái nà'er huílái le. Nǐ fāxiàn le ma? Néng shuōchū tā de míngzi ma?Duì! Zhè zhǒng yánsè shì piàoliang de liànghuángsè, xiàng tàiyáng nàme liàng…… ǹg, yěxǔ shāowēi méi nàme liàng, búguò háishì hěn liàng. | First puzzle of chapter 3: rooms appear. |
+| 5 | `start.rooms6` | Now you see six colours: orange, sky blue, green, yellow, dark blue and red. Dark blue and red have come back. The pebble beds are three pebbles wide and two pebbles tall, and hold six pebbles each. There are six pebble beds. This has changed, but the rule stays the same. Do you remember the rule? Tap yes or no. | 现在你看见六种颜色：橙色、天蓝色、绿色、黄色、深蓝色和红色。深蓝色和红色又回来了。花坛三颗宽、两颗高，每个花坛放六颗小石头，一共有六个花坛。这变了，可是规则没有变。你还记得规则吗？点是或否。 | Xiànzài nǐ kànjiàn liù zhǒng yánsè: chéngsè, tiānlánsè, lǜsè, huángsè, shēnlánsè hé hóngsè. Shēnlánsè hé hóngsè yòu huílái le. Huātán sān kē kuān, liǎng kē gāo, měi ge huātán fàng liù kē xiǎoshítou, yígòng yǒu liù ge huātán. Zhè biàn le, kěshì guīzé méiyǒu biàn. Nǐ hái jìde guīzé ma? Diǎn shì huò fǒu. | First puzzle of chapter 4. |
+| 6 | `start.garden` | This is now a big, quite adult pebble garden. It has pebbles of nine colours in nine beds. We have nine pebble beds and nine pebbles in every bed; one of each colour. This makes for quite a number of pebbles. Do you know how many? … Eighty-one. You can count them, if you like. Pink, black and grey have come back, so now you have all nine: orange, sky blue, green, yellow, dark blue, red, pink, black and grey. | 现在是一个又大又正式的石头花园。有九种颜色的小石头，放在九个花坛里。我们有九个花坛，每个花坛里放九颗小石头；每种颜色各有一颗。这可不是几颗小石头，而是一大堆。你知道一共有多少颗吗？……八十一颗。你想数也可以数一数。粉色、黑色和灰色回来了，所以九种颜色你都齐了：橙色、天蓝色、绿色、黄色、深蓝色、红色、粉色、黑色和灰色。 | Xiànzài shì yí ge yòu dà yòu zhèngshì de shítou huāyuán. Yǒu jiǔ zhǒng yánsè de xiǎoshítou, fàng zài jiǔ ge huātán lǐ. Wǒmen yǒu jiǔ ge huātán, měi ge huātán lǐ fàng jiǔ kē xiǎoshítou; měi zhǒng yánsè gè yǒu yì kē. Zhè kě bú shì jǐ kē xiǎoshítou, ér shì yí dà duī. Nǐ zhīdào yígòng yǒu duōshǎo kē ma? …… Bāshíyī kē. Nǐ xiǎng shǔ yě kěyǐ shǔ yì shǔ.Fěnsè, hēisè hé huīsè huílái le, suǒyǐ jiǔ zhǒng yánsè nǐ dōu qí le: chéngsè, tiānlánsè, lǜsè, huángsè, shēnlánsè, hóngsè, fěnsè, hēisè hé huīsè. | First puzzle of chapter 5: the full 9×9. |
 | 7 | `start.other.1` | Here is a new one. | 这是一个新的。 | Zhè shì yí ge xīn de. | Any later puzzle. |
 | 8 | `start.other.2` | Another garden. | 又来一个花园。 | Yòu lái yí ge huāyuán. | Any later puzzle. |
 | 9 | `start.other.3` | Look, a new one. | 你看，一个新的。 | Nǐ kàn, yí ge xīn de. | Any later puzzle. |
@@ -272,8 +302,8 @@ two greens are told apart by their prefixes 草 (leaf) and 湖 (sea).
 | 143 | `rest.over` | The pebbles have rested. Shall we play? | 小石头们休息好了。我们玩吧？ | Xiǎoshítoumen xiūxi hǎo le. Wǒmen wán ba? | After the rest: the moon is tapped. |
 | 144 | `rest.ask` | If your grown-ups say yes. | 如果你的大人同意。 | Rúguǒ nǐ de dàrén tóngyì. | After the goodbye, when a supervisor wants to be asked before the child plays again. |
 | 145 | `welcome.munsell` | Hello! I have three pebbles for you here: red, orange and yellow. I want you to play a game with me. Shall we? | 你好！我这里有三颗小石头：红色、橙色和黄色。我想跟你玩一个游戏。好吗？ | Nǐ hǎo! Wǒ zhèli yǒu sān kē xiǎoshítou: hóngsè, chéngsè hé huángsè. Wǒ xiǎng gēn nǐ wán yí ge yóuxì. Hǎo ma? | welcome, when the supervisor chose the Munsell pebbles. |
-| 146 | `start.rooms4.munsell` | Our garden had only one pebble bed. Now we are seeing more of the garden, and there are many beds. As with rows and columns before, every pebble bed has to hold all the colours and each of them only once. As flower beds in a real garden, our pebble beds are either square or rectangular. To fill the fourth place, a colour comes back from the lines. Have you spotted it? Can you name it? Yes! This colour is leaf green, like a young leaf in spring. | 我们的花园原来只有一个石头花坛。现在我们看到花园的更多地方了，有好多个花坛。跟行和列一样，每个花坛里每种颜色也只有一次。 | Wǒmen de huāyuán yuánlái zhǐ yǒu yí ge shítou huātán. Xiànzài wǒmen kàndào huāyuán de gèng duō dìfang le, yǒu hǎo duō ge huātán. Gēn háng hé liè yíyàng, měi ge huātán lǐ měi zhǒng yánsè yě zhǐ yǒu yí cì. | start.rooms4, with the Munsell pebbles. |
-| 147 | `start.rooms6.munsell` | We are moving from four to six colours, six pebble beds. Can you see the colours that came back? Can you name them? Yes. Green and sea green came back. The rule stays the same. One pebble of each of the, now, six colours in every row, column and bed. | 我们从四种颜色到六种颜色、六个花坛了。你看见回来了哪些颜色吗？能说出它们的名字吗？你还记得规则吗？ | Wǒmen cóng sì zhǒng yánsè dào liù zhǒng yánsè, liù ge huātán le. Nǐ kànjiàn huílái le nǎ xiē yánsè ma? Néng shuōchū tāmen de míngzi ma? Nǐ hái jìde guīzé ma? | start.rooms6, with the Munsell pebbles. |
+| 146 | `start.rooms4.munsell` | Our garden had only one pebble bed. Now we are seeing more of the garden, and there are many beds. As with rows and columns before, every pebble bed has to hold all the colours and each of them only once. As flower beds in a real garden, our pebble beds are either square or rectangular. To fill the fourth place, a colour comes back from the lines. Have you spotted it? Can you name it? Yes! This colour is leaf green, like a young leaf in spring. | 我们的花园原来只有一个石头花坛。现在我们看到花园的更多地方了，有好多个花坛。跟行和列一样，每个花坛都要装下所有的颜色，每种颜色只有一次。就像真花园里的花坛一样，我们的石头花坛有的是正方形，有的是长方形。要填满第四个位置，有一个颜色从一排那儿回来了。你发现了吗？能说出它的名字吗？对！这种颜色是草绿色，像春天的小嫩叶。 | Wǒmen de huāyuán yuánlái zhǐ yǒu yí ge shítou huātán. Xiànzài wǒmen kàndào huāyuán de gèng duō dìfang le, yǒu hǎo duō ge huātán. Gēn háng hé liè yíyàng, měi ge huātán dōu yào zhuāng xià suǒyǒu de yánsè, měi zhǒng yánsè zhǐ yǒu yí cì. Jiù xiàng zhēn huāyuán lǐ de huātán yíyàng, wǒmen de shítou huātán yǒude shì zhèngfāngxíng, yǒude shì chángfāngxíng. Yào tiánmǎn dì sì ge wèizhi, yǒu yí ge yánsè cóng yì pái nà'er huílái le. Nǐ fāxiàn le ma? Néng shuōchū tā de míngzi ma?Duì! Zhè zhǒng yánsè shì cǎolǜsè, xiàng chūntiān de xiǎo nènyè. | start.rooms4, with the Munsell pebbles. |
+| 147 | `start.rooms6.munsell` | Now you see six colours: red, orange, yellow, leaf green, green and sea green. Green and sea green have come back. The pebble beds are three pebbles wide and two pebbles tall, and hold six pebbles each. There are six pebble beds. This has changed, but the rule stays the same. Do you remember the rule? Tap yes or no. | 现在你看见六种颜色：红色、橙色、黄色、草绿色、绿色和湖绿色。绿色和湖绿色又回来了。花坛三颗宽、两颗高，每个花坛放六颗小石头，一共有六个花坛。这变了，可是规则没有变。你还记得规则吗？点是或否。 | Xiànzài nǐ kànjiàn liù zhǒng yánsè: hóngsè, chéngsè, huángsè, cǎolǜsè, lǜsè hé húlǜsè. Lǜsè hé húlǜsè yòu huílái le. Huātán sān kē kuān, liǎng kē gāo, měi ge huātán fàng liù kē xiǎoshítou, yígòng yǒu liù ge huātán. Zhè biàn le, kěshì guīzé méiyǒu biàn. Nǐ hái jìde guīzé ma? Diǎn shì huò fǒu. | start.rooms6, with the Munsell pebbles. |
 | 148 | `start.name.1` | Here is a new line. | 给你一个新的一排。 | Gěi nǐ yí ge xīn de yì pái. | The first few puzzles of chapter 1 after its first: a line. |
 | 149 | `start.name.2` | Here is a new pebble bed. | 给你一个新的石头花坛。 | Gěi nǐ yí ge xīn de shítou huātán. | The first few puzzles of chapter 2 after its first: the 3×3 pebble bed. |
 | 150 | `start.name.3` | Here is a new small garden of four colours. | 给你一个四种颜色的小花园。 | Gěi nǐ yí ge sì zhǒng yánsè de xiǎo huāyuán. | The first few puzzles of chapter 3 after its first: 4×4, four beds. |
@@ -326,7 +356,7 @@ two greens are told apart by their prefixes 草 (leaf) and 湖 (sea).
 | 197 | `colours.7.munsell` | Another new colour. This time the new pebble is blue, on your right, at the end of the piles. | 又多了一种颜色。这次新来的是蓝色，在你的右边，堆的最后。 | Yòu duō le yì zhǒng yánsè. Zhècì xīn lái de shì lánsè, zài nǐ de yòubiān, duī de zuìhòu. | colours.7, with the Munsell pebbles. |
 | 198 | `colours.9` | Two new colours this time: black and grey, on your right, at the end of the piles. Now there are nine. | 这次来了两种新颜色：黑色和灰色，在你的右边，堆的最后。现在有九种颜色了。 | Zhècì lái le liǎng zhǒng xīn yánsè: hēisè hé huīsè, zài nǐ de yòubiān, duī de zuìhòu. Xiànzài yǒu jiǔ zhǒng yánsè le. | The first line of nine: two new colours. |
 | 199 | `colours.9.munsell` | Two new colours this time: violet and purple, on your right, at the end of the piles. Now there are nine. | 这次来了两种新颜色：紫罗兰色和紫色，在你的右边，堆的最后。现在有九种颜色了。 | Zhècì lái le liǎng zhǒng xīn yánsè: zǐluólánsè hé zǐsè, zài nǐ de yòubiān, duī de zuìhòu. Xiànzài yǒu jiǔ zhǒng yánsè le. | colours.9, with the Munsell pebbles. |
-| 200 | `start.garden.munsell` | This is now a big, quite adult pebble garden. It has pebbles of nine colours in nine beds. We have nine pebble beds and nine pebbles in every bed; one of each colour. This makes for quite a number of pebbles. Do you know how many? … Eighty-one. You can count them, if you like. Blue, violet and purple have come back, so now you have all nine: red, orange, yellow, leaf green, green, sea green, blue, violet and purple. | 现在是一个又大又正式的石头花园。九种颜色、九个花坛，每种颜色有九颗小石头。八十一个格子，八十一颗小石头。 | Xiànzài shì yí ge yòu dà yòu zhèngshì de shítou huāyuán. Jiǔ zhǒng yánsè, jiǔ ge huātán, měi zhǒng yánsè yǒu jiǔ kē xiǎoshítou. Bāshíyī ge gézi, bāshíyī kē xiǎoshítou. | start.garden, with the Munsell pebbles. |
+| 200 | `start.garden.munsell` | This is now a big, quite adult pebble garden. It has pebbles of nine colours in nine beds. We have nine pebble beds and nine pebbles in every bed; one of each colour. This makes for quite a number of pebbles. Do you know how many? … Eighty-one. You can count them, if you like. Blue, violet and purple have come back, so now you have all nine: red, orange, yellow, leaf green, green, sea green, blue, violet and purple. | 现在是一个又大又正式的石头花园。有九种颜色的小石头，放在九个花坛里。我们有九个花坛，每个花坛里放九颗小石头；每种颜色各有一颗。这可不是几颗小石头，而是一大堆。你知道一共有多少颗吗？……八十一颗。你想数也可以数一数。蓝色、紫罗兰色和紫色回来了，所以九种颜色你都齐了：红色、橙色、黄色、草绿色、绿色、湖绿色、蓝色、紫罗兰色和紫色。 | Xiànzài shì yí ge yòu dà yòu zhèngshì de shítou huāyuán. Yǒu jiǔ zhǒng yánsè de xiǎoshítou, fàng zài jiǔ ge huātán lǐ. Wǒmen yǒu jiǔ ge huātán, měi ge huātán lǐ fàng jiǔ kē xiǎoshítou; měi zhǒng yánsè gè yǒu yì kē. Zhè kě bú shì jǐ kē xiǎoshítou, ér shì yí dà duī. Nǐ zhīdào yígòng yǒu duōshǎo kē ma? …… Bāshíyī kē. Nǐ xiǎng shǔ yě kěyǐ shǔ yì shǔ.Lánsè, zǐluólánsè hé zǐsè huílái le, suǒyǐ jiǔ zhǒng yánsè nǐ dōu qí le: hóngsè, chéngsè, huángsè, cǎolǜsè, lǜsè, húlǜsè, lánsè, zǐluólánsè hé zǐsè. | start.garden, with the Munsell pebbles. |
 | 201 | `rule.yes` | Good. Let us say it together: | 好，我们一起说： | Hǎo, wǒmen yīqǐ shuō: | After "Do you remember the rule?" (6×6): the child tapped yes. The rule follows. |
 | 202 | `rule.no` | Here it is: | 规则是这样的： | Guīzé shì zhèyàng de: | Same: the child tapped no. The rule follows. |
 | 203 | `rule` | Each colour must be in every row, every column and every bed, but only once. This is simple to spot, but a bit harder to say. | 每种颜色都要在每一行、每一列、每个花坛里出现，可是只能有一次。这看出来简单，说出来有点难。 | Měi zhǒng yánsè dōu yào zài měi yì háng, měi yì liè, měi ge huātán lǐ chūxiàn, kěshì zhǐ néng yǒu yícì. Zhè kàn chūlái jiǎndān, shuō chūlái yǒudiǎn nán. | The rule, after rule.yes or rule.no. |
@@ -337,7 +367,7 @@ two greens are told apart by their prefixes 草 (leaf) and 湖 (sea).
 | 208 | `stone.line.7` | You crossed a stone! Look how far you have come. You are managing a line of seven pebbles now. | 你走过了一块踏脚石！看看你已经走了多远。你现在管着一排七颗小石头了。 | Nǐ zǒuguò le yí kuài tàjiǎoshí! Kànkàn nǐ yǐjīng zǒu le duō yuǎn. Nǐ xiànzài guǎnzhe yì pái qī kē xiǎoshítou le. | A stone crossed on a line of seven. |
 | 209 | `stone.line.9` | You crossed a stone! Look how far you have come. You are managing a line of nine pebbles now. | 你走过了一块踏脚石！看看你已经走了多远。你现在管着一排九颗小石头了。 | Nǐ zǒuguò le yí kuài tàjiǎoshí! Kànkàn nǐ yǐjīng zǒu le duō yuǎn. Nǐ xiànzài guǎnzhe yì pái jiǔ kē xiǎoshítou le. | A stone crossed on a line of nine. |
 | 210 | `stone.square` | You crossed a stone! Look how far you have come. You are managing a pebble bed of nine pebbles now. | 你走过了一块踏脚石！看看你已经走了多远。你现在管着一个九颗小石头的花坛了。 | Nǐ zǒuguò le yí kuài tàjiǎoshí! Kànkàn nǐ yǐjīng zǒu le duō yuǎn. Nǐ xiànzài guǎnzhe yí ge jiǔ kē xiǎoshítou de huātán le. | A stone crossed on the 3×3 pebble bed. |
-| 211 | `stone.rooms4.first` | You crossed a stone! Do you still remember your first line of three pebbles? Now you are filling beds of four pebbles, and not one but four of them at once. You have seen that pebble magic works even here. You can be proud of yourself. Keep going! | 你走过了一块踏脚石！还记得你的第一排三颗小石头吗？现在你在摆四颗石头的花坛了。 | Nǐ zǒuguò le yí kuài tàjiǎoshí! Hái jìde nǐ de dìyī pái sān kē xiǎoshítou ma? Xiànzài nǐ zài bǎi sì kē shítou de huātán le. | The first stone crossed in the 4×4 garden. |
+| 211 | `stone.rooms4.first` | You crossed a stone! Do you still remember your first line of three pebbles? Now you are filling beds of four pebbles, and not one but four of them at once. You have seen that pebble magic works even here. You can be proud of yourself. Keep going! | 你走过了一块踏脚石！还记得你的第一排三颗小石头吗？现在你在摆四颗小石头的花坛了，而且不是一个，是一次摆四个。你也看到了，石头魔法在这里也管用。你可以为自己骄傲。继续加油！ | Nǐ zǒuguò le yí kuài tàjiǎoshí! Hái jìde nǐ de dìyī pái sān kē xiǎoshítou ma? Xiànzài nǐ zài bǎi sì kē xiǎoshítou de huātán le, érqiě bú shì yí ge, shì yícì bǎi sì ge. Nǐ yě kàndào le, shítou mófǎ zài zhèlǐ yě guǎnyòng. Nǐ kěyǐ wèi zìjǐ jiāo'ào. Jìxù jiāyóu! | The first stone crossed in the 4×4 garden. |
 | 212 | `stone.rooms4` | You crossed a stone! Look how far you have come. You are managing a garden of four beds now: sixteen pebbles. | 你走过了一块踏脚石！看看你已经走了多远。你现在管着四个花坛的花园了：十六颗小石头。 | Nǐ zǒuguò le yí kuài tàjiǎoshí! Kànkàn nǐ yǐjīng zǒu le duō yuǎn. Nǐ xiànzài guǎnzhe sì ge huātán de huāyuán le: shíliù kē xiǎoshítou. | A later stone crossed in the 4×4 garden. |
 | 213 | `stone.rooms6` | You crossed a stone! Look how far you have come. You are managing a garden of six beds now: thirty-six pebbles. | 你走过了一块踏脚石！看看你已经走了多远。你现在管着六个花坛的花园了：三十六颗小石头。 | Nǐ zǒuguò le yí kuài tàjiǎoshí! Kànkàn nǐ yǐjīng zǒu le duō yuǎn. Nǐ xiànzài guǎnzhe liù ge huātán de huāyuán le: sānshíliù kē xiǎoshítou. | A stone crossed in the 6×6 garden. |
 | 214 | `stone.garden` | You crossed a stone! Look how far you have come. You are managing the big garden now: nine beds, eighty-one pebbles. | 你走过了一块踏脚石！看看你已经走了多远。你现在管着大花园了：九个花坛，八十一颗小石头。 | Nǐ zǒuguò le yí kuài tàjiǎoshí! Kànkàn nǐ yǐjīng zǒu le duō yuǎn. Nǐ xiànzài guǎnzhe dà huāyuán le: jiǔ ge huātán, bāshíyī kē xiǎoshítou. | A stone crossed in the big garden. |
@@ -441,3 +471,140 @@ two greens are told apart by their prefixes 草 (leaf) and 湖 (sea).
 | 312 | `praise.yes@blue` | The blue pebble? Yes! | 蓝色的小石头？对啦！ | lánsè de xiǎoshítou? Duì la! | Same, any later time: short, for the flow. |
 | 313 | `praise.yes@violet` | The violet pebble? Yes! | 紫罗兰色的小石头？对啦！ | zǐluólánsè de xiǎoshítou? Duì la! | Same, any later time: short, for the flow. |
 | 314 | `praise.yes@purple` | The purple pebble? Yes! | 紫色的小石头？对啦！ | zǐsè de xiǎoshítou? Duì la! | Same, any later time: short, for the flow. |
+
+---
+
+## Appendix for the 0.1.1 wiring (board brief of 2026-12-11)
+
+The board brief asks for three things beside this file, so that `src/lang/zh.ts`,
+the `中文` column of the rich script and the language menu can be wired. The
+slim arm's 92 sentences = the 65 shared rows of the main table above + the 27
+rows of section A. `COLOUR_PHRASES` and the colourless pair come from section B;
+the slot templates below keep the on-screen text identical to the recorded
+variants. Labels come from section C. Sections A–C follow the same conventions
+as the main file; the slim sentences are recorded like every other sentence
+(the studio places them under the slim arm's audio folder).
+
+### A. The 27 slim-only sentences
+
+These are the sentences the rich narrative rewrote; the slim arm says *tower*
+and *room* where the rich one says *column* and *bed* （塔/房间 vs 列/花坛，
+see Q14).
+
+| Sentence | English (slim) | 中文 | Pīnyīn | When the child hears it |
+|---|---|---|---|---|
+| `welcome` | Hello! These are your pebbles. Shall we play? | 你好！这些是你的小石头。我们玩一玩，好吗？ | Nǐ hǎo! Zhèxiē shì nǐ de xiǎoshítou. Wǒmen wán yìwán, hǎo ma? | The very first screen, after Play. |
+| `start.line` | Every colour once in the line. One is missing. Which one? | 每种颜色在这一排里都住一次。有一个不见了，是哪一个呢？ | Měi zhǒng yánsè zài zhè yì pái lǐ dōu zhù yícì. Yǒu yí ge bú jiàn le, shì nǎ yí ge ne? | First puzzle of chapter 1: a line of pebbles. |
+| `start.square` | Every row and every tower holds each colour once. | 每一行、每一座塔里，每种颜色都住一次。 | Měi yì háng, měi yí zuò tǎ lǐ, měi zhǒng yánsè dōu zhù yícì. | First puzzle of chapter 2: a small square. |
+| `start.rooms4` | Now there are rooms. Every room holds each colour once, too. | 现在有了房间。每个房间里，每种颜色也住一次。 | Xiànzài yǒu le fángjiān. Měi ge fángjiān lǐ, měi zhǒng yánsè yě zhù yícì. | First puzzle of chapter 3: rooms appear. |
+| `start.rooms6` | Six colours, six rooms. | 六种颜色，六个房间。 | Liù zhǒng yánsè, liù ge fángjiān. | First puzzle of chapter 4. |
+| `start.garden` | The big garden. Nine colours, nine rooms, nine of each pebble. | 大花园。九种颜色，九个房间，每种颜色的小石头各有九颗。 | Dà huāyuán. Jiǔ zhǒng yánsè, jiǔ ge fángjiān, měi zhǒng yánsè de xiǎoshítou gè yǒu jiǔ kē. | First puzzle of chapter 5: the full 9×9. |
+| `idea.room` | Look at this room. Where can this pebble go? Only one well is left for it. | 看看这个房间。这颗小石头能去哪里呢？只有一个格子留给它了。 | Kànkàn zhè ge fángjiān. Zhè kē xiǎoshítou néng qù nǎli ne? Zhǐ yǒu yí ge gézi liú gěi tā le. | A new idea: one colour, one room. The room and the pile glow. |
+| `idea.row` | Look at this row. Where can this pebble go? Only one well is left for it. | 看看这一行。这颗小石头能去哪里呢？只有一个格子留给它了。 | Kànkàn zhè yì háng. Zhè kē xiǎoshítou néng qù nǎli ne? Zhǐ yǒu yí ge gézi liú gěi tā le. | A new idea: one colour, one row. |
+| `idea.tower` | Look at this tower. Where can this pebble go? Only one well is left for it. | 看看这座塔。这颗小石头能去哪里呢？只有一个格子留给它了。 | Kànkàn zhè zuò tǎ. Zhè kē xiǎoshítou néng qù nǎli ne? Zhǐ yǒu yí ge gézi liú gěi tā le. | A new idea: one colour, one tower (column). |
+| `idea.well` | Look at this well. Its row, its tower and its room have every colour but one. | 看看这个格子。它的行、塔和房间里，颜色只缺一种就全了。 | Kànkàn zhè ge gézi. Tā de háng, tǎ hé fángjiān lǐ, yánsè zhǐ quē yì zhǒng jiù quán le. | A new idea: one well sees every colour but one. |
+| `praise.missing.1` | You found who was missing. | 你找到了不见的那颗。 | Nǐ zhǎodào le bú jiàn de nà kē. | Right pebble, the last one of a row, tower or room. |
+| `praise.room.1` | You looked at the whole room. | 你把整个房间都看了。 | Nǐ bǎ zhěng ge fángjiān dōu kàn le. | Right pebble, found by asking a room. |
+| `praise.room.2` | Only one place in the room. You found it. | 房间里只有一个地方。你找到了。 | Fángjiān lǐ zhǐ yǒu yí ge dìfang. Nǐ zhǎodào le. | Same. |
+| `praise.well.2` | You looked at row, tower and room. | 你看了行、塔和房间。 | Nǐ kàn le háng, tǎ hé fángjiān. | Same. |
+| `no.tower` | Look. This colour already lives in this tower. | 看。这种颜色已经住在这座塔里了。 | Kàn. Zhè zhǒng yánsè yǐjīng zhù zài zhè zuò tǎ lǐ le. | Wrong pebble: the same colour is already in the tower. |
+| `no.room` | Look. This colour already lives in this room. | 看。这种颜色已经住在这个房间里了。 | Kàn. Zhè zhǒng yánsè yǐjīng zhù zài zhè ge fángjiān lǐ le. | Wrong pebble: the same colour is already in the room. |
+| `look.tower` | Look at this tower. | 看看这座塔。 | Kànkàn zhè zuò tǎ. | The child is stuck: a tower glows. |
+| `look.room` | Look at this room. | 看看这个房间。 | Kànkàn zhè ge fángjiān. | The child is stuck: a room glows. |
+| `slow.down` | You are trying to fill the garden as fast as you can. Look, in a class there are a lot of children, and the teacher has to give some attention to every child. Even your parents have a lot to do and cannot be with you all the time. I have all the patience in the world. I am not grading you at all, least of all for speed. Take your time. Name the pebbles by their colours. Try to always take a second look. | 你在想尽办法快快地把花园摆满。你看，一个班里有很多孩子，老师要照顾每一个孩子。就是你的爸爸妈妈也有很多事，不能一直陪着你。我呢，有多少耐心都有。我根本不给你打分，更不会催你快。慢慢来。把石头按颜色说出名字来。每次都要再看一眼。 | Nǐ zài xiǎn jìn bànfǎ kuàikuài de bǎ huāyuán bǎi mǎn. Nǐ kàn, yí ge bān lǐ yǒu hěn duō háizi, lǎoshī yào zhàogù měi yí ge háizi. Jiùshì nǐ de bàba māma yě yǒu hěn duō shì, bù néng yīzhí péi zhe nǐ. Wǒ ne, yǒu duōshǎo nàixīn dōu yǒu. Wǒ gēnběn bù gěi nǐ dǎfēn, gèng bú huì cuī nǐ kuài. Mànmàn lái. Bǎ shítou àn yánsè shuōchū míngzi lái. Měi cì dōu yào zài kàn yī yǎn. | Many quick wrong tries in a row: the child is racing. The piles rest while this is said. |
+| `picture.check` | Do you like this picture? Tap yes or no. | 喜欢这张照片吗？点是或否。 | Xǐhuan zhè zhāng zhàopiàn ma? Diǎn shì huò fǒu. | The picture is shown. |
+| `tour.square` | Then rows and towers at once. Sometimes a colour has only one place left in a row. That is a hidden single. | 然后行和塔要一起看。有时候一种颜色在一行里只剩一个位置了。这就叫「隐性唯一」。 | Ránhòu háng hé tǎ yào yìqǐ kàn. Yǒushíhou yì zhǒng yánsè zài yì háng lǐ zhǐ shèng yí ge wèizhi le. Zhè jiù jiào "yǐnxìng wéiyī". | Tour: the small square. |
+| `tour.rooms` | Then rooms. One colour, one room, and only one free well for it: a hidden single in a room. | 然后是房间。一种颜色，一个房间，只剩一个空格子放它了：这就是房间里的「隐性唯一」。 | Ránhòu shì fángjiān. Yì zhǒng yánsè, yí ge fángjiān, zhǐ shèng yí ge kōng gézi fàng tā le: zhè jiù shì fángjiān lǐ de "yǐnxìng wéiyī". | Tour: four rooms. |
+| `tour.naked` | Then the hardest idea: one well whose row, tower and room already hold every colour but one. That is a naked single. | 然后是最难的一个办法：一个格子，它的行、塔和房间里，颜色只缺一种就全了。这就叫「显性唯一」。 | Ránhòu shì zuì nán de yí ge bànfǎ: yí ge gézi, tā de háng, tǎ hé fángjiān lǐ, yánsè zhǐ quē yì zhǒng jiù quán le. Zhè jiù jiào "xiǎnxìng wéiyī". | Tour: six rooms. |
+| `tour.garden` | And at the end, a real Sudoku: nine colours, nine rooms, eighty-one pebbles. | 最后，真正的数独：九种颜色、九个房间、八十一颗小石头。 | Zuìhòu, zhēnzhèng de shùdú: jiǔ zhǒng yánsè, jiǔ ge fángjiān, bāshíyī kē xiǎoshítou. | Tour: the big garden fills. |
+| `tour.rules` | Under it all there are only four rules: every well holds one pebble, and every colour lives once in each row, each tower and each room. | 说到底只有四条规则：每个格子里放一颗小石头；每种颜色在每一行、每一座塔、每个房间里都只出现一次。 | Shuōdàodǐ zhǐ yǒu sì tiáo guīzé: měi ge gézi lǐ fàng yì kē xiǎoshítou; měi zhǒng yánsè zài měi yì háng, měi yí zuò tǎ, měi ge fángjiān lǐ dōu zhǐ chūxiàn yícì. | Tour: a row, a tower and a room glow in turn. |
+| `next` | Tap the big pebble when you are ready. | 准备好了就点那颗大石头。 | Zhǔnbèi hǎo le jiù diǎn nà kē dà shítou. | The big pebble to go on appears. |
+| `sleepy` | The pebbles are sleepy now. We will play again tomorrow. | 小石头们现在困了。我们明天再玩。 | Xiǎoshítoumen xiànzài kùn le. Wǒmen míngtiān zài wán. | The day's session is over. |
+
+### B. Colour phrases and the slot templates
+
+`COLOUR_PHRASES` in `src/words.ts` holds, per colour and language, the phrase
+for one pebble and for several. For Chinese one and several are the same
+string: the language does not mark number, and the on-screen text then matches
+the whole-sentence recordings exactly (Q13). Capitalizing a `{Pebble}` slot is
+a no-op for Chinese.
+
+| Colour (palette) | one / several (COLOUR_PHRASES) | Pīnyīn |
+|---|---|---|
+| orange (both) | 橙色的小石头 | chéngsè de xiǎoshítou |
+| sky blue (Okabe–Ito) | 天蓝色的小石头 | tiānlánsè de xiǎoshítou |
+| green (both) | 绿色的小石头 | lǜsè de xiǎoshítou |
+| yellow (both) | 黄色的小石头 | huángsè de xiǎoshítou |
+| dark blue (Okabe–Ito) | 深蓝色的小石头 | shēnlánsè de xiǎoshítou |
+| red (Okabe–Ito) | 红色的小石头 | hóngsè de xiǎoshítou |
+| pink (Okabe–Ito) | 粉色的小石头 | fěnsè de xiǎoshítou |
+| black (Okabe–Ito) | 黑色的小石头 | hēisè de xiǎoshítou |
+| grey (Okabe–Ito) | 灰色的小石头 | huīsè de xiǎoshítou |
+| leaf green (Munsell) | 草绿色的小石头 | cǎolǜsè de xiǎoshítou |
+| sea green (Munsell) | 湖绿色的小石头 | húlǜsè de xiǎoshítou |
+| blue (Munsell) | 蓝色的小石头 | lánsè de xiǎoshítou |
+| violet (Munsell) | 紫罗兰色的小石头 | zǐluólánsè de xiǎoshítou |
+| purple (Munsell) | 紫色的小石头 | zǐsè de xiǎoshítou |
+
+Colourless pair for `NO_COLOUR` ("this pebble / these pebbles"): one
+这颗小石头 (zhè kē xiǎoshítou), several 这些小石头 (zhèxiē xiǎoshítou).
+
+The 11 templates for the rich texts with a colour slot. The slot spelling
+follows the English (`{Pebble}` vs `{pebble}`); the trailing *s* of the English
+plural slot is dropped in Chinese (no plural marking) and `filled()` consumes
+it where it is kept. Each template renders, for every colour, exactly the
+recorded variant of the same row.
+
+| Sentence | 中文 template |
+|---|---|
+| `found` | 太好了！不见的是{Pebble}，你找到了！ |
+| `idea.room` | 看看这个花坛。{pebble}能去哪里呢？只有一个格子留给它了。 |
+| `idea.row` | 看看这一行。{pebble}能去哪里呢？只有一个格子留给它了。 |
+| `idea.tower` | 看看这一列。{pebble}能去哪里呢？只有一个格子留给它了。 |
+| `praise.missing.1` | 你找到了不见的那颗。对了！只有{Pebble}适合这里。 |
+| `praise.see` | 你看了行、列和花坛，发现只有{pebble}不见了。 |
+| `praise.fits` | 行、列、花坛……对，只有{pebble}合适。 |
+| `praise.yes` | {Pebble}？对啦！ |
+| `look.hidden.row` | 看看花园。现在注意这一行。周围列和花坛里{Pebble}不让它去别的格子。剩下的那个格子允许它，这是它在这一行唯一能去的地方。 |
+| `look.hidden.tower` | 看看花园。现在注意这一列。周围行和花坛里{Pebble}不让它去别的格子。剩下的那个格子允许它，这是它在这一列唯一能去的地方。 |
+| `look.hidden.room` | 看看花园。现在注意这个花坛。周围行和列里{Pebble}不让它去别的格子。剩下的那个格子允许它，这是它在这个花坛唯一能去的地方。 |
+
+### C. Labels (screen text, not recorded)
+
+The labels a language file holds, with their English source. These appear on
+the screen (the panel, the tour), so no recording is needed; pinyin is given
+for reference anyway.
+
+Chapters (`chapters`, the five, in order):
+
+| English | 中文 | Pīnyīn |
+|---|---|---|
+| Who is missing? | 谁不见了？ | Shéi bú jiàn le? |
+| Little squares | 小方块 | xiǎo fāngkuài |
+| Four rooms | 四个房间 | sì ge fángjiān |
+| Six rooms | 六个房间 | liù ge fángjiān |
+| The big garden | 大花园 | dà huāyuán |
+
+Tour titles (`tourTitles`, the eleven, in order):
+
+| English | 中文 | Pīnyīn |
+|---|---|---|
+| A walk through the garden | 在花园里走一走 | zài huāyuán lǐ zǒu yì zǒu |
+| Here you learn: who is missing (a full house) | 在这里学会：谁不见了（只剩一格） | zài zhèlǐ xuéhuì: shéi bú jiàn le (zhǐ shèng yí gé) |
+| Here you learn: rows and towers, the hidden single | 在这里学会：行和塔，隐性唯一 | zài zhèlǐ xuéhuì: háng hé tǎ, yǐnxìng wéiyī |
+| Here you learn: rooms, a hidden single in a room | 在这里学会：房间，房间里的隐性唯一 | zài zhèlǐ xuéhuì: fángjiān, fángjiān lǐ de yǐnxìng wéiyī |
+| Here you learn: the naked single | 在这里学会：显性唯一 | zài zhèlǐ xuéhuì: xiǎnxìng wéiyī |
+| Here you learn: a real Sudoku | 在这里学会：真正的数独 | zài zhèlǐ xuéhuì: zhēnzhèng de shùdú |
+| Here you learn: symmetry | 在这里学会：对称 | zài zhèlǐ xuéhuì: duìchèn |
+| Under the hood: four rules | 看看里面：四条规则 | kànkàn lǐmiàn: sì tiáo guīzé |
+| Under the hood: constraints and SAT | 看看里面：约束和 SAT | kànkàn lǐmiàn: yuēshù hé SAT |
+| Counting every garden | 数一数所有的花园 | shǔ yī shǔ suǒyǒu de huāyuán |
+| Now: play! | 现在：玩吧！ | xiànzài: wán ba! |
+
+Tour figures (`tourFigures`; `\n` separates lines):
+
+| Key | English | 中文 |
+|---|---|---|
+| rules | one pebble per well · each colour once per row · per tower · per room | 每个格子一颗小石头 · 每种颜色在每一行一次 · 每一座塔一次 · 每个房间一次 |
+| csp | 81 wells × 9 colours = 729 yes-or-no questions\n4 rules × 81 = 324 constraints, each met exactly once | 81个格子 × 9种颜色 = 729个是非题\n4条规则 × 81 = 324个约束，每个都恰好满足一次 |
+| count | 6 670 903 752 021 072 936 960 full gardens (Felgenhauer & Jarvis, 2005)\n5 472 730 538 essentially different (Russell & Jarvis, 2006) | 6 670 903 752 021 072 936 960 个摆满的花园（费尔根豪尔和贾维斯，2005）\n5 472 730 538 个本质不同（拉塞尔和贾维斯，2006） |

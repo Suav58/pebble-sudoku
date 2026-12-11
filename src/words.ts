@@ -6,9 +6,9 @@
  * real voice (see the studio). The vanilla narrative never names a colour:
  * the pebble that matters glows, and that says which colour better than a
  * word can. The enriched narrative names them: a sentence may hold a colour
- * slot, {pebble} (or {Pebble} at the start of a sentence), filled with "the
- * yellow pebble"; such a sentence is recorded in parts around the slot, and
- * each colour once as a phrase of its own.
+ * slot, {pebble} (or {Pebble} at the start of a sentence; {pebbles} for
+ * several), filled with "the yellow pebble" in the sentence's language; such
+ * a sentence is recorded whole, once for every colour.
  *
  * One plain fact a sentence, said slowly. The praise names what the child
  * did (looked at the whole room), never what the child is (clever).
@@ -26,8 +26,9 @@ import { type PaletteName, palette } from './palette';
 import * as es from './lang/es';
 import * as fr from './lang/fr';
 import * as pl from './lang/pl';
+import * as zh from './lang/zh';
 
-export type Lang = 'en' | 'ru' | 'fr' | 'pl' | 'es';
+export type Lang = 'en' | 'ru' | 'fr' | 'pl' | 'es' | 'zh';
 
 export const LANGS: { code: Lang; name: string; speech: string }[] = [
   { code: 'en', name: 'English', speech: 'en-GB' },
@@ -35,6 +36,7 @@ export const LANGS: { code: Lang; name: string; speech: string }[] = [
   { code: 'fr', name: 'Français', speech: 'fr-FR' },
   { code: 'pl', name: 'Polski', speech: 'pl-PL' },
   { code: 'es', name: 'Español', speech: 'es-ES' },
+  { code: 'zh', name: '中文', speech: 'zh-CN' },
 ];
 
 export type Narrative = 'vanilla' | 'enriched';
@@ -251,7 +253,7 @@ export function whenSaid(id: LineId): string {
   return added(id) ? ADDED[id] : LINES[id].when;
 }
 
-const OTHER = { fr, pl, es };
+const OTHER = { fr, pl, es, zh };
 
 /** The vanilla text, whatever narrative is built ('' for a sentence only the enriched one has). */
 export function vanillaText(id: LineId, lang: Lang): string {
@@ -281,12 +283,47 @@ export function forPalette(id: LineId, p: PaletteName, lang: Lang): LineId {
   return p === 'munsell' && LINE_IDS.includes(v) && has(v, lang) ? v : id;
 }
 
-const SLOT = /\{([Pp])ebble\}/;
+/** {pebble} / {Pebble}: one pebble of a colour; {pebbles} / {Pebbles} (or the English {Pebble}s): several. */
+const SLOT = /\{([Pp])ebble(s?)\}(s?)/;
+/** Whether a text has a colour slot. */
+export const hasSlot = (t: string) => SLOT.test(t);
 
-/** "the yellow pebble". Only the English enriched text names colours so far;
- *  a language that does will need its own phrase (and agreement). */
-export function pebblePhrase(name: string, _lang: Lang, capital = false): string {
-  const t = `the ${name} pebble`;
+/**
+ * A colour said inside a sentence, one and several, in each language: the
+ * colour word agrees with the word for a pebble (камешек, kamyk, caillou,
+ * piedrecita, 小石头). The forms are those a subject or a direct object takes,
+ * and the translations put the slot only where such a form fits. Chinese marks
+ * no number, so its one and several are the same.
+ */
+const COLOUR_PHRASES: Record<string, Partial<Record<Lang, [string, string]>>> = {
+  orange: { ru: ['оранжевый камешек', 'оранжевые камешки'], pl: ['pomarańczowy kamyk', 'pomarańczowe kamyki'], fr: ['le caillou orange', 'les cailloux orange'], es: ['la piedrecita naranja', 'las piedrecitas naranja'], zh: ['橙色的小石头', '橙色的小石头'] },
+  'sky blue': { ru: ['голубой камешек', 'голубые камешки'], pl: ['błękitny kamyk', 'błękitne kamyki'], fr: ['le caillou bleu ciel', 'les cailloux bleu ciel'], es: ['la piedrecita celeste', 'las piedrecitas celestes'], zh: ['天蓝色的小石头', '天蓝色的小石头'] },
+  green: { ru: ['зелёный камешек', 'зелёные камешки'], pl: ['zielony kamyk', 'zielone kamyki'], fr: ['le caillou vert', 'les cailloux verts'], es: ['la piedrecita verde', 'las piedrecitas verdes'], zh: ['绿色的小石头', '绿色的小石头'] },
+  yellow: { ru: ['жёлтый камешек', 'жёлтые камешки'], pl: ['żółty kamyk', 'żółte kamyki'], fr: ['le caillou jaune', 'les cailloux jaunes'], es: ['la piedrecita amarilla', 'las piedrecitas amarillas'], zh: ['黄色的小石头', '黄色的小石头'] },
+  'dark blue': { ru: ['синий камешек', 'синие камешки'], pl: ['granatowy kamyk', 'granatowe kamyki'], fr: ['le caillou bleu foncé', 'les cailloux bleu foncé'], es: ['la piedrecita azul oscuro', 'las piedrecitas azul oscuro'], zh: ['深蓝色的小石头', '深蓝色的小石头'] },
+  red: { ru: ['красный камешек', 'красные камешки'], pl: ['czerwony kamyk', 'czerwone kamyki'], fr: ['le caillou rouge', 'les cailloux rouges'], es: ['la piedrecita roja', 'las piedrecitas rojas'], zh: ['红色的小石头', '红色的小石头'] },
+  pink: { ru: ['розовый камешек', 'розовые камешки'], pl: ['różowy kamyk', 'różowe kamyki'], fr: ['le caillou rose', 'les cailloux roses'], es: ['la piedrecita rosa', 'las piedrecitas rosas'], zh: ['粉色的小石头', '粉色的小石头'] },
+  black: { ru: ['чёрный камешек', 'чёрные камешки'], pl: ['czarny kamyk', 'czarne kamyki'], fr: ['le caillou noir', 'les cailloux noirs'], es: ['la piedrecita negra', 'las piedrecitas negras'], zh: ['黑色的小石头', '黑色的小石头'] },
+  grey: { ru: ['серый камешек', 'серые камешки'], pl: ['szary kamyk', 'szare kamyki'], fr: ['le caillou gris', 'les cailloux gris'], es: ['la piedrecita gris', 'las piedrecitas grises'], zh: ['灰色的小石头', '灰色的小石头'] },
+  'leaf green': { ru: ['салатовый камешек', 'салатовые камешки'], pl: ['jasnozielony kamyk', 'jasnozielone kamyki'], fr: ['le caillou vert tendre', 'les cailloux vert tendre'], es: ['la piedrecita verde claro', 'las piedrecitas verde claro'], zh: ['草绿色的小石头', '草绿色的小石头'] },
+  'sea green': { ru: ['бирюзовый камешек', 'бирюзовые камешки'], pl: ['turkusowy kamyk', 'turkusowe kamyki'], fr: ['le caillou turquoise', 'les cailloux turquoise'], es: ['la piedrecita turquesa', 'las piedrecitas turquesa'], zh: ['湖绿色的小石头', '湖绿色的小石头'] },
+  blue: { ru: ['синий камешек', 'синие камешки'], pl: ['niebieski kamyk', 'niebieskie kamyki'], fr: ['le caillou bleu', 'les cailloux bleus'], es: ['la piedrecita azul', 'las piedrecitas azules'], zh: ['蓝色的小石头', '蓝色的小石头'] },
+  violet: { ru: ['фиолетовый камешек', 'фиолетовые камешки'], pl: ['fioletowy kamyk', 'fioletowe kamyki'], fr: ['le caillou violet', 'les cailloux violets'], es: ['la piedrecita violeta', 'las piedrecitas violeta'], zh: ['紫罗兰色的小石头', '紫罗兰色的小石头'] },
+  purple: { ru: ['пурпурный камешек', 'пурпурные камешки'], pl: ['purpurowy kamyk', 'purpurowe kamyki'], fr: ['le caillou pourpre', 'les cailloux pourpres'], es: ['la piedrecita morada', 'las piedrecitas moradas'], zh: ['紫色的小石头', '紫色的小石头'] },
+};
+
+/** Without a colour: "this pebble", "these pebbles". */
+const NO_COLOUR: Record<Lang, [string, string]> = {
+  en: ['this pebble', 'these pebbles'], ru: ['этот камешек', 'эти камешки'], pl: ['ten kamyk', 'te kamyki'],
+  fr: ['ce caillou', 'ces cailloux'], es: ['esta piedrecita', 'estas piedrecitas'],
+  // Chinese marks no number: one and several are said alike.
+  zh: ['这颗小石头', '这些小石头'],
+};
+
+/** "the yellow pebble", "żółte kamyki", "les cailloux jaunes". */
+export function pebblePhrase(name: string, lang: Lang, capital = false, many = false): string {
+  const own = COLOUR_PHRASES[name]?.[lang];
+  const t = own ? own[many ? 1 : 0] : `the ${name} ${many ? 'pebbles' : 'pebble'}`;
   return capital ? t[0].toUpperCase() + t.slice(1) : t;
 }
 
@@ -294,10 +331,10 @@ export function pebblePhrase(name: string, _lang: Lang, capital = false): string
 export function filled(t: string, colour: string | null, lang: Lang): string {
   const m = SLOT.exec(t);
   if (!m) return t;
-  // "{Pebble}s in the bed…" without a colour: "These pebbles", not "This pebbles".
-  const many = t[m.index + m[0].length] === 's';
-  const none = many ? 'these pebble' : 'this pebble';
-  return t.replace(SLOT, colour ? pebblePhrase(colour, lang, m[1] === 'P') : (m[1] === 'P' ? none[0].toUpperCase() + none.slice(1) : none));
+  const capital = m[1] === 'P', many = m[2] === 's' || m[3] === 's';
+  if (colour) return t.replace(SLOT, pebblePhrase(colour, lang, capital, many));
+  const none = NO_COLOUR[lang][many ? 1 : 0];
+  return t.replace(SLOT, capital ? none[0].toUpperCase() + none.slice(1) : none);
 }
 
 /** One thing to record: a sentence, or a sentence with a colour in it, whole. */
@@ -316,7 +353,7 @@ export const withColour = (id: string, colour: string) => `${id}@${colour.replac
 export function takesOf(narrative: Narrative, id: LineId, lang: Lang, p: PaletteName | 'both'): Take[] {
   const t = textIn(narrative, id, lang);
   if (!t) return [];
-  if (!SLOT.test(t)) return [{ key: id, text: t }];
+  if (!hasSlot(t)) return [{ key: id, text: t }];
   return colourNames(p).map(c => ({ key: withColour(id, c), text: filled(t, c, lang), colour: c }));
 }
 

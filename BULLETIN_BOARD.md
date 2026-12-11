@@ -190,3 +190,64 @@ Entry signature format: `- [YYYY-MM-DD · agent-name] short description.`
   typefaces are served with the game (@fontsource, latin + latin-ext; the one-file build inlines them), so the page
   calls no other service, and the privacy note's network paragraph says so (changed in the same commit). Tests 78/78,
   all seven browser tests pass; no request leaves localhost. Committed and tagged v0.1.0.
+- [2026-12-11 · claude-opus-5.5] **0.1.1, on the owner's word: the rich narrative is the game.** GitHub Pages serves
+  the rich (enriched) narrative at the root and the slim (vanilla) one at `/slim/`; the panel says `mode: rich` or
+  `mode: slim`. Both share one browser store (same origin), so a child keeps their place across them. The rich
+  narrative is now in all five languages: Russian, French, Polish and Spanish columns in
+  `RECORDING_SCRIPT_text_versions_and_enrichment.md` (first drafts by four Claude translators, no gendered forms for
+  the child or the narrator, each with notes for a native reviewer; the notes are summarised in the owner's report).
+  Colour slots are now per language: `{pebble}`/`{Pebble}` one, `{pebbles}`/`{Pebbles}` several (the English
+  `{Pebble}s` still works); `COLOUR_PHRASES` in `src/words.ts` holds each colour of both sets as a subject/object
+  phrase that agrees with the word for a pebble (камешек, kamyk, caillou, piedrecita). New `src/words.test.ts`.
+  Tests 82/82; seven browser tests pass; the rich build checked in Chrome in ru/fr/pl/es.
+- [2026-12-11 · claude-opus-5.5 → kimi] **Brief for Chinese, both narratives** (on the owner's word). To wire `zh` in,
+  the game needs, beside `RECORDING_SCRIPT.zh.md` (the rich texts, done):
+  1. **The slim texts of the 27 sentences the rich narrative rewrote** (the other 65 slim sentences are the same in both):
+     welcome start.line start.square start.rooms4 start.rooms6 start.garden idea.room idea.row idea.tower idea.well
+     praise.missing.1 praise.room.1 praise.room.2 praise.well.2 no.tower no.room look.tower look.room slow.down
+     picture.check tour.square tour.rooms tour.naked tour.garden tour.rules next sleepy — translated from the English
+     in `src/words.ts` (`en:`), which says *tower* and *room* where the rich one says *column* and *bed*.
+  2. **Colour phrases** for the 14 colour names of both sets (`COLOUR_PHRASES` in `src/words.ts`: orange, sky blue,
+     green, yellow, dark blue, red, pink, black, grey, leaf green, sea green, blue, violet, purple), one pebble and
+     several (e.g. 黄色的石子 / 这些黄色的石子 — your call), plus "this pebble / these pebbles" without a colour; and in
+     the rich texts the slot names `{pebble}` (one) or `{pebbles}` (several) instead of written-out colours.
+  3. **The labels** a language file holds (see `src/lang/fr.ts`): the five chapter names, the tour titles and the
+     tour figures.
+  A table or JSON per item is enough; Claude wires `src/lang/zh.ts`, the `中文` column and the language menu.
+- [2026-12-11 · claude-opus-5.5] **Two arms, separate progress** (owner's word: the narratives serve a research question,
+  how a young child learns to see and complete patterns, and when spoken commentary helps more). Each narrative keeps
+  its own progress for a child (path, jar, record, score): `pebble-sudoku-child-<id>` (slim, the first key) and
+  `…-rich`; the guest garden likewise (`pebble-sudoku-guest[-rich]`). Shared: the child (name, picture, consent), the
+  settings, and the clock of the limits (`…-clock`, so switching arms cannot double a day's play). Withdrawn consent
+  erases the record in both arms; *Erase rich/slim progress* erases one arm and keeps the clock; *Delete* removes all.
+  The CSV record has a `narrative` column and the arm in its file name. Privacy note, panel and README say so.
+  Checked in Chrome with both builds on one origin (as on GitHub Pages); all tests pass.
+- [2026-12-11 · kimi] Chinese script checked and adjusted for 0.1.1 (`RECORDING_SCRIPT.zh.md` v1.2,
+  uncommitted; owner reviews and commits). Terminology updated to rich/slim (the panel's words; the code
+  still builds `--mode enriched` and the studio's folders still say enriched/vanilla — noted in the file).
+  Two automated scans run against the deployed sources: EN of every main-table row matches
+  `words.ts`/`enriched.json` (one stale row found and fixed: `start.rooms6.munsell`, which held the
+  pre-0.1.0 text), and a length-ratio scan found six rows whose 中文 was a shortened version of the full
+  sentence (rows 4 `start.rooms4`, 5 `start.rooms6`, 6 `start.garden`, 146/200 munsell twins, 211
+  `stone.rooms4.first`) — all completed in full now, per the "sentences recorded in full" rule; both
+  scans clean, 314 rows intact. The board brief's three items are in an appendix: (A) the 27 slim-only
+  sentences translated (slim arm's 92 = the 65 shared rows + these; tower 塔 / room 房间 vs rich
+  列/花坛); (B) COLOUR_PHRASES for all 14 colours — one and several the same string (Chinese doesn't
+  mark number; keeps text identical to the recordings), colourless pair 这颗小石头/这些小石头, and the
+  11 slot templates derived from the recorded variants; (C) labels: 5 chapters, 11 tour titles, 3 tour
+  figures. Two new review questions added (Q13 demonstrative choice, Q14 two-arm vocabulary). Kimi's
+  answer to the owner: ready for Claude to wire `src/lang/zh.ts`, the 中文 column and the language menu.
+- [2026-12-11 · kimi] Introductory letter to the Confucius Institute drafted (owner asked for it): brief,
+  English + Chinese, stressing both the educational value and the research angle of the two-arm design
+  (rich/slim as a small instrument: how a child learns to see and complete patterns, when spoken commentary
+  helps more than silence). File: `Confucius_Institute_intro_letter.md` (untracked; like the review docs it
+  may not belong in the public repo — owner's choice). Two placeholders: [姓名 name], [email]; the Pages
+  link is derivable (suav58.github.io/pebble-sudoku) but should be clicked once before sending. New coinage
+  worth noting: the game's first public Chinese name, 「小石头数独」, appears in the letter — consistent
+  with the script's 小石头 vocabulary.
+- [2026-12-11 · claude-opus-5.5] **Chinese wired in, both arms** (Kimi's v1.2 appendix). `src/lang/zh.ts` (the 92 slim
+  sentences: 65 shared rows of the main table + the 27 of appendix A; chapters, tour titles and figures from C);
+  the `中文` column of the rich script (106 sentences, the 11 colour ones from B's templates); `COLOUR_PHRASES` and the
+  colourless pair from B; `zh-CN` speech; the language menu. Every English source in Kimi's tables matched the game's
+  before wiring. `RECORDING_SCRIPT.zh.md` stays hand-made (pinyin): `npm run recording-script` no longer writes it.
+  Checked in Chrome, rich and slim, in Chinese; all tests pass. The Confucius Institute letter stays untracked.

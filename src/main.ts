@@ -48,14 +48,14 @@ import { CHAPTERS, LESSONS, type Lesson, expectedSeconds } from './curriculum';
 import { type Cells, type Shape, type UnitKind, boxOf, colOf, conflicts, isComplete, rowOf, size, units } from './grid';
 import { swapColours } from './generate';
 import { puzzleFor } from './lessonPuzzle';
-import { type Child, NO_RECORD, type RecordPrefs, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
+import { type Child, NO_RECORD, type RecordPrefs, eraseRecords, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
 import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, freshProgress, need, nextSitting, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
 import { type PaletteName, palette, pebble } from './palette';
 import type { Puzzle } from './puzzle';
 import { rng } from './random';
 import { type Move, type Technique, findMoves } from './solver';
 import { type Said, browserVoices, clack, loadManifest, narrators, recordedCount, setNarrator, setSynthVoices, setVoice, speak, synthVoiceNames } from './voice';
-import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, forPalette, has, labels, text, variant } from './words';
+import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, forPalette, has, hasSlot, labels, text, variant } from './words';
 import { PRIVACY_NOTE } from './privacy';
 
 // ---------- persisted state ----------
@@ -77,7 +77,8 @@ interface Settings {
 }
 const STORE = 'pebble-sudoku-v1';
 /** The guest's garden, in this tab only, with when it was last touched. */
-const GUEST_STORE = 'pebble-sudoku-guest';
+// Each narrative its own guest garden, as its own progress (children.ts).
+const GUEST_STORE = `pebble-sudoku-guest${NARRATIVE === 'enriched' ? '-rich' : ''}`;
 /** A guest's garden is forgotten after this long without a touch. */
 const GUEST_FORGET_MS = 15 * 60000;
 
@@ -315,7 +316,7 @@ const lesson = () => LESSONS[progress.lesson];
 
 /** A sentence about pebble k: its colour goes into the sentence's slot, if it has one. */
 function about(id: LineId, k: number): Said {
-  return /\{[Pp]ebble\}/.test(text(id, settings.lang)) ? { line: id, colour: pebble(settings.palette, k).name } : id;
+  return hasSlot(text(id, settings.lang)) ? { line: id, colour: pebble(settings.palette, k).name } : id;
 }
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
@@ -1244,10 +1245,13 @@ document.addEventListener('keydown', () => { lastTouch = Date.now(); }, true);
 // ---------- the supervisor ----------
 
 /** Which build this is, for the panel's header and the About section. */
+/** As the published addresses call the narratives: the rich one at the root, the slim one at /slim/. */
+const MODE = NARRATIVE === 'enriched' ? 'rich' : 'slim';
+
 function buildLine(): string {
   const b = __BUILD__;
   const when = (iso: string) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '');
-  const mode = NARRATIVE === 'enriched' ? 'enriched' : 'standard';
+  const mode = MODE;
   const commit = b.commit ? `last commit ${b.commit}, ${when(b.committed)}` : 'not from a git checkout';
   return `Pebble Sudoku ${b.version} · mode: ${mode} · ${commit} · ${b.uncommitted ? 'with changes not committed yet · ' : ''}built ${when(b.built)}`;
 }
@@ -1372,7 +1376,7 @@ function renderChildrenList() {
     f.onclick = async () => { const url = await nameUrl(c.id); if (url) void talk({ clip: url }); };
     const p = loadChildProgress<Progress>(c.id);
     const at = document.createElement('span');
-    at.textContent = `${childLabel(c, k)} · lesson ${LESSONS[p?.lesson ?? 0].id} · jar ${p?.jar ?? 0}${c.hasName ? '' : ' · no name recorded'}`;
+    at.textContent = `${childLabel(c, k)} · ${MODE}: lesson ${LESSONS[p?.lesson ?? 0].id} · jar ${p?.jar ?? 0}${c.hasName ? '' : ' · no name recorded'}`;
     const tools = document.createElement('div');
     tools.className = 'gu-child-tools';
     tools.append(
@@ -1381,8 +1385,9 @@ function renderChildrenList() {
       small('New picture', () => editChild(c, 'camera')),
       small('Picture from a file', () => pictureFile(c)),
       small('A pebble instead', () => editChild(c, 'pebble')),
-      armed('Erase progress', 'Tap again to erase', () => {
-        saveChildProgress(c.id, freshProgress());
+      armed(`Erase ${MODE} progress`, 'Tap again to erase', () => {
+        // This narrative's progress; the clock of the day stays.
+        saveChildProgress(c.id, { ...freshProgress(), ...clockPart(loadChildProgress<Progress>(c.id) ?? {}) });
         if (current?.id === c.id) { if (walking()) stopWalk(false); childProgress = null; useChild(c); startRound(true); }
         renderGrownups();
       }),
@@ -1469,14 +1474,15 @@ function renderRecord() {
 }
 
 function exportRecord() {
-  const rows = [['finished', 'lesson', 'wells', 'seconds', 'wrong tries', 'shown', 'raced', 'pace signal', 'pace answer'],
-    ...historyOf(recordWho).map(a => [a.at ? new Date(a.at).toISOString() : '', a.lessonId, a.holes, a.seconds, a.mistakes, a.shown, a.raced ? 1 : 0, a.pace?.signal ?? '', a.pace?.answer ?? ''])];
+  // Each narrative keeps its own record: the file says which.
+  const rows = [['narrative', 'finished', 'lesson', 'wells', 'seconds', 'wrong tries', 'shown', 'raced', 'pace signal', 'pace answer'],
+    ...historyOf(recordWho).map(a => [MODE, a.at ? new Date(a.at).toISOString() : '', a.lessonId, a.holes, a.seconds, a.mistakes, a.shown, a.raced ? 1 : 0, a.pace?.signal ?? '', a.pace?.answer ?? ''])];
   const csv = rows.map(r => r.join(',')).join('\n') + '\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   // The file carries no name: the child is a number, as in the panel.
   const k = kids().findIndex(c => c.id === recordWho);
-  a.download = `pebble-sudoku-record-child-${k + 1}-${today()}.csv`;
+  a.download = `pebble-sudoku-record-child-${k + 1}-${MODE}-${today()}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -1512,7 +1518,8 @@ function eraseHistory(id: string) {
   if (current?.id === id) {
     if (childProgress) childProgress = { ...childProgress, history: [] }; else progress = { ...progress, history: [] };
     save();
-  } else { const p = loadChildProgress<Progress>(id); if (p) saveChildProgress(id, { ...p, history: [] }); }
+  }
+  eraseRecords(id);
   renderRecord();
 }
 

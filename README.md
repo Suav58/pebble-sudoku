@@ -1,6 +1,6 @@
 # Pebble Sudoku
 
-**Version 0.1.0: preliminary.** A sibling of *Sudoku Symmetry Explorer*,
+**Version 0.1.1: preliminary.** A sibling of *Sudoku Symmetry Explorer*,
 for a child who cannot read yet. The child gets 81 pebbles, nine of each of
 nine colours, and a long, slow path that starts with "which one of three is
 missing?" and ends, weeks later, on a real 9×9 Sudoku with 33 pebbles given.
@@ -11,21 +11,27 @@ missing?" and ends, weeks later, on a real 9×9 Sudoku with 33 pebbles given.
 </p>
 <p align="center"><sub>Where the path starts, and where it ends.</sub></p>
 
-**Play it:** <https://suav58.github.io/pebble-sudoku/> (the vanilla
-narrative) or <https://suav58.github.io/pebble-sudoku/enriched/> (the
-enriched one, English). Nothing leaves the browser; see *Privacy* in the
-supervisory controls.
+**Play it:** <https://suav58.github.io/pebble-sudoku/> (the rich narrative)
+or <https://suav58.github.io/pebble-sudoku/slim/> (the slim one). They
+are two arms of one question: how a young child learns to see and complete
+patterns, and when spoken commentary helps more. So each keeps its own
+progress, record and score for a child; the child (name, picture,
+consent) and the clock of the time limits are shared. Nothing leaves the
+browser; see *Privacy* in the supervisory
+controls.
 
 No digits, no words to read, no clock on the screen, and no score unless
 the child agreed to one. The child hears every sentence (English, Russian,
-French, Polish or Spanish, slowly) and can tap the speaker to hear it again.
+French, Polish, Spanish or Mandarin Chinese, slowly) and can tap the speaker to hear it again.
 A supervisor holds the small *supervisory controls* box for a second (and
 types a PIN, when one is set) to open the controls.
 
 ## Two narratives
 
-One game, two texts. The **vanilla** narrative is the short one in
-`src/words.ts`. The **enriched** narrative is written in
+One game, two texts, in every language. The **slim** narrative (called
+*vanilla* in the code) is the short one in `src/words.ts` and `src/lang/`.
+The **rich** narrative (*enriched* in the code) is the one published at the
+main address; it is written in
 `RECORDING_SCRIPT_text_versions_and_enrichment.md` (a copy of the recording
 script whose texts are rewritten); `npm run enriched` reads it into
 `src/narrative/enriched.json`, and any sentence it leaves as it was, or
@@ -191,7 +197,7 @@ the child picks a pebble instead.
 
 A small box marked *supervisory controls*, in the corner, held for a second;
 then the PIN, when one is set. Under its title, a line says which build it
-is: the version, the mode (standard or enriched), the last commit and its
+is: the version, the mode (rich or slim), the last commit and its
 date, whether there are changes not committed yet, and when it was built
 (the About section says the same, with what the game is and its sources).
 The panel folds into sections:
@@ -225,7 +231,7 @@ The panel folds into sections:
   limit, or to cut a rest short, only a supervisor can let the child play
   on (the hold, and the PIN), and that lifts the day's limit and its end
   for the rest of the day.
-- **Language and narrator:** five languages, and any narrator who recorded
+- **Language and narrator:** six languages, and any narrator who recorded
   that language (or the browser's voice). The computer voice, for sentences
   nobody has recorded, when the browser offers several for the language
   (on Linux these come from speech-dispatcher; Piper voices sound natural).
@@ -306,8 +312,9 @@ are unreliable: Chrome on Linux has none unless speech-dispatcher is
 installed, and some embedded pages refuse speech.
 
 The vanilla speech is 92 fixed sentences per language (`src/words.ts`, and
-`src/lang/` for French, Polish and Spanish; `RECORDING_SCRIPT.md` and
-`RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each). No colour
+`src/lang/` for French, Polish, Spanish and Chinese; `RECORDING_SCRIPT.md` and
+`RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each;
+`RECORDING_SCRIPT.zh.md` is made by hand, with pinyin, and is never regenerated). No colour
 is named in it, because the pebble that matters glows instead, so every
 sentence is recorded whole. The enriched narrative has 171 sentences (its
 script lists them); the ones that name a colour are recorded whole too,
@@ -334,7 +341,12 @@ The Russian, French, Polish and Spanish sentences avoid gendered verb
 forms and adjectives, so any reader fits any child. The French, Polish and
 Spanish ones are first drafts and want a native speaker's ear, above all
 the names of the techniques (singleton caché / ukryta jedynka / solitario
-oculto) and the racing words.
+oculto) and the racing words. The rich narrative is in all six languages since 0.1.1; its Russian,
+French, Polish, Spanish and Chinese texts are first drafts too. They say *column*
+and *bed* where the slim ones say *tower* and *room*, as the English does,
+and a colour inside a sentence agrees with the word for a pebble
+(«жёлтый камешек», „żółte kamyki”, « le caillou jaune », «las piedrecitas
+amarillas»).
 
 A recording is the narrator's performance: before a narrator's first file goes
 into the repository they agree, in writing, to the licence of the recordings
@@ -527,9 +539,11 @@ the browser they were made in (see *Privacy* in the supervisory controls).
 - **Parent project, *Sudoku Symmetry Explorer***: Kimi (initial
   contributor), Claude Fable and Gemini; advice from DeepSeek and ChatGPT.
 - **Voices**: English, Suav (AI-rectified); Russian, *[to be added]*;
-  Polish, *[to be added]*; French and Spanish, *[to be added]*.
+  Polish, *[to be added]*; French and Spanish, *[to be added]*; Chinese,
+  *[to be added]*.
 - **Translations**: French, Polish and Spanish drafted by Claude, awaiting
-  native speakers; Chinese planned with Kimi.
+  native speakers; Mandarin Chinese (both narratives, with pinyin) by Kimi,
+  awaiting native speakers.
 - **Mathematics**: Felgenhauer & Jarvis, *Mathematics of Sudoku I* (2005);
   Russell & Jarvis, *Mathematics of Sudoku II* (2006); Berthier, *The
   Hidden Logic of Sudoku*.

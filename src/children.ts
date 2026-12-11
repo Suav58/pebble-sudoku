@@ -9,7 +9,15 @@
  *
  * A child who says no plays as a guest, and nothing of the guest is kept
  * (see main.ts): the garden is forgotten after 15 minutes without a touch.
+ *
+ * The two narratives are two arms of one comparison: how a young child
+ * learns to see and complete patterns, with fuller or with fewer words.
+ * So each keeps its own progress for a child (the path, the jar, the
+ * record and the score); the child (name, picture, consent) is the same in
+ * both, and so is the clock of the limits, which belongs to the child's
+ * day, not to a narrative.
  */
+import { NARRATIVE } from './words';
 
 /**
  * Whether a record is kept, and whether the child sees a score: consent
@@ -38,7 +46,12 @@ export interface Child {
 }
 
 const LIST = 'pebble-sudoku-children';
-const progressKey = (id: string) => `pebble-sudoku-child-${id}`;
+/** This narrative's progress of a child (the slim one kept the first key). */
+const progressKey = (id: string) => `pebble-sudoku-child-${id}${NARRATIVE === 'enriched' ? '-rich' : ''}`;
+const otherKeys = (id: string) => [`pebble-sudoku-child-${id}`, `pebble-sudoku-child-${id}-rich`];
+/** The clock of the limits, shared by both narratives. */
+const clockKey = (id: string) => `pebble-sudoku-child-${id}-clock`;
+const CLOCK = ['today', 'sitting', 'dailyWaived'] as const;
 
 export function loadChildren(): Child[] {
   try { return JSON.parse(localStorage.getItem(LIST) ?? '[]'); } catch { return []; }
@@ -54,16 +67,35 @@ export function updateChild(c: Child) {
 }
 
 export function loadChildProgress<T>(id: string): T | null {
-  try { const raw = localStorage.getItem(progressKey(id)); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  try {
+    const raw = localStorage.getItem(progressKey(id));
+    const clock = JSON.parse(localStorage.getItem(clockKey(id)) ?? 'null');
+    if (!raw) return clock;
+    return { ...JSON.parse(raw), ...(clock ?? {}) };
+  } catch { return null; }
 }
 
-export function saveChildProgress(id: string, progress: unknown) {
-  try { localStorage.setItem(progressKey(id), JSON.stringify(progress)); } catch { /* full or private */ }
+export function saveChildProgress(id: string, progress: object) {
+  try {
+    localStorage.setItem(progressKey(id), JSON.stringify(progress));
+    const p = progress as Record<string, unknown>;
+    localStorage.setItem(clockKey(id), JSON.stringify(Object.fromEntries(CLOCK.map(k => [k, p[k]]))));
+  } catch { /* full or private */ }
+}
+
+/** The record goes from both narratives: consent is the child's, not a narrative's. */
+export function eraseRecords(id: string) {
+  for (const k of otherKeys(id)) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (raw) localStorage.setItem(k, JSON.stringify({ ...JSON.parse(raw), history: [] }));
+    } catch { /* private */ }
+  }
 }
 
 export async function forgetChild(id: string) {
   saveChildren(loadChildren().filter(c => c.id !== id));
-  try { localStorage.removeItem(progressKey(id)); } catch { /* private */ }
+  try { for (const k of [...otherKeys(id), clockKey(id)]) localStorage.removeItem(k); } catch { /* private */ }
   await names('readwrite', s => s.delete(id)).catch(() => undefined);
   // The recording is gone from memory too, not only from the device.
   const url = nameUrls.get(id);

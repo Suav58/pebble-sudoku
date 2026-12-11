@@ -1,5 +1,5 @@
 # Builds the game on every push to main and publishes it on GitHub Pages:
-# the vanilla narrative at the root, the enriched one at /enriched/.
+# the rich (enriched) narrative at the root, the slim (vanilla) one at /slim/.
 # The recording studio is left out of the page.
 name: Pages
 
@@ -33,11 +33,11 @@ jobs:
       - name: One site, two narratives
         run: |
           rm dist/studio.html dist-enriched/studio.html
-          mv dist-enriched dist/enriched
+          mv dist dist-enriched/slim
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: dist-enriched
 
   deploy:
     needs: build

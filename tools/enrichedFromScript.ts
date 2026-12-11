@@ -3,7 +3,7 @@
  * The script is a copy of RECORDING_SCRIPT.md whose texts are rewritten:
  * every sentence whose text differs from the vanilla one is taken; empty
  * cells and unchanged ones keep the vanilla text. Columns are found by
- * their heading (English, Русский, Français, Polski, Español), so a
+ * their heading (English, Русский, Français, Polski, Español, 中文), so a
  * language can be added as a column.
  *
  *   npm run enriched [script.md]
@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { type Lang, type LineId, LINE_IDS, vanillaText } from '../src/words';
 
 const file = process.argv[2] ?? 'RECORDING_SCRIPT_text_versions_and_enrichment.md';
-const HEADINGS: Record<string, Lang> = { English: 'en', 'Русский': 'ru', 'Français': 'fr', Polski: 'pl', 'Español': 'es' };
+const HEADINGS: Record<string, Lang> = { English: 'en', 'Русский': 'ru', 'Français': 'fr', Polski: 'pl', 'Español': 'es', '中文': 'zh' };
 
 const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 const rows = readFileSync(file, 'utf8').split('\n').filter(r => r.trim().startsWith('|'));
