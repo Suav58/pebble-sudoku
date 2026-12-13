@@ -259,3 +259,10 @@ Entry signature format: `- [YYYY-MM-DD · agent-name] short description.`
   here plays them (narrator *(recorded here)*); *Share with the project* packs them into a .zip with `AGREEMENT.txt`
   (CC BY-SA 4.0, narrator name, date), after the reader ticks the agreement. Nothing is sent. Linked from *Language and
   narrator*. Privacy note updated in the same change. Checked in Chrome with a fake microphone, rich and slim.
+- [2026-12-13 · claude-opus-5.5] **Colours first, then structure** (owner, from the day's field test). The path is now
+  row 3, 3×3; row 4, one bed of four (2×2, new board `BED`), 4×4; rows 5, 6, 6×6; rows 7, 8, 9, 9×9 (row 8 is new).
+  A chapter is still a kind of board, so the lines come back between the others; 68 lessons; each new board starts with
+  one well. `PATH = 2` in mastery.ts: a child's place on path 1 is moved to the same lesson; attempts carry `path`, and
+  the CSV has a `path` column. Slim text unchanged (only its *when* notes). Rich: new `start.bed`, `stone.bed`,
+  `colours.8`, `names.8`, `stone.line.8` (+ Munsell twins) in six languages; `start.rooms4` no longer introduces yellow
+  `colours.9` says one new colour. Every board opens with "You know these colours now: …" (owner), with Munsell twins. Drafts for native review. The tour follows the new order.

@@ -4,6 +4,17 @@
  * The lessons, in order. One new thing at a time: a longer line, a new
  * board, a new idea, or a few more wells — never two of these at once.
  *
+ * Colours first, then structure: a new colour (or a few) is met in a line,
+ * where the child gets to know its look and its name; only then is a new
+ * structure built from colours the child already knows. Row of 3, the 3×3
+ * square; row of 4, one bed of four, the 4×4 garden; rows of 5 and 6, the
+ * 6×6 garden; rows of 7, 8 and 9, the big garden. (From the field test of
+ * 2026-12-13; before it, every line came first and every structure after.)
+ *
+ * A chapter is a kind of board (lines, the square, rooms of four, rooms of
+ * six, the big garden), so the lines come back as their chapter between
+ * the others.
+ *
  * Time to completion is built slowly, like stamina. expectedSeconds is a
  * deliberately rough model of a five-year-old's pace (a few seconds to
  * pick up and place a pebble, plus scanning that grows with the unit's
@@ -16,7 +27,7 @@
  * one (mastery.ts); the model only orders and spaces the lessons.
  */
 
-import { type Shape, LINE, LATIN, SUDOKU4, SUDOKU6, SUDOKU9 } from './grid';
+import { type Shape, BED, LINE, LATIN, SUDOKU4, SUDOKU6, SUDOKU9 } from './grid';
 import type { Technique } from './solver';
 
 export interface Lesson {
@@ -53,11 +64,12 @@ const HL: Technique[] = ['full-house', 'hidden-box', 'hidden-line'];
 const ALL: Technique[] = ['full-house', 'hidden-box', 'hidden-line', 'naked'];
 const LINES: Technique[] = ['full-house', 'hidden-line'];
 
-/** A stretch of lessons on one board with one set of ideas. The first
- *  lesson of a chapter starts at startHoles; a stretch that brings a new
- *  idea starts at the effort of the lesson before it (so fewer wells, the
- *  new idea costing more each), then grows by GROWTH until untilHoles. */
+/** A stretch of lessons on one board with one set of ideas. A stretch
+ *  with startHoles begins there; any other begins at the effort of the
+ *  lesson before it (so a new board starts short, and a new idea with
+ *  fewer wells, each costing more), then grows by GROWTH until untilHoles. */
 interface Stretch {
+  chapter: number;
   shape: Shape;
   allowed: Technique[];
   focus?: Technique;
@@ -72,32 +84,34 @@ interface Stretch {
  *  next (or by one well, whichever is more). */
 export const GROWTH = 1.25;
 
-const PLAN: Stretch[][] = [
-  [3, 4, 5, 6, 7, 9].map((k, i) => ({
-    shape: LINE(k), allowed: FH, focus: i === 0 ? 'full-house' as Technique : undefined, startHoles: 1, untilHoles: 1,
-    note: i === 0 ? 'Three colours, one empty well. Which pebble is missing?' : `${k} colours in a line, one missing.`,
-  })),
-  [
-    { shape: LATIN(3), allowed: FH, startHoles: 1, untilHoles: 3, note: 'A square: every row and every column holds each colour once.' },
-    { shape: LATIN(3), allowed: LINES, focus: 'hidden-line', minHoles: 4, untilHoles: 6, note: 'Where can blue go in this row? Ask the columns.' },
-  ],
-  [
-    { shape: SUDOKU4, allowed: FH, startHoles: 2, untilHoles: 5, note: 'Rooms appear: each room holds every colour once.' },
-    { shape: SUDOKU4, allowed: HB, focus: 'hidden-box', untilHoles: 7, note: 'Where can red go in this room?' },
-    { shape: SUDOKU4, allowed: ALL, untilHoles: 11, note: 'Every idea is allowed; the rooms still do most of the work.' },
-  ],
-  [
-    { shape: SUDOKU6, allowed: FH, startHoles: 3, untilHoles: 8, note: 'Six colours, six rooms of two rows.' },
-    { shape: SUDOKU6, allowed: HB, focus: 'hidden-box', untilHoles: 13, note: 'Rooms again: where can it go?' },
-    { shape: SUDOKU6, allowed: HL, focus: 'hidden-line', minHoles: 14, untilHoles: 18, note: 'Rows and columns ask too.' },
-    { shape: SUDOKU6, allowed: ALL, focus: 'naked', minHoles: 20, untilHoles: 22, note: 'Every idea is allowed.' },
-  ],
-  [
-    { shape: SUDOKU9, allowed: FH, startHoles: 3, untilHoles: 10, note: 'All 81 pebbles: nine of each colour.' },
-    { shape: SUDOKU9, allowed: HB, focus: 'hidden-box', untilHoles: 20, note: 'Where can it go in this room?' },
-    { shape: SUDOKU9, allowed: HL, focus: 'hidden-line', minHoles: 22, untilHoles: 30, note: 'Rows and columns ask too.' },
-    { shape: SUDOKU9, allowed: ALL, focus: 'naked', minHoles: 30, untilHoles: 48, note: 'Every idea is allowed. The last lesson is a real Sudoku.' },
-  ],
+/** A line of k colours, one well empty: the first with three, else a new colour. */
+const line = (k: number): Stretch => ({
+  chapter: 0, shape: LINE(k), allowed: FH, focus: k === 3 ? 'full-house' : undefined, startHoles: 1, untilHoles: 1,
+  note: k === 3 ? 'Three colours, one empty well. Which pebble is missing?' : `A new colour: ${k} in a line, one missing.`,
+});
+
+const PLAN: Stretch[] = [
+  line(3),
+  { chapter: 1, shape: LATIN(3), allowed: FH, startHoles: 1, untilHoles: 3, note: 'A square of the three colours: every row and every column holds each colour once.' },
+  { chapter: 1, shape: LATIN(3), allowed: LINES, focus: 'hidden-line', minHoles: 4, untilHoles: 6, note: 'Where can blue go in this row? Ask the columns.' },
+  line(4),
+  { chapter: 2, shape: BED, allowed: FH, startHoles: 1, untilHoles: 1, note: 'One bed of the four colours: each colour once.' },
+  { chapter: 2, shape: SUDOKU4, allowed: FH, untilHoles: 5, note: 'Four beds: each room holds every colour once, and every row and column too.' },
+  { chapter: 2, shape: SUDOKU4, allowed: HB, focus: 'hidden-box', untilHoles: 7, note: 'Where can red go in this room?' },
+  { chapter: 2, shape: SUDOKU4, allowed: ALL, untilHoles: 11, note: 'Every idea is allowed; the rooms still do most of the work.' },
+  line(5),
+  line(6),
+  { chapter: 3, shape: SUDOKU6, allowed: FH, untilHoles: 8, note: 'Six colours, six rooms of two rows.' },
+  { chapter: 3, shape: SUDOKU6, allowed: HB, focus: 'hidden-box', untilHoles: 13, note: 'Rooms again: where can it go?' },
+  { chapter: 3, shape: SUDOKU6, allowed: HL, focus: 'hidden-line', minHoles: 14, untilHoles: 18, note: 'Rows and columns ask too.' },
+  { chapter: 3, shape: SUDOKU6, allowed: ALL, focus: 'naked', minHoles: 20, untilHoles: 22, note: 'Every idea is allowed.' },
+  line(7),
+  line(8),
+  line(9),
+  { chapter: 4, shape: SUDOKU9, allowed: FH, untilHoles: 10, note: 'All 81 pebbles: nine of each colour.' },
+  { chapter: 4, shape: SUDOKU9, allowed: HB, focus: 'hidden-box', untilHoles: 20, note: 'Where can it go in this room?' },
+  { chapter: 4, shape: SUDOKU9, allowed: HL, focus: 'hidden-line', minHoles: 22, untilHoles: 30, note: 'Rows and columns ask too.' },
+  { chapter: 4, shape: SUDOKU9, allowed: ALL, focus: 'naked', minHoles: 30, untilHoles: 48, note: 'Every idea is allowed. The last lesson is a real Sudoku.' },
 ];
 
 const FACTOR: Record<Technique, number> = { 'full-house': 1, 'hidden-box': 1.6, 'hidden-line': 2, naked: 2.6 };
@@ -114,28 +128,28 @@ export function secondsPerHole(l: Pick<Lesson, 'shape' | 'allowed'>): number {
 
 function build(): Lesson[] {
   const out: Lesson[] = [];
-  PLAN.forEach((stretches, chapter) => {
-    let k = 0;
-    let prevTime = 0;
-    for (const st of stretches) {
-      const sph = secondsPerHole(st);
-      let holes = st.startHoles ?? Math.max(st.minHoles ?? 1, Math.round(prevTime / sph));
-      holes = Math.min(holes, st.untilHoles);
-      let first = true;
-      for (;;) {
-        out.push({
-          id: `${chapter + 1}.${++k}`, chapter, shape: st.shape, holes, allowed: st.allowed,
-          focus: first ? st.focus : undefined,
-          cleanToPass: first ? 3 : 2,
-          note: first ? st.note : `${holes} wells.`,
-        });
-        prevTime = holes * sph;
-        first = false;
-        if (holes >= st.untilHoles) break;
-        holes = Math.min(st.untilHoles, Math.max(holes + 1, Math.floor((prevTime * GROWTH) / sph)));
-      }
+  /** Lessons so far in each chapter, for the ids ("3.2"): a chapter's lines keep counting. */
+  const count: number[] = [];
+  let prevTime = 0;
+  for (const st of PLAN) {
+    const sph = secondsPerHole(st);
+    let holes = st.startHoles ?? Math.max(st.minHoles ?? 1, Math.round(prevTime / sph));
+    holes = Math.min(holes, st.untilHoles);
+    let first = true;
+    for (;;) {
+      count[st.chapter] = (count[st.chapter] ?? 0) + 1;
+      out.push({
+        id: `${st.chapter + 1}.${count[st.chapter]}`, chapter: st.chapter, shape: st.shape, holes, allowed: st.allowed,
+        focus: first ? st.focus : undefined,
+        cleanToPass: first ? 3 : 2,
+        note: first ? st.note : `${holes} wells.`,
+      });
+      prevTime = holes * sph;
+      first = false;
+      if (holes >= st.untilHoles) break;
+      holes = Math.min(st.untilHoles, Math.max(holes + 1, Math.floor((prevTime * GROWTH) / sph)));
     }
-  });
+  }
   return out;
 }
 

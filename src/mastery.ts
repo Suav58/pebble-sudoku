@@ -31,6 +31,8 @@ import { LESSONS, type Lesson, expectedSeconds, secondsPerHole } from './curricu
 
 export interface Attempt {
   lessonId: string;
+  /** The path the lesson id belongs to (PATH); none: the first path. */
+  path?: number;
   seconds: number;
   /** Wrong pebbles tried. */
   mistakes: number;
@@ -46,6 +48,8 @@ export interface Attempt {
 }
 
 export interface Progress {
+  /** The path the lesson numbers belong to (PATH); none: the first path. */
+  path?: number;
   lesson: number;
   /** Clean solves in a row on this lesson. */
   streak: number;
@@ -77,8 +81,47 @@ export interface Progress {
   history: Attempt[];
 }
 
+/**
+ * The order of the lessons. 1: every line first, then every structure.
+ * 2 (2026-12-13): colours first, then structure (curriculum.ts). A record
+ * names each garden's lesson by its id on its own path.
+ */
+export const PATH = 2;
+
+/** The first path's lessons, by board, wells and idea: where a child stood on it. */
+const PATH1 = ['1x3:1:full-house', '1x4:1:', '1x5:1:', '1x6:1:', '1x7:1:', '1x9:1:', '3x3:1:', '3x3:2:', '3x3:3:', '3x3:4:hidden-line', '3x3:5:', '3x3:6:',
+  '4x4:2:', '4x4:3:', '4x4:4:', '4x4:5:', '4x4:4:hidden-box', '4x4:5:', '4x4:6:', '4x4:7:', '4x4:6:', '4x4:7:', '4x4:8:', '4x4:10:', '4x4:11:',
+  '6x6:3:', '6x6:4:', '6x6:5:', '6x6:6:', '6x6:7:', '6x6:8:', '6x6:7:hidden-box', '6x6:8:', '6x6:10:', '6x6:12:', '6x6:13:', '6x6:14:hidden-line', '6x6:17:', '6x6:18:', '6x6:20:naked', '6x6:22:',
+  '9x9:3:', '9x9:4:', '9x9:5:', '9x9:6:', '9x9:7:', '9x9:8:', '9x9:10:', '9x9:8:hidden-box', '9x9:10:', '9x9:12:', '9x9:15:', '9x9:18:', '9x9:20:', '9x9:22:hidden-line', '9x9:27:', '9x9:30:', '9x9:30:naked', '9x9:37:', '9x9:46:', '9x9:48:'];
+
+const keyOf = (l: Lesson) => `${l.shape.rows}x${l.shape.cols}:${l.holes}:${l.focus ?? ''}`;
+
+/** The same lesson on this path: the same board, wells and idea, after the same idea's start. */
+function onThisPath(old: number): number {
+  const key = PATH1[Math.max(0, Math.min(PATH1.length - 1, old))];
+  // A lesson that repeats a board and wells (4×4, 6 wells, before and after a new idea) is the one after the same ideas.
+  const ideasBefore = PATH1.slice(0, old + 1).filter(k => k.endsWith(':hidden-box') || k.endsWith(':hidden-line') || k.endsWith(':naked')).length;
+  const at = LESSONS.findIndex((l, i) => keyOf(l) === key && LESSONS.slice(0, i + 1).filter(x => x.focus && x.focus !== 'full-house').length === ideasBefore);
+  return at >= 0 ? at : Math.max(0, LESSONS.findIndex(l => keyOf(l) === key));
+}
+
+/** A child's progress, moved onto this path: each place to the same lesson. */
+export function ontoPath<T extends Partial<Progress>>(p: T): T {
+  if (p.path === PATH || (!p.lesson && !p.furthest && p.returnTo == null)) return { ...p, path: PATH };
+  return {
+    ...p, path: PATH,
+    ...(p.lesson != null ? { lesson: onThisPath(p.lesson) } : {}),
+    ...(p.furthest ? { furthest: p.furthest >= PATH1.length ? LESSONS.length : onThisPath(p.furthest) } : {}),
+    ...(p.returnTo != null ? { returnTo: onThisPath(p.returnTo) } : {}),
+    inChapter: undefined,
+  };
+}
+
+/** The lesson an attempt was on, when it was on this path. */
+export const lessonOf = (a: Attempt) => ((a.path ?? 1) === PATH ? LESSONS.find(x => x.id === a.lessonId) : undefined);
+
 export function freshProgress(): Progress {
-  return { lesson: 0, streak: 0, hardRounds: 0, returnTo: null, furthest: 0, jar: 0, sessions: 0, pace: {}, history: [] };
+  return { path: PATH, lesson: 0, streak: 0, hardRounds: 0, returnTo: null, furthest: 0, jar: 0, sessions: 0, pace: {}, history: [] };
 }
 
 export type ProgressEvent =
@@ -264,12 +307,12 @@ export type PaceSignal = 'too-fast' | 'too-slow' | null;
  * that it may be too slow.
  */
 export function paceSignal(p: Progress, a: Attempt, raced: boolean): PaceSignal {
-  const l = LESSONS.find(x => x.id === a.lessonId) ?? LESSONS[p.lesson];
+  const l = lessonOf(a) ?? LESSONS[p.lesson];
   if (raced || isHard(l, a, p)) return 'too-fast';
   // The garden just finished counts too.
   const last = [...p.history, a].slice(-3);
   if (last.length === 3 && last.every(x => {
-    const xl = LESSONS.find(y => y.id === x.lessonId) ?? l;
+    const xl = lessonOf(x) ?? l;
     return x.mistakes === 0 && x.shown === 0 && x.seconds < 0.5 * expectedSeconds(xl);
   })) return 'too-slow';
   return null;

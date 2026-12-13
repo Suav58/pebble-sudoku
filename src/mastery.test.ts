@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LESSONS } from './curriculum';
-import { freshProgress, need, nextSitting, paceSignal, record, sessionBudget, shouldRest, whenToRest, type Attempt, type Progress } from './mastery';
+import { PATH, ontoPath, freshProgress, need, nextSitting, paceSignal, record, sessionBudget, shouldRest, whenToRest, type Attempt, type Progress } from './mastery';
 
 const clean = (p: Progress): Attempt => {
   const l = LESSONS[p.lesson];
@@ -112,5 +112,27 @@ describe('mastery', () => {
     // A slip later, then a clean garden: no "one more and you cross a stone".
     p = record(p, { ...clean(p), mistakes: 1 }).progress;
     expect(record(p, clean(p)).events.filter(e => e.kind === 'again')).toHaveLength(0);
+  });
+});
+
+describe('a child on the first path keeps their place', () => {
+  const key = (i: number) => { const l = LESSONS[i]; return `${l.shape.rows}x${l.shape.cols}:${l.holes}:${l.focus ?? ''}`; };
+  it('moves each place to the same board, wells and idea', () => {
+    // First path: 9 was the 3×3 with the hidden single in a line; 16 the 4×4 hidden single in a room; 20 the 4×4, 6 wells, after it.
+    const p = ontoPath({ ...freshProgress(), path: undefined, lesson: 16, furthest: 20, returnTo: 9 });
+    expect(p.path).toBe(PATH);
+    expect(key(p.lesson)).toBe('4x4:4:hidden-box');
+    expect(key(p.furthest)).toBe('4x4:6:');
+    expect(LESSONS.slice(0, p.furthest).some(l => l.focus === 'hidden-box')).toBe(true);
+    expect(key(p.returnTo!)).toBe('3x3:4:hidden-line');
+  });
+
+  it('leaves a child already on this path, and a new one, where they are', () => {
+    expect(ontoPath({ ...freshProgress(), lesson: 7, furthest: 9 })).toMatchObject({ lesson: 7, furthest: 9 });
+    expect(ontoPath({ ...freshProgress(), path: undefined })).toMatchObject({ lesson: 0, furthest: 0, path: PATH });
+  });
+
+  it('keeps a child who finished the path at its end', () => {
+    expect(ontoPath({ ...freshProgress(), path: undefined, lesson: 60, furthest: 61 })).toMatchObject({ lesson: LESSONS.length - 1, furthest: LESSONS.length });
   });
 });

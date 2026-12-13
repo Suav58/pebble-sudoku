@@ -49,7 +49,7 @@ import { type Cells, type Shape, type UnitKind, boxOf, colOf, conflicts, isCompl
 import { swapColours } from './generate';
 import { puzzleFor } from './lessonPuzzle';
 import { type Child, NO_RECORD, type RecordPrefs, eraseRecords, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
-import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, freshProgress, need, nextSitting, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
+import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, PATH, freshProgress, need, ontoPath, nextSitting, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
 import { type PaletteName, palette, pebble } from './palette';
 import type { Puzzle } from './puzzle';
 import { rng } from './random';
@@ -94,11 +94,11 @@ function load(): { progress: Progress; settings: Settings } {
   const fallback = { progress: freshProgress(), settings };
   try {
     const raw = localStorage.getItem(STORE);
-    if (!raw) return { ...fallback, progress: { ...fallback.progress, ...recentGuest() } };
+    if (!raw) return { ...fallback, progress: { ...fallback.progress, ...ontoPath(recentGuest()) } };
     const v = JSON.parse(raw);
     // Older versions kept the guest's whole progress: only its clock is kept now.
     const clock: GuestClock = v.guestClock ?? clockPart(v.progress ?? {});
-    const out = { progress: { ...fallback.progress, ...recentGuest(), ...clock }, settings: { ...settings, ...v.settings } as Settings & { limit?: string; guestRecord?: unknown } };
+    const out = { progress: { ...fallback.progress, ...ontoPath(recentGuest()), ...clock }, settings: { ...settings, ...v.settings } as Settings & { limit?: string; guestRecord?: unknown } };
     // The first versions had one switch: the growing limit, or none.
     if (out.settings.limit === 'off' && !v.settings.limits) out.settings.limits = { ...settings.limits, sitting: 0 };
     delete out.settings.limit;
@@ -172,7 +172,7 @@ function useChild(c: Child | null) {
   // A remembered child plays: whatever a guest did here is forgotten.
   if (c && !current) forgetGuest();
   current = c;
-  progress = c ? { ...freshProgress(), ...(loadChildProgress<Progress>(c.id) ?? {}) } : guest;
+  progress = c ? { ...freshProgress(), ...ontoPath(loadChildProgress<Progress>(c.id) ?? {}) } : guest;
   recent = [];
   save();
   renderJar();
@@ -363,25 +363,27 @@ function renderPath() {
   const path = $('#path');
   path.replaceChildren();
   const cur = lesson();
-  for (const ch of CHAPTERS) {
-    const group = document.createElement('div');
-    group.className = 'chapter' + (ch.index === cur.chapter ? ' here' : '');
-    group.title = chapterName(ch.index);
-    LESSONS.forEach((l, i) => {
-      if (l.chapter !== ch.index) return;
-      const s = document.createElement('span');
-      s.className = 'stone' + (i < progress.furthest ? ' lit' : '') + (i === progress.lesson ? ' now' : '');
-      if (i === progress.lesson) {
-        for (let k = 0; k < need(cur, progress); k++) {
-          const d = document.createElement('i');
-          if (k < progress.streak) d.className = 'got';
-          s.append(d);
-        }
+  // A group of stones for each stretch of one kind of board: the lines come back between the others.
+  let group: HTMLDivElement | null = null;
+  LESSONS.forEach((l, i) => {
+    if (!group || LESSONS[i - 1].chapter !== l.chapter) {
+      group = document.createElement('div');
+      const here = progress.lesson >= i && LESSONS.slice(i, progress.lesson + 1).every(x => x.chapter === l.chapter);
+      group.className = 'chapter' + (here && cur.chapter === l.chapter ? ' here' : '');
+      group.title = chapterName(l.chapter);
+      path.append(group);
+    }
+    const s = document.createElement('span');
+    s.className = 'stone' + (i < progress.furthest ? ' lit' : '') + (i === progress.lesson ? ' now' : '');
+    if (i === progress.lesson) {
+      for (let k = 0; k < need(cur, progress); k++) {
+        const d = document.createElement('i');
+        if (k < progress.streak) d.className = 'got';
+        s.append(d);
       }
-      group.append(s);
-    });
-    path.append(group);
-  }
+    }
+    group.append(s);
+  });
 }
 
 function chapterName(i: number): string {
@@ -862,7 +864,7 @@ function startRound(firstOfLesson: boolean) {
   app.dataset.chapter = String(l.chapter);
   renderPath();
   renderBoard();
-  const opens = firstOfLesson && l.id.endsWith('.1');
+  const opens = firstOfLesson && opensBoard(l);
   if (!touring && !walking()) {
     const n = !opens && progress.inChapter?.chapter === l.chapter ? progress.inChapter.rounds + 1 : 0;
     progress = { ...progress, inChapter: { chapter: l.chapter, rounds: n } };
@@ -882,6 +884,15 @@ function startRound(firstOfLesson: boolean) {
   renderScore();
 }
 
+/** The first lesson on a board: a chapter's first, and the first 4×4 garden after the bed. */
+function opensBoard(l: Lesson): boolean {
+  const i = LESSONS.indexOf(l);
+  return l.id.endsWith('.1') || (i > 0 && LESSONS[i - 1].chapter === l.chapter && LESSONS[i - 1].shape.rows !== l.shape.rows);
+}
+
+/** The bed of four: one room on its own. */
+const isBed = (l: Lesson) => l.shape.rows === 2;
+
 /**
  * What is said as a garden starts. A chapter opens with its own sentence.
  * In the enriched narrative the next few name the board ("Here is a new
@@ -889,6 +900,8 @@ function startRound(firstOfLesson: boolean) {
  */
 function startLine(l: Lesson, opens: boolean, firstOfLesson = false): LineId {
   const starts: LineId[] = ['start.line', 'start.square', 'start.rooms4', 'start.rooms6', 'start.garden'];
+  // The bed of four has its own, in the enriched narrative; else the rooms' sentence opens it, and again the four beds.
+  if (opens && isBed(l) && has('start.bed', settings.lang)) return forPalette('start.bed', settings.palette, settings.lang);
   if (opens) return forPalette(starts[l.chapter], settings.palette, settings.lang);
   // A longer line: its new colour, by name (the enriched narrative).
   const colours = `colours.${l.shape.n}` as LineId;
@@ -915,7 +928,7 @@ function finish() {
   renderTray();
   const l = lesson();
   const attempt: Attempt = {
-    lessonId: l.id, seconds: Math.round(round.activeMs / 1000), mistakes: round.mistakes, shown: round.shown, holes: round.puzzle.holes,
+    lessonId: l.id, path: PATH, seconds: Math.round(round.activeMs / 1000), mistakes: round.mistakes, shown: round.shown, holes: round.puzzle.holes,
     at: Date.now(), ...(round.raced ? { raced: true } : {}),
   };
   const before = progress.lesson;
@@ -994,7 +1007,8 @@ function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = 
     // What is new is said in full all the same: a stone, a chapter, an old game.
     if (e.kind === 'again' && !short) lines.push(e.streak === 0 ? 'again.slip' : e.need - e.streak === 1 ? 'again.one' : e.need - e.streak === 2 ? 'again.two' : 'again.more');
     if (e.kind === 'stone') lines.push(e.lesson === LESSONS.length - 1 ? 'last.stone' : stoneLine(passed));
-    if (e.kind === 'chapter') { lines.push('chapter'); magic = true; }
+    // "A new garden is waiting": not when a line comes next; the pebble magic all the same.
+    if (e.kind === 'chapter') { if (e.chapter !== 0) lines.push('chapter'); magic = true; }
     if (e.kind === 'look-back') lookBack = true;
     if (e.kind === 'old-game') lines.push('old-game');
     if (e.kind === 'back-on-track') lines.push('back-on-track');
@@ -1007,7 +1021,8 @@ function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = 
 
 /** "You crossed a stone!": in the enriched narrative, with how far: a line of five, a bed, a garden. */
 function stoneLine(l: Lesson): LineId {
-  const ids: LineId[] = [`stone.line.${l.shape.n}` as LineId, 'stone.square', l.id === '3.1' ? 'stone.rooms4.first' : 'stone.rooms4', 'stone.rooms6', 'stone.garden'];
+  const first4 = LESSONS.find(x => x.shape.rows === 4);
+  const ids: LineId[] = [`stone.line.${l.shape.n}` as LineId, 'stone.square', isBed(l) ? 'stone.bed' : l === first4 ? 'stone.rooms4.first' : 'stone.rooms4', 'stone.rooms6', 'stone.garden'];
   const id = ids[l.chapter];
   return has(id, settings.lang) ? id : 'stone';
 }
@@ -1380,7 +1395,8 @@ function renderChildrenList() {
     f.setAttribute('aria-label', 'Hear their name');
     f.title = 'Hear their name';
     f.onclick = async () => { const url = await nameUrl(c.id); if (url) void talk({ clip: url }); };
-    const p = loadChildProgress<Progress>(c.id);
+    const stored = loadChildProgress<Progress>(c.id);
+    const p = stored && ontoPath(stored);
     const at = document.createElement('span');
     at.textContent = `${childLabel(c, k)} · ${MODE}: lesson ${LESSONS[p?.lesson ?? 0].id} · jar ${p?.jar ?? 0}${c.hasName ? '' : ' · no name recorded'}`;
     const tools = document.createElement('div');
@@ -1481,8 +1497,8 @@ function renderRecord() {
 
 function exportRecord() {
   // Each narrative keeps its own record: the file says which.
-  const rows = [['narrative', 'finished', 'lesson', 'wells', 'seconds', 'wrong tries', 'shown', 'raced', 'pace signal', 'pace answer'],
-    ...historyOf(recordWho).map(a => [MODE, a.at ? new Date(a.at).toISOString() : '', a.lessonId, a.holes, a.seconds, a.mistakes, a.shown, a.raced ? 1 : 0, a.pace?.signal ?? '', a.pace?.answer ?? ''])];
+  const rows = [['narrative', 'path', 'finished', 'lesson', 'wells', 'seconds', 'wrong tries', 'shown', 'raced', 'pace signal', 'pace answer'],
+    ...historyOf(recordWho).map(a => [MODE, a.path ?? 1, a.at ? new Date(a.at).toISOString() : '', a.lessonId, a.holes, a.seconds, a.mistakes, a.shown, a.raced ? 1 : 0, a.pace?.signal ?? '', a.pace?.answer ?? ''])];
   const csv = rows.map(r => r.join(',')).join('\n') + '\n';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -1806,7 +1822,8 @@ const lastWith = (f: (l: Lesson) => boolean) => LESSONS.reduce((at, l, i) => (f(
 const TOUR: TourStep[] = [
   { title: { en: 'A walk through the garden', ru: 'Прогулка по саду' }, line: 'tour.intro', lesson: () => 0, fill: 900 },
   { title: { en: 'Here you learn: who is missing (a full house)', ru: 'Здесь учатся: кого не хватает («фулл-хаус»)' },
-    line: 'tour.missing', lesson: () => lastWith(l => l.chapter === 0), fill: 650 },
+    // The line just before the square: colours first, then structure, as on the path.
+    line: 'tour.missing', lesson: () => lastWith(l => l.chapter === 0 && l.shape.n === 3), fill: 650 },
   { title: { en: 'Here you learn: rows and towers, the hidden single', ru: 'Здесь учатся: ряды и башни, скрытый одиночка' },
     line: 'tour.square', lesson: () => firstWith(l => l.chapter === 1 && l.focus === 'hidden-line'), fill: 750 },
   { title: { en: 'Here you learn: rooms, a hidden single in a room', ru: 'Здесь учатся: комнаты, скрытый одиночка в комнате' },

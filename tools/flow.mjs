@@ -32,7 +32,10 @@ async function fill() {
       const hole = wells.findIndex(w => !w.querySelector('.pebble'));
       if (hole < 0) return null;
       const have = wells.map(w => w.querySelector('.pebble')?.dataset.k).filter(Boolean);
-      return { hole, k: [...document.querySelectorAll('#tray .pile')].map(p => p.dataset.k).find(k => !have.includes(k)) };
+      // The colour the board is short of: missing from a line, or one fewer in a square with one empty well.
+      const count = k => have.filter(x => x === k).length;
+      const piles = [...document.querySelectorAll('#tray .pile')].map(p => p.dataset.k);
+      return { hole, k: piles.reduce((a, b) => (count(b) < count(a) ? b : a)) };
     });
     if (!move) break;
     await until(async () => !(await page.$('.listening')), 15000);

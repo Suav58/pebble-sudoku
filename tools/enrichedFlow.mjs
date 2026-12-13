@@ -103,7 +103,7 @@ await wait(1500);
 console.log('stuck on a line:', short(await spoken()));
 
 // ---- the 4×4 hidden single, stuck: explained, with the pebbles that keep it out
-await open('#l16');
+await open('#l14');
 await spoken();
 // The new idea is said first; the 25 seconds of a stuck child start once the words end.
 await page.evaluate(() => { window.__perf += 26000; });
@@ -131,7 +131,7 @@ if (wrong4) {
 }
 
 // ---- a wrong pebble in the 3×3 bed (no beds inside it): this used to freeze the board
-await open('#l9');
+await open('#l4');
 await spoken();
 const wrong3 = await page.evaluate(() => {
   const n = 3, wells = [...document.querySelectorAll('#board .well')];
@@ -154,10 +154,20 @@ await page.click('#meet-yes');
 await wait(2500);
 console.log('after yes:', short(await spoken()));
 
+// ---- colours first, then structure: the bed of four opens, then four beds; a line of eight
+await open('#l8');
+console.log('the bed opens:', short(await spoken()));
+await open('#l9');
+console.log('four beds open:', short(await spoken()));
+await open('#l44');
+console.log('line of eight:', short(await spoken()));
+await open('#l45');
+console.log('line of nine:', short(await spoken()));
+
 // ---- the Munsell twins
 await open('#l0-munsell');
 console.log('Munsell first line:', short(await spoken()));
-await open('#l1-munsell');
+await open('#l7-munsell');
 console.log('Munsell line of four:', short(await spoken()));
 
 console.log(log.length ? log.join('\n') : 'no page errors');

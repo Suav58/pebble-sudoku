@@ -46,7 +46,7 @@ const check = (ok: boolean, what: string) => { if (!ok) { failures++; console.lo
 for (const set of ['', '-munsell']) {
   const seen: { lang: Lang; target: number; called: string[] }[] = [];
   for (const { code: lang } of LANGS) {
-    await page.goto(`${URL}#l16${set}`);
+    await page.goto(`${URL}#l14${set}`);
     await page.evaluate((l, munsell) => {
       localStorage.clear(); sessionStorage.clear();
       localStorage.setItem('pebble-sudoku-v1', JSON.stringify({ settings: { remember: false, lang: l, ...(munsell ? { palette: 'munsell' } : {}) } }));

@@ -14,7 +14,7 @@ any speaker fits any child.
 | 1 | `welcome` | Hello! These are your pebbles. Shall we play? | Cześć! To są twoje kamyki. Zagramy? | The very first screen, after Play. |
 | 2 | `start.line` | Every colour once in the line. One is missing. Which one? | W rzędzie każdy kolor jest jeden raz. Jednego brakuje. Którego? | First puzzle of chapter 1: a line of pebbles. |
 | 3 | `start.square` | Every row and every tower holds each colour once. | W każdym rzędzie i w każdej wieży każdy kolor jest jeden raz. | First puzzle of chapter 2: a small square. |
-| 4 | `start.rooms4` | Now there are rooms. Every room holds each colour once, too. | Teraz są też pokoje. W każdym pokoju każdy kolor też jest jeden raz. | First puzzle of chapter 3: rooms appear. |
+| 4 | `start.rooms4` | Now there are rooms. Every room holds each colour once, too. | Teraz są też pokoje. W każdym pokoju każdy kolor też jest jeden raz. | The bed of four (a single room), and again the first 4×4 garden: rooms appear. |
 | 5 | `start.rooms6` | Six colours, six rooms. | Sześć kolorów, sześć pokoi. | First puzzle of chapter 4. |
 | 6 | `start.garden` | The big garden. Nine colours, nine rooms, nine of each pebble. | Duży ogród. Dziewięć kolorów, dziewięć pokoi, po dziewięć kamyków każdego koloru. | First puzzle of chapter 5: the full 9×9. |
 | 7 | `start.other.1` | Here is a new one. | Oto nowy ogród. | Any later puzzle. |

@@ -2,8 +2,9 @@
  * grid.ts
  *
  * Boards of every size the child meets on the way to 9×9: a single line of
- * pebbles, a small Latin square (rows and columns only), and Sudoku proper
- * with boxes ("rooms"): 4×4 (2×2 rooms), 6×6 (2×3 rooms), 9×9 (3×3 rooms).
+ * pebbles, a small Latin square (rows and columns only), a single room of
+ * four (the bed: 2×2, each colour once, no rows or columns), and Sudoku
+ * proper with boxes ("rooms"): 4×4 (2×2 rooms), 6×6 (2×3 rooms), 9×9 (3×3 rooms).
  *
  * A board is a flat array of symbols, row-major; 0 is an empty well, 1..n
  * are pebble colours. Nothing here knows about colours or children.
@@ -31,6 +32,8 @@ export interface Unit {
 
 export const LINE = (k: number): Shape => ({ rows: 1, cols: k, n: k, boxH: 0, boxW: 0 });
 export const LATIN = (k: number): Shape => ({ rows: k, cols: k, n: k, boxH: 0, boxW: 0 });
+/** One room of four on its own: its rows and columns, of two, say nothing. */
+export const BED: Shape = { rows: 2, cols: 2, n: 4, boxH: 2, boxW: 2 };
 export const SUDOKU4: Shape = { rows: 4, cols: 4, n: 4, boxH: 2, boxW: 2 };
 export const SUDOKU6: Shape = { rows: 6, cols: 6, n: 6, boxH: 2, boxW: 3 };
 export const SUDOKU9: Shape = { rows: 9, cols: 9, n: 9, boxH: 3, boxW: 3 };

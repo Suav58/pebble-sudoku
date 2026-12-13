@@ -89,7 +89,8 @@ What the enriched narrative adds, beyond its fuller sentences:
   *Row, column, bed… Yes, only orange fits*; then *The orange pebble?
   Yes!*
 - **The palette.** A sentence that names the first colours (the welcome,
-  the 4×4 and 6×6 openings) has a `.munsell` twin, said when a supervisor
+  the first line, each board's opening, a new colour on a line) has a
+  `.munsell` twin, said when a supervisor
   chose the Munsell pebbles.
 - **The board named.** The first few gardens after a chapter opens say
   which board it is ("Here is a new pebble bed."); then "I have one more
@@ -316,7 +317,7 @@ The vanilla speech is 92 fixed sentences per language (`src/words.ts`, and
 `RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each;
 `RECORDING_SCRIPT.zh.md` is made by hand, with pinyin, and is never regenerated). No colour
 is named in it, because the pebble that matters glows instead, so every
-sentence is recorded whole. The enriched narrative has 171 sentences (its
+sentence is recorded whole. The enriched narrative has 180 sentences (its
 script lists them); the ones that name a colour are recorded whole too,
 once for every colour: the studio's *Pebbles* choice (Okabe & Ito, Munsell
 or both) says which colours to list.
@@ -366,17 +367,28 @@ into the repository they agree, in writing, to the licence of the recordings
 
 ## The teaching, in three answers
 
-**Split into lessons?** Yes: 61 lessons in 5 chapters, one new thing at a
-time: a longer line, a new board, a new idea, or a few more wells, never
-two at once.
+**Split into lessons?** Yes: 68 lessons, one new thing at a time: a new
+colour, a new board, a new idea, or a few more wells, never two at once.
 
-| Chapter | Board | What is new |
+**Colours first, then structure.** A new colour, or a few, is met in a
+line, where the child gets to know its look and its name; only then is a
+new structure built from colours the child already knows. (From a field
+test on 2026-12-13.)
+
+| Step | Board | What is new |
 |---|---|---|
-| Who is missing? | a line of 3, 4, 5, 6, 7, 9 | one empty well: which colour is missing (the *full house*) |
+| Who is missing? | a line of 3 | one empty well: which colour is missing (the *full house*) |
 | Little squares | 3×3, rows and "towers" | two directions at once; then *where can blue go in this row?* (hidden single in a line) |
-| Four rooms | 4×4, 2×2 rooms | rooms; *where can red go in this room?* (hidden single in a box) |
+| Who is missing? | a line of 4 | a new colour |
+| Four rooms | one bed of four (2×2), then 4×4 with 2×2 rooms | a room on its own; then rooms, rows and towers together; *where can red go in this room?* (hidden single in a box) |
+| Who is missing? | lines of 5 and 6 | a new colour each |
 | Six rooms | 6×6, 2×3 rooms | the box, line and naked ideas, each in a puzzle that really **needs** it |
+| Who is missing? | lines of 7, 8 and 9 | a new colour each |
 | The big garden | 9×9, all 81 pebbles | the same ideas again, up to 48 wells |
+
+The path of the first version (every line first, then every structure) is
+path 1 in a record; a child's place on it is carried over to the same
+lesson, and the record's *path* column says which path a garden was on.
 
 The order of the ideas is the child's, not the textbook's: the hidden single
 in a room (one colour, one room: Berthier's *bn* space) comes before the
@@ -395,7 +407,7 @@ score:
   never what the child *is*;
 - every fifth stone the child is shown the first garden again (three
   pebbles): "Look at you now";
-- after each chapter, **pebble magic**: two colours swap places everywhere
+- after each board, **pebble magic**: two colours swap places everywhere
   and the garden is still right. The swap is shown as a real move: the
   pebbles of one colour fly over those of the other, one after another, and
   blink three times, asking for room; the others slip away underneath into
@@ -412,11 +424,12 @@ straight back. Nothing already earned is ever taken away.
 **Build up the time to completion slowly?** Yes, and it is a rule the tests
 hold:
 
-- within a chapter the expected time of a puzzle grows by **at most a quarter**
+- along one board the expected time of a puzzle grows by **at most a quarter**
   (or by one well) from one lesson to the next;
 - a new idea arrives at the **same effort** as the lesson before it, so with
   fewer wells, since each well is harder;
-- every new board starts short (a 9×9 begins with 3 wells, 39 s);
+- every new board starts short, no longer than the line before it (a 9×9
+  begins with a single empty well, 13 s);
 - a **sitting** starts at 6 minutes and grows by one minute every third
   day, up to 15 (or is what a supervisor set). A sitting ends after a
   puzzle, never in the middle of one, and a puzzle that would not fit in

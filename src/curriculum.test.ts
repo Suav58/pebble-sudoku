@@ -17,12 +17,26 @@ describe('the curriculum builds time to completion slowly', () => {
     }
   });
 
-  it('starts every chapter shorter than the last chapter ended', () => {
+  it('starts every new board short: no longer than the lesson before it', () => {
     for (let k = 1; k < LESSONS.length; k++) {
-      if (LESSONS[k].chapter !== LESSONS[k - 1].chapter && LESSONS[k].chapter > 1) {
-        expect(expectedSeconds(LESSONS[k])).toBeLessThan(expectedSeconds(LESSONS[k - 1]));
+      const [a, b] = [LESSONS[k - 1].shape, LESSONS[k].shape];
+      if (a.rows !== b.rows || a.cols !== b.cols) {
+        expect(expectedSeconds(LESSONS[k]), LESSONS[k].id).toBeLessThanOrEqual(expectedSeconds(LESSONS[k - 1]) * 1.1);
       }
     }
+  });
+
+  it('brings colours first, in a line, and structure after: every structure\'s colours were met in a line of them', () => {
+    const seen = new Set<number>();
+    for (const l of LESSONS) {
+      if (l.shape.rows === 1) { seen.add(l.shape.n); continue; }
+      expect(seen.has(l.shape.n), `${l.id}: a line of ${l.shape.n} before it`).toBe(true);
+    }
+    // One colour at a time: 3, 4, 5, 6, 7, 8, 9.
+    expect(LESSONS.filter(l => l.shape.rows === 1).map(l => l.shape.n)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+    // And a structure right after its last line: the square after 3, the bed after 4, the 6×6 after 6, the 9×9 after 9.
+    const after = LESSONS.map((l, i) => (l.shape.rows > 1 && LESSONS[i - 1].shape.rows === 1 ? `${LESSONS[i - 1].shape.n}→${l.shape.rows}×${l.shape.cols}` : '')).filter(Boolean);
+    expect(after).toEqual(['3→3×3', '4→2×2', '6→6×6', '9→9×9']);
   });
 
   it('ends on a real 9×9 Sudoku', () => {

@@ -14,7 +14,7 @@ any speaker fits any child.
 | 1 | `welcome` | Hello! These are your pebbles. Shall we play? | Привет! Это твои камешки. Поиграем? | The very first screen, after Play. |
 | 2 | `start.line` | Every colour once in the line. One is missing. Which one? | В ряду каждый цвет по одному разу. Одного не хватает. Какого? | First puzzle of chapter 1: a line of pebbles. |
 | 3 | `start.square` | Every row and every tower holds each colour once. | В каждом ряду и в каждой башне каждый цвет по одному разу. | First puzzle of chapter 2: a small square. |
-| 4 | `start.rooms4` | Now there are rooms. Every room holds each colour once, too. | Теперь есть комнаты. В каждой комнате тоже каждый цвет по разу. | First puzzle of chapter 3: rooms appear. |
+| 4 | `start.rooms4` | Now there are rooms. Every room holds each colour once, too. | Теперь есть комнаты. В каждой комнате тоже каждый цвет по разу. | The bed of four (a single room), and again the first 4×4 garden: rooms appear. |
 | 5 | `start.rooms6` | Six colours, six rooms. | Шесть цветов, шесть комнат. | First puzzle of chapter 4. |
 | 6 | `start.garden` | The big garden. Nine colours, nine rooms, nine of each pebble. | Большой сад. Девять цветов, девять комнат, по девять камешков. | First puzzle of chapter 5: the full 9×9. |
 | 7 | `start.other.1` | Here is a new one. | Вот новый. | Any later puzzle. |

@@ -70,8 +70,8 @@ await page.click(`#board .well[data-i="${t.hole}"]`);
 await wait(2800);
 console.log('round 2 done:', await state(), '|', await say());
 
-// Walk-through: from lesson 6 (last line) across the chapter end.
-await page.goto(URL + '#l5walk');
+// Walk-through: from the line of nine across the chapter end, into the big garden.
+await page.goto(URL + '#l45walk');
 await page.reload();
 await wait(800);
 for (let g = 0; g < 3; g++) {
