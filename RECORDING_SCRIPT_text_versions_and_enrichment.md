@@ -7,7 +7,7 @@ keeps the vanilla sentence and its recording. A language is a column
 (English, Русский, Français, Polski, Español).
 
 171 sentences. Files: `public/audio/enriched/<language>/<narrator>/<sentence>.webm`;
-the studio (`npm run dev`, then /studio.html, narrative: enriched) names and
+the studio (studio.html, published with the game; narrative: enriched) names and
 places them for you.
 
 **{pebble}** is a colour said inside the sentence ("the yellow pebble",

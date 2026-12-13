@@ -28,3 +28,12 @@ button.rec.on { animation: blink 1s infinite; }
 .st-list td:first-child { font-family: ui-monospace, monospace; font-size: 13px; white-space: nowrap; }
 .st-list tr { cursor: pointer; }
 .st-list tr.here { background: var(--sun); }
+.st-share { background: var(--card); border-radius: 24px; padding: 18px 22px; display: grid; gap: 10px; }
+.st-share h2 { margin: 0; font: 600 20px var(--display); }
+.st-share p { margin: 0; max-width: 70ch; }
+.st-share label { display: flex; gap: 8px; align-items: flex-start; max-width: 70ch; }
+.st-share button { font: inherit; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--ink-soft); background: var(--card); cursor: pointer; }
+.st-share button:disabled { opacity: .5; cursor: default; }
+.st-share summary { cursor: pointer; color: var(--ink-soft); }
+.studio-controls input[type=text], #st-reader { font: inherit; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--ink-soft); }
+a { color: var(--moss); }

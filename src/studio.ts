@@ -1,17 +1,21 @@
 /**
  * studio.ts
  *
- * Records every sentence of words.ts into
- * public/audio/<narrative>/<lang>/<narrator>/<id>.webm and keeps
- * public/audio/manifest.json up to date, so the game plays the real voice.
- * Each reader gives a short name of their own, so several narrators can
- * read the same language. Recording the enriched narrative, only the
- * sentences it rewrites need a new take: the others are the vanilla ones. Run it with `npm run dev` and open /studio.html (the microphone
- * works on localhost).
+ * Records every sentence the child hears, one take at a time. It is
+ * published with the game, so a parent, a teacher or a volunteer needs
+ * nothing but a browser and a microphone. Each reader gives a short name
+ * of their own, so several narrators can read the same language. Recording
+ * the enriched narrative, only the sentences it rewrites need a new take:
+ * the others are the vanilla ones.
  *
- * In Chrome or Edge the studio writes straight into the chosen folder.
- * Elsewhere each recording is downloaded; put the files into
- * public/audio/<narrative>/<lang>/<narrator>/ and run `npm run audio-manifest`.
+ * Where the takes go, the reader's choice:
+ * - kept on this device (ownVoices.ts): the game in this browser plays
+ *   them, and nothing is sent anywhere;
+ * - shared with the project: the same takes packed into a .zip, with the
+ *   reader's agreement to the licence, which the reader sends by their own
+ *   hand. Unpacked into public/audio/, `npm run audio-manifest` lists them.
+ * In Chrome or Edge a developer can also write straight into a folder
+ * (public/audio of the repository), which keeps manifest.json up to date.
  *
  * A recording later cleaned up or re-voiced elsewhere (an accent smoothed
  * by an AI voice tool, say) only has to keep its file name; any of webm,
@@ -19,8 +23,9 @@
  */
 import './fonts.css';
 import './studio.css';
-import { type Lang, type LineId, type Narrative, type Take, LANGS, LINE_IDS, takesOf, textIn, vanillaText, whenSaid } from './words';
+import { type Lang, type LineId, type Narrative, type Take, LANGS, LINE_IDS, NARRATIVE, takesOf, textIn, vanillaText, whenSaid } from './words';
 import { type PaletteName } from './palette';
+import { ending, forgetNarrator, getTake, keepTake, ownKeys, takesOf as takesBy, zip } from './ownVoices';
 
 type Manifest = Record<string, Record<string, string>>;
 
@@ -46,9 +51,12 @@ interface DirHandle {
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
 
-let lang: Lang = 'en';
-let narrative: Narrative = 'vanilla';
-let reader = 'main';
+const asked = new URLSearchParams(location.search);
+let lang: Lang = LANGS.some(l => l.code === asked.get('lang')) ? asked.get('lang') as Lang : 'en';
+let narrative: Narrative = asked.get('narrative') === 'vanilla' || asked.get('narrative') === 'enriched' ? asked.get('narrative') as Narrative : NARRATIVE;
+/** The reader's name for themselves, remembered in this browser for the next visit. */
+let reader = '';
+try { reader = localStorage.getItem('pebble-sudoku-studio-reader') ?? ''; } catch { /* private */ }
 /** Whose colours the colour sentences are read with. */
 let pebbles: PaletteName | 'both' = 'okabe-ito';
 const key = () => `${narrative}/${lang}/${reader}`;
@@ -59,6 +67,8 @@ let dir: DirHandle | null = null;
 let manifest: Manifest = {};
 /** Recordings of this visit, for playback even without a folder. */
 const takes = new Map<string, Blob>();
+/** Takes kept on this device, by key "<narrative>/<lang>/<narrator>/<sentence>". */
+let own = new Set<string>();
 
 let recorder: MediaRecorder | null = null;
 let stream: MediaStream | null = null;
@@ -81,7 +91,7 @@ const same = (it: Item) => narrative === 'enriched' && it.id === it.key && textI
 
 function done(it: Item): boolean {
   const k = keyOf(it);
-  return Boolean(manifest[k]?.[it.key]) || takes.has(`${k}/${it.key}`);
+  return Boolean(manifest[k]?.[it.key]) || takes.has(`${k}/${it.key}`) || own.has(`${k}/${it.key}`);
 }
 
 function render() {
@@ -93,7 +103,13 @@ function render() {
   $('#st-when').textContent = `${at + 1} of ${all.length} · ${it.key} · ${when}${part}${same(it) ? ' · unchanged in the enriched narrative: the vanilla take is used' : ''}`;
   $('#st-text').textContent = it.text;
   $('#st-other').textContent = lang === 'en' ? vanillaText(it.id, 'ru') : textIn(narrative, it.id, 'en');
-  $('#st-count').textContent = `${all.filter(done).length} of ${all.length} recorded in ${LANGS.find(l => l.code === lang)!.name}, ${narrative}, by “${reader}”.`;
+  $('#st-count').textContent = reader
+    ? `${all.filter(done).length} of ${all.length} recorded in ${LANGS.find(l => l.code === lang)!.name}, ${narrative}, by “${reader}”.`
+    : 'Give yourself a narrator name first.';
+  const mine = [...own].filter(k => k.split('/')[2] === reader).length;
+  $('#st-own').textContent = reader ? `${mine} take${mine === 1 ? '' : 's'} by “${reader}” kept on this device.` : '';
+  ($('#st-zip') as HTMLButtonElement).disabled = !mine || !($('#st-agree') as HTMLInputElement).checked;
+  ($('#st-forget') as HTMLButtonElement).disabled = !mine;
   $('#st-rows').replaceChildren(...all.map((x, k) => {
     const tr = document.createElement('tr');
     if (k === at) tr.className = 'here';
@@ -105,9 +121,6 @@ function render() {
   }));
   $('#st-rows tr.here')?.scrollIntoView({ block: 'nearest' });
 }
-
-/** The file ending the browser really recorded in: Safari makes mp4, not webm. */
-const ending = (b: Blob) => (/mp4|aac/.test(b.type) ? 'm4a' : /ogg/.test(b.type) ? 'ogg' : 'webm');
 
 async function save(it: Item, blob: Blob) {
   const id = it.key, k = keyOf(it);
@@ -124,21 +137,23 @@ async function save(it: Item, blob: Blob) {
     await m.write(JSON.stringify(manifest, null, 1) + '\n');
     await m.close();
   } else {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${k.split('/').join('-')}-${name}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    try {
+      await keepTake(`${k}/${id}`, blob);
+      own.add(`${k}/${id}`);
+    } catch {
+      $('#st-folder-state').textContent = 'This browser would not keep the recording (a private window, or no room left). It can be played now, but not later.';
+    }
   }
 }
 
 async function toggleRecord() {
   const btn = $('#st-rec');
   if (recorder) { recorder.stop(); return; }
+  if (!reader) { $('#st-reader').focus(); render(); return; }
   try {
     stream ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch {
-    $('#st-folder-state').textContent = 'The microphone is not available. Allow it in the browser, and open the studio from npm run dev (localhost).';
+    $('#st-folder-state').textContent = 'The microphone is not available. Allow it for this page in the browser\'s address bar, then try again.';
     return;
   }
   const it = items()[at];
@@ -176,10 +191,10 @@ function meter(s: MediaStream) {
   tick();
 }
 
-function play() {
+async function play() {
   const it = items()[at];
   const k = keyOf(it);
-  const take = takes.get(`${k}/${it.key}`);
+  const take = takes.get(`${k}/${it.key}`) ?? (own.has(`${k}/${it.key}`) ? await getTake(`${k}/${it.key}`) : undefined);
   const file = manifest[k]?.[it.key];
   const src = take ? URL.createObjectURL(take) : file ? `audio/${file}` : '';
   if (!src) return;
@@ -198,35 +213,73 @@ function go(d: number) {
 $('#st-lang').onchange = e => { lang = (e.target as HTMLSelectElement).value as Lang; render(); };
 $('#st-narrative').onchange = e => { narrative = (e.target as HTMLSelectElement).value as Narrative; render(); };
 $('#st-pebbles').onchange = e => { pebbles = (e.target as HTMLSelectElement).value as PaletteName | 'both'; at = 0; render(); };
+($('#st-lang') as HTMLSelectElement).value = lang;
+($('#st-narrative') as HTMLSelectElement).value = narrative;
+($('#st-reader') as HTMLInputElement).value = reader;
 $('#st-reader').onchange = e => {
-  const v = (e.target as HTMLInputElement).value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
-  reader = v || 'main';
+  // A name that is also a folder name and a part of a web address: letters, digits and dashes.
+  reader = (e.target as HTMLInputElement).value.trim().toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-|-$/g, '');
   (e.target as HTMLInputElement).value = reader;
+  try { localStorage.setItem('pebble-sudoku-studio-reader', reader); } catch { /* private */ }
+  render();
+};
+$('#st-agree').onchange = render;
+$('#st-zip').onclick = async () => {
+  const mine = await takesBy(reader);
+  if (!mine.length) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const agreement = [
+    'Pebble Sudoku: recordings',
+    '',
+    `Narrator: ${reader}`,
+    `Date: ${day}`,
+    '',
+    'I recorded these sentences myself, and I agree that they are published under',
+    `the Creative Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0),`,
+    `credited to "${reader}".`,
+    '',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+    '',
+    'For the project: unpack into public/audio/ and run npm run audio-manifest.',
+    '',
+  ].join('\n');
+  const file = await zip([['AGREEMENT.txt', agreement], ...mine.map(([k, b]) => [`${k}.${ending(b)}`, b] as [string, Blob])]);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = `pebble-sudoku-voice-${reader}-${day}.zip`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#st-forget').onclick = async () => {
+  if (!confirm(`Delete every recording by “${reader}” from this device? This cannot be undone.`)) return;
+  await forgetNarrator(reader);
+  own = new Set(await ownKeys());
+  for (const k of [...takes.keys()]) if (k.split('/')[2] === reader) takes.delete(k);
   render();
 };
 $('#st-rec').onclick = () => { void toggleRecord(); };
-$('#st-play').onclick = play;
+$('#st-play').onclick = () => { void play(); };
 $('#st-next').onclick = () => go(1);
 $('#st-prev').onclick = () => go(-1);
 $('#st-folder').onclick = async () => {
   const pick = (window as unknown as { showDirectoryPicker?: (o?: object) => Promise<DirHandle> }).showDirectoryPicker;
   if (!pick) {
-    $('#st-folder-state').textContent = 'This browser cannot write into a folder (Chrome and Edge can). Recordings will be downloaded; move them into public/audio/<narrative>/<language>/<narrator>/ and run npm run audio-manifest.';
+    $('#st-folder-state').textContent = 'This browser cannot write into a folder (Chrome and Edge can). The recordings are kept on this device instead.';
     return;
   }
   try {
     dir = await pick({ id: 'pebble-audio', mode: 'readwrite' });
     await loadManifest();
-    $('#st-folder-state').textContent = 'Recordings go straight into the chosen folder.';
+    $('#st-folder-state').textContent = 'Recordings go straight into the chosen folder, not to this device.';
     render();
   } catch { /* cancelled */ }
 };
 document.addEventListener('keydown', e => {
   if (['SELECT', 'INPUT'].includes((e.target as HTMLElement).tagName)) return;
   if (e.key === 'r' || e.key === 'R') { e.preventDefault(); void toggleRecord(); }
-  if (e.key === 'p' || e.key === 'P') { e.preventDefault(); play(); }
+  if (e.key === 'p' || e.key === 'P') { e.preventDefault(); void play(); }
   if (e.key === 'ArrowDown') { e.preventDefault(); go(1); }
   if (e.key === 'ArrowUp') { e.preventDefault(); go(-1); }
 });
 
-void loadManifest().then(render);
+void Promise.all([loadManifest(), ownKeys().then(k => { own = new Set(k); })]).then(render);

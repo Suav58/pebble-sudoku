@@ -11,10 +11,14 @@
  * the same language; a grown-up picks one. The enriched narrative uses the
  * vanilla recording of any sentence it leaves unchanged.
  *
+ * Recordings made in the studio on this device (ownVoices.ts) join them:
+ * the game in this browser plays them as any other narrator's.
+ *
  * Browser voices are unreliable: Chrome on Linux has none unless
  * speech-dispatcher is installed, and some embedded pages refuse speech.
  */
 import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, text, vanillaText, withColour } from './words';
+import { getTake, ownKeys } from './ownVoices';
 
 /** "<narrative>/<lang>/<narrator>" → sentence → file under audio/. */
 export type Manifest = Record<string, Record<string, string>>;
@@ -46,11 +50,32 @@ export function setVoice(on: boolean) {
   if (!on) stop();
 }
 
+/** A file under audio/, or a take kept on this device. */
+const LOCAL = 'local:';
+/** Playable URLs of the takes kept on this device. */
+const ownUrls = new Map<string, string>();
+/** The narrators with takes on this device. */
+let here = new Set<string>();
+
+export const recordedHere = (name: string) => here.has(name);
+
 export async function loadManifest(): Promise<void> {
+  let m: Manifest = {};
   try {
     const r = await fetch('audio/manifest.json', { cache: 'no-cache' });
-    if (r.ok) manifest = normalise(await r.json());
+    if (r.ok) m = normalise(await r.json());
   } catch { /* no recordings: browser voice */ }
+  // Takes kept on this device; one of a published narrator's sentences recorded here is said from here.
+  here = new Set();
+  for (const k of await ownKeys()) {
+    here.add(k.split('/')[2]);
+    const at = k.lastIndexOf('/');
+    (m[k.slice(0, at)] ??= {})[k.slice(at + 1)] = LOCAL + k;
+  }
+  manifest = m;
+  // A take re-recorded meanwhile is played anew.
+  for (const u of ownUrls.values()) URL.revokeObjectURL(u);
+  ownUrls.clear();
 }
 
 /** The first manifests had one voice per language: {en: {...}, ru: {...}}. */
@@ -123,18 +148,30 @@ function next(): void {
     // A sentence with a colour is recorded whole, once for every colour; else the voice says it.
     const whole = filled(text(item.line, q.lang), item.colour, q.lang);
     const file = name && item.colour ? fileFor(withColour(item.line, item.colour), q.lang, name) : undefined;
-    if (file) { play(`audio/${file}`, q, () => synth(whole, q)); return; }
+    if (file) { play(file, q, () => synth(whole, q)); return; }
     synth(whole, q);
     return;
   }
   const file = typeof item === 'string' && name ? fileFor(item, q.lang, name) : undefined;
-  const url = typeof item === 'string' ? (file ? `audio/${file}` : null) : item.clip;
+  const url = typeof item === 'string' ? (file ?? null) : item.clip;
   if (url) { play(url, q, () => (typeof item === 'string' ? synth(text(item, q.lang), q) : next())); return; }
   synth(text(item as LineId, q.lang), q);
 }
 
-/** One recording; when it cannot be played, `fallBack`. */
-function play(url: string, q: NonNullable<typeof queue>, fallBack: () => void): void {
+/** One recording (a file of the manifest, or a clip's URL); when it cannot be played, `fallBack`. */
+function play(file: string, q: NonNullable<typeof queue>, fallBack: () => void): void {
+  if (file.startsWith(LOCAL)) {
+    const k = file.slice(LOCAL.length);
+    if (ownUrls.has(k)) { play(ownUrls.get(k)!, q, fallBack); return; }
+    void getTake(k).then(b => {
+      if (queue !== q) return;
+      if (!b) { fallBack(); return; }
+      ownUrls.set(k, URL.createObjectURL(b));
+      play(ownUrls.get(k)!, q, fallBack);
+    });
+    return;
+  }
+  const url = /^(blob:|data:)/.test(file) ? file : `audio/${file}`;
   const a = new Audio(url);
   playing = a;
   let fellBack = false;

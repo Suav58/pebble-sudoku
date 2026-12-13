@@ -321,17 +321,29 @@ script lists them); the ones that name a colour are recorded whole too,
 once for every colour: the studio's *Pebbles* choice (Okabe & Ito, Munsell
 or both) says which colours to list.
 
-Recording:
+Recording, with nothing but a browser and a microphone: the studio is
+published with the game, at
+[/studio.html](https://suav58.github.io/pebble-sudoku/studio.html) (and
+/slim/studio.html), and the supervisory controls link to it (*Language and
+narrator*, *Record your own voice*).
 
-1. `npm run dev`, open `/studio.html` (the microphone works on localhost).
-2. Choose the language, the narrative and your narrator name (a short name
-   of your own, so several people can read the same language), then
-   *Choose the folder public/audio* (Chrome and
-   Edge write straight into it; other browsers download each file instead).
-3. For each sentence press **R**, read, press **R** again; it plays back.
+1. Choose the language, the narrative and your narrator name (a short name
+   of your own, so several people can read the same language).
+2. For each sentence press **R**, read, press **R** again; it plays back.
    **↓** goes to the next sentence. Re-record any time.
-4. Files land in `public/audio/<narrative>/<lang>/<narrator>/<sentence>.webm`, and
-   `public/audio/manifest.json` is updated.
+3. The takes are **kept on this device** (IndexedDB), and the game in this
+   browser plays them: a parent can read for their own child, and the
+   narrator shows in the supervisory controls as *(recorded here)*.
+   Nothing is sent anywhere.
+4. To **share with the project**, the reader ticks their agreement to the
+   licence and downloads one .zip: the takes under
+   `<narrative>/<lang>/<narrator>/<sentence>.webm` and an `AGREEMENT.txt`
+   with the narrator name and the date. Unpack it into `public/audio/` and
+   run `npm run audio-manifest`.
+
+With the repository checked out (`npm run dev`, then /studio.html), Chrome
+and Edge can also write each take straight into `public/audio/` (*For the
+project's own copy*), which keeps `public/audio/manifest.json` up to date.
 
 Recordings cleaned up or re-voiced elsewhere (an accent smoothed by an AI
 voice tool, say) only have to keep their file names. Put them back into
@@ -481,6 +493,7 @@ node tools/supervisor.mjs     # PIN, consent and score, Polish, racing, the pace
 node tools/guestForget.mjs    # the guest: kept 15 minutes, the warning, remembered now, the hold, forgotten
 node tools/flow.mjs           # words before the next garden, short praise, the quiet panel, the header, pale wells
 npm run build:enriched && npx vite preview --outDir dist-enriched --port 4180 & node tools/enrichedFlow.mjs  # the enriched upgrade
+npx vite-node tools/colourCheck.ts  # one garden in all six languages: the colour said is the pebble that glows (PAGE=… for the live site)
 ```
 
 `#l40` at the end of the address opens lesson 40 directly (`#l40-dots`,

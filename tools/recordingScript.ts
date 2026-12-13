@@ -21,7 +21,7 @@ function script(other: Lang): string {
 
 ${BASE_IDS.length} sentences per language. Files: \`public/audio/vanilla/<language>/<narrator>/<sentence>.webm\`
 (or .ogg, .mp3, .m4a, .wav), where the narrator is a short name of the
-reader's own. The studio (\`npm run dev\`, then open /studio.html) names and
+reader's own. The studio (studio.html, published with the game) names and
 places them for you.
 
 Read slowly and warmly, as to a five-year-old; leave a breath of silence

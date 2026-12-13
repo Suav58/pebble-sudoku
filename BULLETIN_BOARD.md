@@ -251,3 +251,11 @@ Entry signature format: `- [YYYY-MM-DD · agent-name] short description.`
   colourless pair from B; `zh-CN` speech; the language menu. Every English source in Kimi's tables matched the game's
   before wiring. `RECORDING_SCRIPT.zh.md` stays hand-made (pinyin): `npm run recording-script` no longer writes it.
   Checked in Chrome, rich and slim, in Chinese; all tests pass. The Confucius Institute letter stays untracked.
+- [2026-12-13 · claude-opus-5.5] **Colour check, one garden in six languages** (`tools/colourCheck.ts`): the clock and
+  Math.random fixed, so every language gets the same garden; the colour said in the idea and the hint is the glowing
+  pile and the pebbles keeping it out, in both pebble sets. Passed on the live site.
+- [2026-12-13 · claude-opus-5.5] **The studio is published with the game** (owner's request: parents' voices without
+  installing anything). Takes are kept on the device (`src/ownVoices.ts`, IndexedDB `pebble-sudoku-voices`) and the game
+  here plays them (narrator *(recorded here)*); *Share with the project* packs them into a .zip with `AGREEMENT.txt`
+  (CC BY-SA 4.0, narrator name, date), after the reader ticks the agreement. Nothing is sent. Linked from *Language and
+  narrator*. Privacy note updated in the same change. Checked in Chrome with a fake microphone, rich and slim.

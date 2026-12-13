@@ -54,7 +54,7 @@ import { type PaletteName, palette, pebble } from './palette';
 import type { Puzzle } from './puzzle';
 import { rng } from './random';
 import { type Move, type Technique, findMoves } from './solver';
-import { type Said, browserVoices, clack, loadManifest, narrators, recordedCount, setNarrator, setSynthVoices, setVoice, speak, synthVoiceNames } from './voice';
+import { type Said, browserVoices, clack, loadManifest, narrators, recordedCount, recordedHere, setNarrator, setSynthVoices, setVoice, speak, synthVoiceNames } from './voice';
 import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, forPalette, has, hasSlot, labels, text, variant } from './words';
 import { PRIVACY_NOTE } from './privacy';
 
@@ -1273,9 +1273,7 @@ function renderGrownups() {
   const lang = $('#gu-lang') as HTMLSelectElement;
   if (!lang.options.length) lang.replaceChildren(...LANGS.map(x => new Option(x.name, x.code)));
   lang.value = settings.lang;
-  const nar = $('#gu-narrator') as HTMLSelectElement;
-  nar.replaceChildren(new Option('Whoever recorded most', ''), ...narrators(settings.lang).map(n => new Option(n, n)), new Option('The browser\'s own voice', 'browser'));
-  nar.value = [...nar.options].some(o => o.value === settings.narrator) ? settings.narrator : '';
+  renderNarrators();
   ($('#gu-voice') as HTMLInputElement).checked = settings.voice;
   ($('#gu-sitting') as HTMLSelectElement).value = String(settings.limits.sitting);
   ($('#gu-daily') as HTMLSelectElement).value = String(settings.limits.daily);
@@ -1290,6 +1288,14 @@ function renderGrownups() {
   renderChildrenList();
   renderNextChoice();
   renderRecord();
+}
+
+/** Who recorded this language: published narrators, and those recorded on this device. */
+function renderNarrators() {
+  const nar = $('#gu-narrator') as HTMLSelectElement;
+  nar.replaceChildren(new Option('Whoever recorded most', ''), ...narrators(settings.lang).map(n => new Option(recordedHere(n) ? `${n} (recorded here)` : n, n)), new Option('The browser\'s own voice', 'browser'));
+  nar.value = [...nar.options].some(o => o.value === settings.narrator) ? settings.narrator : '';
+  ($('#gu-studio') as HTMLAnchorElement).href = `studio.html?lang=${settings.lang}&narrative=${NARRATIVE}`;
 }
 
 /** What can speak: the recordings and the browser's voices (which arrive late). */
@@ -2112,6 +2118,10 @@ renderPath();
 renderScore();
 $('#hello-privacy').innerHTML = PRIVACY_NOTE;
 void loadManifest();
+// Back from the studio: what was just recorded can be chosen and heard.
+window.addEventListener('focus', () => {
+  void loadManifest().then(() => { if (!$('#grownups').hidden) { renderNarrators(); renderVoices(); } });
+});
 try {
   speechSynthesis.getVoices();
   // The browser's voices arrive late; the voice choice lists them once they do.

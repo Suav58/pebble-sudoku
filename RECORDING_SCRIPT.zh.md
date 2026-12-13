@@ -36,7 +36,7 @@ when the child hears it.
 
 Files: `public/audio/<narrative>/zh/<narrator>/<sentence>.webm` (or .ogg, .mp3,
 .m4a, .wav), where the narrator is a short name of the reader's own. The studio
-(`npm run dev`, then open /studio.html) names and places them for you.
+(studio.html, published with the game) names and places them for you.
 
 ## How to read it · 朗读须知
 
