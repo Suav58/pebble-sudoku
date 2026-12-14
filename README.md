@@ -14,7 +14,9 @@ missing?" and ends, weeks later, on a real 9×9 Sudoku with 33 pebbles given.
 **Play it:** <https://suav58.github.io/pebble-sudoku/> (the rich narrative)
 or <https://suav58.github.io/pebble-sudoku/slim/> (the slim one). They
 are two arms of one question: how a young child learns to see and complete
-patterns, and when spoken commentary helps more. So each keeps its own
+patterns, and when spoken commentary helps more. They differ in what is
+said (and the rich one makes the pebbles it names swell), never in the
+gardens or the path. So each keeps its own
 progress, record and score for a child; the child (name, picture,
 consent) and the clock of the time limits are shared. Nothing leaves the
 browser; see *Privacy* in the supervisory
@@ -56,23 +58,53 @@ What the enriched narrative adds, beyond its fuller sentences:
 - **Colours named.** "Where can the yellow pebble go?" A sentence with a
   colour slot (`{pebble}`) is recorded whole, once for every colour of the
   pebbles in use: nothing is stitched together, so any reader, not only a
-  trained one, can record it. The studio lists each one written out.
+  trained one, can record it. The studio lists each one written out. The
+  one exception is a list of colours (below): its opening is a sentence of
+  its own, and each colour a short take read as part of a list (`{colour}`:
+  "orange," "and black." "red.").
 - **The lines.** The first line says where the piles are (orange on the
   left, sky blue in the centre, bluish green on the right) and how to tap,
   click or drag. A first wrong pebble: *Hm… I think you will have to try
   again.* A second: the colours named from left to right, to repeat
-  aloud. The right one: *Great! The orange pebble was missing, and you
-  found it!* Each longer line names its new colour (*Look! We have a new
+  aloud. The right one: *The orange pebble was missing, and you found
+  it.*, until the child has a garden of the lesson without slips. Each longer line names its new colour (*Look! We have a new
   colour…*, then *Another new colour…*), and pebble magic on a line says
   the order does not matter.
-- **How far.** A stone crossed says how far the child has come: *You are
-  managing a line of five pebbles now*, a pebble bed of nine, a garden of
-  four beds; at the first stone of the 4×4 garden, *Do you still remember
-  your first line of three pebbles?…*
+- **How far.** The first two stones on each board say what the child now
+  manages: *You are managing a line of five pebbles now*, a pebble bed of
+  nine, a garden of four beds; at the first stone of the 4×4 garden, *Do
+  you still remember your first line of three pebbles?…* Later stones on
+  the same board say only *You crossed a stone.*
+- **Praise that says what was done.** Praise without content wears thin
+  and, piled up, talks down to a child, so the rich narrative keeps three
+  such words for the whole path: *This was a lot to check! Brilliant!*
+  after the first explanation below, *You can be proud of yourself* at the
+  first 4×4 stone, and the last stone. Everything else says what the child
+  did. A well that could take only one colour is explained by its colours,
+  the first two times on each kind of board: *The row has orange, yellow
+  and black. Now I will name only the colours that are not in the row.
+  The column has red and grey. The bed has green, dark blue and pink. Only
+  the sky blue pebble is left.* (the note about the colours left out comes
+  only the first time on a board). A colour put in the one well of a row,
+  column or bed left for it is explained the same way, by the pebbles that
+  shut the others: *Where can the sky blue pebble go in this bed? Not
+  here: the sky blue pebble is already in this column. Not here: … in
+  this row. Only one well is left. The sky blue pebble goes here.* (one
+  sentence for all the wells one pebble shuts; those wells are ringed).
+  As a colour is said, its pebbles swell and shine: on the word itself,
+  not when the sentence starts (the browser's voice tells which word it
+  has reached; in a recording the word's place in the text stands for its
+  time). So do the pebbles a hint names. Then it shortens: *Row, column, bed… Yes, only the sky blue pebble
+  fits*, *The sky blue pebble? Yes!*, and nothing but the click once the
+  child has a garden of the lesson without slips. The other ideas are
+  praised at most twice a garden, and not once the child is sure. When it
+  is not sure the child saw why (the well was found after wrong tries),
+  it asks: *How do we know it is the sky blue pebble?*, and the colours
+  answer. *Good.* and the quick *Yes! / Done it!* are gone.
 - **Colours come back by name.** The 4×4, 6×6 and 9×9 openings name the
   colours that come back. At 6×6 the child is asked *Do you remember the
-  rule?*: yes leads in with *Good. Let us say it together:*, no with *Here
-  it is:*, and the rule follows either way.
+  rule?*: yes leads in with *Let us say it together:*, no with *Here it
+  is:*, and the rule follows either way.
 - **Hints that explain.** Stuck, the first two times in a garden: *There
   is only one place left in this row…*, or, for a hidden single, *Look at
   the garden. Now focus on this bed. The green pebbles in the rows and
@@ -317,7 +349,7 @@ The vanilla speech is 92 fixed sentences per language (`src/words.ts`, and
 `RECORDING_SCRIPT.<fr|pl|es>.md` list them with when the child hears each;
 `RECORDING_SCRIPT.zh.md` is made by hand, with pinyin, and is never regenerated). No colour
 is named in it, because the pebble that matters glows instead, so every
-sentence is recorded whole. The enriched narrative has 180 sentences (its
+sentence is recorded whole. The enriched narrative has 199 sentences (its
 script lists them); the ones that name a colour are recorded whole too,
 once for every colour: the studio's *Pebbles* choice (Okabe & Ito, Munsell
 or both) says which colours to list.
@@ -332,12 +364,17 @@ narrator*, *Record your own voice*).
    of your own, so several people can read the same language).
 2. For each sentence press **R**, read, press **R** again; it plays back.
    **↓** goes to the next sentence. Re-record any time.
-3. The takes are **kept on this device** (IndexedDB), and the game in this
-   browser plays them: a parent can read for their own child, and the
-   narrator shows in the supervisory controls as *(recorded here)*.
-   Nothing is sent anywhere.
-4. To **share with the project**, the reader ticks their agreement to the
-   licence and downloads one .zip: the takes under
+3. The takes are **kept on this device** (IndexedDB), over as many visits
+   as it takes. Nothing is sent anywhere.
+4. The game uses a narration only once it is **complete**: every sentence
+   of the narrative in that language, with the pebbles in use. A child
+   never hears a recorded voice and the browser's mixed. Then the
+   narrator shows in the supervisory controls as *(recorded here)*, and
+   the studio asks two things: **private or public**, and whether to make
+   it the game's **default voice on this device**. *Delete this narration*
+   (and *Delete all my recordings*) are always there.
+5. **Public**: the reader ticks their agreement to the licence and
+   downloads the narration as one .zip: the takes under
    `<narrative>/<lang>/<narrator>/<sentence>.webm` and an `AGREEMENT.txt`
    with the narrator name and the date. Unpack it into `public/audio/` and
    run `npm run audio-manifest`.

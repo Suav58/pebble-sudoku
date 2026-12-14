@@ -247,6 +247,25 @@ export const ADDED = {
   'praise.see': 'Right pebble in a well that could take only one colour, the first time in this lesson. Row, column and bed glow in turn.',
   'praise.fits': 'Same, the second time in this lesson.',
   'praise.yes': 'Same, any later time: short, for the flow.',
+  'list.row': 'A well that could take only one colour, explained: the colours of its row are named next, one by one (list.on, list.end, list.one). Said the first two times on each kind of board, and whenever the child found the well after wrong tries.',
+  'list.tower': 'Same, its column.',
+  'list.room': 'Same, its bed.',
+  'list.new.row': 'Before the column or the bed, the first time on each kind of board: only colours not yet named follow.',
+  'list.new.tower': 'Same, when the row added no colour and the column was named.',
+  'list.new.both': 'Same, before the bed, when the row and the column were named.',
+  'list.on': 'A colour in such a list, more to come ("orange,"). The pebbles of that colour swell as it is said.',
+  'list.end': 'The last colour of a list ("and black.").',
+  'list.one': 'The only colour a row, column or bed adds ("red.").',
+  'list.left': 'The end of the explanation: the one colour left. The pebble just put in swells.',
+  'list.brilliant': 'After the very first explanation of all, once in the whole game.',
+  'list.why': 'The well was found after wrong tries in it: a question, and the explanation answers it.',
+  'why.hidden.row': 'A colour put in the one well of a row left for it, explained: the first two times on each kind of board, and after wrong tries. The row glows. The reasons follow (why.not.*), then why.here.',
+  'why.hidden.tower': 'Same, a column.',
+  'why.hidden.room': 'Same, a bed.',
+  'why.not.row': 'One reason: the wells marked are shut to the colour by a pebble of it in their row; that pebble swells.',
+  'why.not.tower': 'Same, in their column.',
+  'why.not.room': 'Same, in their bed.',
+  'why.here': 'The end: the one well left, where the pebble was put; it swells.',
 } as const;
 
 export type BaseId = keyof typeof LINES;
@@ -294,8 +313,12 @@ export function forPalette(id: LineId, p: PaletteName, lang: Lang): LineId {
 
 /** {pebble} / {Pebble}: one pebble of a colour; {pebbles} / {Pebbles} (or the English {Pebble}s): several. */
 const SLOT = /\{([Pp])ebble(s?)\}(s?)/;
+/** {colour}: a colour's name alone, as one of a list ("orange, yellow and black"). */
+const NAME_SLOT = /\{colour\}/;
+/** Where the colour comes in a text (the same place once it is filled in); 0 without one. */
+export const slotAt = (t: string) => (SLOT.exec(t) ?? NAME_SLOT.exec(t))?.index ?? 0;
 /** Whether a text has a colour slot. */
-export const hasSlot = (t: string) => SLOT.test(t);
+export const hasSlot = (t: string) => SLOT.test(t) || NAME_SLOT.test(t);
 
 /**
  * A colour said inside a sentence, one and several, in each language: the
@@ -321,6 +344,32 @@ const COLOUR_PHRASES: Record<string, Partial<Record<Lang, [string, string]>>> = 
   purple: { ru: ['пурпурный камешек', 'пурпурные камешки'], pl: ['purpurowy kamyk', 'purpurowe kamyki'], fr: ['le caillou pourpre', 'les cailloux pourpres'], es: ['la piedrecita morada', 'las piedrecitas moradas'], zh: ['紫色的小石头', '紫色的小石头'] },
 };
 
+/**
+ * A colour's name in a list of colours, after "The row has", «В ряду есть»,
+ * "W rzędzie mamy", « Dans la ligne, il y a », "En la fila vemos", "这一行里有".
+ * Russian and Polish say it as the word for a pebble would (оранжевый,
+ * pomarańczowy); French and Spanish with the article (l'orange, el naranja).
+ */
+const COLOUR_WORDS: Record<string, Partial<Record<Lang, string>>> = {
+  orange: { ru: 'оранжевый', pl: 'pomarańczowy', fr: "l'orange", es: 'el naranja', zh: '橙色' },
+  'sky blue': { ru: 'голубой', pl: 'błękitny', fr: 'le bleu ciel', es: 'el celeste', zh: '天蓝色' },
+  green: { ru: 'зелёный', pl: 'zielony', fr: 'le vert', es: 'el verde', zh: '绿色' },
+  yellow: { ru: 'жёлтый', pl: 'żółty', fr: 'le jaune', es: 'el amarillo', zh: '黄色' },
+  'dark blue': { ru: 'синий', pl: 'granatowy', fr: 'le bleu foncé', es: 'el azul oscuro', zh: '深蓝色' },
+  red: { ru: 'красный', pl: 'czerwony', fr: 'le rouge', es: 'el rojo', zh: '红色' },
+  pink: { ru: 'розовый', pl: 'różowy', fr: 'le rose', es: 'el rosa', zh: '粉色' },
+  black: { ru: 'чёрный', pl: 'czarny', fr: 'le noir', es: 'el negro', zh: '黑色' },
+  grey: { ru: 'серый', pl: 'szary', fr: 'le gris', es: 'el gris', zh: '灰色' },
+  'leaf green': { ru: 'салатовый', pl: 'jasnozielony', fr: 'le vert tendre', es: 'el verde claro', zh: '草绿色' },
+  'sea green': { ru: 'бирюзовый', pl: 'turkusowy', fr: 'le turquoise', es: 'el turquesa', zh: '湖绿色' },
+  blue: { ru: 'синий', pl: 'niebieski', fr: 'le bleu', es: 'el azul', zh: '蓝色' },
+  violet: { ru: 'фиолетовый', pl: 'fioletowy', fr: 'le violet', es: 'el violeta', zh: '紫罗兰色' },
+  purple: { ru: 'пурпурный', pl: 'purpurowy', fr: 'le pourpre', es: 'el morado', zh: '紫色' },
+};
+
+/** "orange", "pomarańczowy", "l'orange": a colour's name in a list. */
+export const colourWord = (name: string, lang: Lang) => COLOUR_WORDS[name]?.[lang] ?? name;
+
 /** Without a colour: "this pebble", "these pebbles". */
 const NO_COLOUR: Record<Lang, [string, string]> = {
   en: ['this pebble', 'these pebbles'], ru: ['этот камешек', 'эти камешки'], pl: ['ten kamyk', 'te kamyki'],
@@ -338,6 +387,7 @@ export function pebblePhrase(name: string, lang: Lang, capital = false, many = f
 
 /** A sentence with its colour slot filled (or as it is, without one). */
 export function filled(t: string, colour: string | null, lang: Lang): string {
+  if (NAME_SLOT.test(t)) return t.replace(NAME_SLOT, colour ? colourWord(colour, lang) : '…');
   const m = SLOT.exec(t);
   if (!m) return t;
   const capital = m[1] === 'P', many = m[2] === 's' || m[3] === 's';
@@ -364,6 +414,18 @@ export function takesOf(narrative: Narrative, id: LineId, lang: Lang, p: Palette
   if (!t) return [];
   if (!hasSlot(t)) return [{ key: id, text: t }];
   return colourNames(p).map(c => ({ key: withColour(id, c), text: filled(t, c, lang), colour: c }));
+}
+
+/**
+ * Everything a narration needs, in order: each sentence of a narrative in a
+ * language, and each colour sentence once for every colour of the pebbles.
+ * A sentence with a .munsell twin is said with the Okabe & Ito pebbles only;
+ * the twin with the Munsell ones.
+ */
+export function narrationTakes(narrative: Narrative, lang: Lang, p: PaletteName | 'both'): (Take & { id: LineId })[] {
+  const twin = (id: string) => (LINE_IDS as string[]).includes(`${id}.munsell`) && textIn(narrative, `${id}.munsell` as LineId, lang) !== '';
+  const needed = (id: LineId) => p === 'both' || (p === 'okabe-ito' ? !id.endsWith('.munsell') : !twin(id));
+  return LINE_IDS.filter(needed).flatMap(id => takesOf(narrative, id, lang, p).map(t => ({ ...t, id })));
 }
 
 /** Chapter names, the tour's titles and figures, in a language. */

@@ -8,12 +8,15 @@
  * the enriched narrative, only the sentences it rewrites need a new take:
  * the others are the vanilla ones.
  *
- * Where the takes go, the reader's choice:
- * - kept on this device (ownVoices.ts): the game in this browser plays
- *   them, and nothing is sent anywhere;
- * - shared with the project: the same takes packed into a .zip, with the
- *   reader's agreement to the licence, which the reader sends by their own
- *   hand. Unpacked into public/audio/, `npm run audio-manifest` lists them.
+ * The takes are kept on this device (ownVoices.ts), and nothing is sent
+ * anywhere. Once a narration is complete (every sentence of a narrative in
+ * a language), the game in this browser can use it, and the reader chooses:
+ * - private: it stays here;
+ * - public: the narration packed into a .zip, with the reader's agreement
+ *   to the licence, which the reader sends by their own hand. Unpacked into
+ *   public/audio/, `npm run audio-manifest` lists it;
+ * and whether it is the game's default voice on this device. The reader
+ * can delete the narration, or all their recordings, at any time.
  * In Chrome or Edge a developer can also write straight into a folder
  * (public/audio of the repository), which keeps manifest.json up to date.
  *
@@ -23,9 +26,9 @@
  */
 import './fonts.css';
 import './studio.css';
-import { type Lang, type LineId, type Narrative, type Take, LANGS, LINE_IDS, NARRATIVE, takesOf, textIn, vanillaText, whenSaid } from './words';
+import { type Lang, type LineId, type Narrative, type Take, LANGS, NARRATIVE, narrationTakes, textIn, vanillaText, whenSaid } from './words';
 import { type PaletteName } from './palette';
-import { ending, forgetNarrator, getTake, keepTake, ownKeys, takesOf as takesBy, zip } from './ownVoices';
+import { dropTake, ending, forgetNarrator, getTake, keepTake, ownKeys, zip } from './ownVoices';
 
 type Manifest = Record<string, Record<string, string>>;
 
@@ -37,12 +40,7 @@ interface Item extends Take { id: LineId }
  * sentence that names a colour is read whole, once for every colour of the
  * chosen pebbles: a reader never has to stitch a sentence together.
  */
-function items(): Item[] {
-  // A sentence with a .munsell twin is said with the Okabe & Ito pebbles only; the twin with the Munsell ones.
-  const twin = (id: string) => (LINE_IDS as string[]).includes(`${id}.munsell`) && textIn(narrative, `${id}.munsell` as LineId, lang) !== '';
-  const needed = (id: LineId) => pebbles === 'both' || (pebbles === 'okabe-ito' ? !id.endsWith('.munsell') : !twin(id));
-  return LINE_IDS.filter(needed).flatMap(id => takesOf(narrative, id, lang, pebbles).map(t => ({ ...t, id })));
-}
+const items = (): Item[] => narrationTakes(narrative, lang, pebbles);
 
 interface DirHandle {
   getDirectoryHandle(name: string, o?: { create?: boolean }): Promise<DirHandle>;
@@ -94,6 +92,24 @@ function done(it: Item): boolean {
   return Boolean(manifest[k]?.[it.key]) || takes.has(`${k}/${it.key}`) || own.has(`${k}/${it.key}`);
 }
 
+/** The game's own storage: the studio sets the default narrator there. */
+const GAME = 'pebble-sudoku-v1';
+
+function gameNarrator(): string {
+  try { return JSON.parse(localStorage.getItem(GAME) ?? '{}').settings?.narrator ?? ''; } catch { return ''; }
+}
+
+function setGameNarrator(name: string) {
+  try {
+    const v = JSON.parse(localStorage.getItem(GAME) ?? '{}');
+    v.settings = { ...v.settings, narrator: name };
+    localStorage.setItem(GAME, JSON.stringify(v));
+  } catch { /* private window */ }
+}
+
+/** Every take of this narration, where it is kept. */
+const narrationKeys = () => items().map(it => `${keyOf(it)}/${it.key}`);
+
 function render() {
   const all = items();
   at = Math.min(at, all.length - 1);
@@ -103,9 +119,18 @@ function render() {
   $('#st-when').textContent = `${at + 1} of ${all.length} · ${it.key} · ${when}${part}${same(it) ? ' · unchanged in the enriched narrative: the vanilla take is used' : ''}`;
   $('#st-text').textContent = it.text;
   $('#st-other').textContent = lang === 'en' ? vanillaText(it.id, 'ru') : textIn(narrative, it.id, 'en');
-  $('#st-count').textContent = reader
-    ? `${all.filter(done).length} of ${all.length} recorded in ${LANGS.find(l => l.code === lang)!.name}, ${narrative}, by “${reader}”.`
-    : 'Give yourself a narrator name first.';
+  const language = LANGS.find(l => l.code === lang)!.name;
+  const recorded = all.filter(done).length;
+  const complete = Boolean(reader) && recorded === all.length;
+  $('#st-count').textContent = !reader ? 'Give yourself a narrator name first.'
+    : complete ? `All ${all.length} recorded in ${language}, ${narrative}, by “${reader}”.`
+    : `${recorded} of ${all.length} recorded in ${language}, ${narrative}, by “${reader}”. The game uses this narration once all ${all.length} are recorded.`;
+  $('#st-finished').hidden = !complete || Boolean(dir);
+  const set = pebbles === 'both' ? 'both pebble sets' : pebbles === 'munsell' ? 'the Munsell pebbles' : 'the Okabe & Ito pebbles';
+  $('#st-finished-what').textContent = `Every sentence of the ${narrative} narration in ${language} is recorded by “${reader}”, with ${set}. The game on this device can use it now: choose “${reader}” under Language and narrator in the supervisory controls, or make it the default below.`;
+  const pub = ($('input[name="st-public"]:checked') as HTMLInputElement | null)?.value === 'public';
+  $('#st-share').hidden = !complete || !pub || Boolean(dir);
+  ($('#st-default') as HTMLInputElement).checked = Boolean(reader) && gameNarrator() === reader;
   const mine = [...own].filter(k => k.split('/')[2] === reader).length;
   $('#st-own').textContent = reader ? `${mine} take${mine === 1 ? '' : 's'} by “${reader}” kept on this device.` : '';
   ($('#st-zip') as HTMLButtonElement).disabled = !mine || !($('#st-agree') as HTMLInputElement).checked;
@@ -225,7 +250,8 @@ $('#st-reader').onchange = e => {
 };
 $('#st-agree').onchange = render;
 $('#st-zip').onclick = async () => {
-  const mine = await takesBy(reader);
+  const mine: [string, Blob][] = [];
+  for (const k of narrationKeys()) { const b = takes.get(k) ?? await getTake(k); if (b) mine.push([k, b]); }
   if (!mine.length) return;
   const day = new Date().toISOString().slice(0, 10);
   const agreement = [
@@ -246,15 +272,26 @@ $('#st-zip').onclick = async () => {
   const file = await zip([['AGREEMENT.txt', agreement], ...mine.map(([k, b]) => [`${k}.${ending(b)}`, b] as [string, Blob])]);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file);
-  a.download = `pebble-sudoku-voice-${reader}-${day}.zip`;
+  a.download = `pebble-sudoku-voice-${narrative}-${lang}-${reader}-${day}.zip`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $('#st-forget').onclick = async () => {
   if (!confirm(`Delete every recording by “${reader}” from this device? This cannot be undone.`)) return;
   await forgetNarrator(reader);
+  if (gameNarrator() === reader) setGameNarrator('');
   own = new Set(await ownKeys());
   for (const k of [...takes.keys()]) if (k.split('/')[2] === reader) takes.delete(k);
+  render();
+};
+for (const r of document.querySelectorAll('input[name="st-public"]')) (r as HTMLInputElement).onchange = render;
+$('#st-default').onchange = e => { setGameNarrator((e.target as HTMLInputElement).checked ? reader : ''); render(); };
+$('#st-delete').onclick = async () => {
+  const shared = narrative === 'enriched' ? ' The sentences it shares with the vanilla narration go with it.' : '';
+  if (!confirm(`Delete the ${narrative} narration in ${LANGS.find(l => l.code === lang)!.name} by “${reader}” from this device?${shared} This cannot be undone.`)) return;
+  for (const k of narrationKeys()) { await dropTake(k).catch(() => undefined); takes.delete(k); }
+  if (gameNarrator() === reader) setGameNarrator('');
+  own = new Set(await ownKeys());
   render();
 };
 $('#st-rec').onclick = () => { void toggleRecord(); };

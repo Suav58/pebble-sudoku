@@ -143,10 +143,23 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .well.room-below.edge-r::before { right: calc(var(--edge) * -1); }
 .well.room-alt { background: radial-gradient(circle at 50% 38%, var(--well-deep), #A39882 70%); filter: brightness(.94); }
 .well.lit { box-shadow: 0 0 0 4px var(--sun), inset 0 3px 6px rgb(0 0 0 / .2); }
+/* A well the colour being explained cannot go into. */
+.well.shut { box-shadow: 0 0 0 4px var(--no), inset 0 3px 6px rgb(0 0 0 / .2); }
 .well.target { box-shadow: 0 0 0 5px var(--moss), 0 0 18px 4px var(--sun); }
 .well.says-no .pebble { animation: no 0.5s ease-in-out 3; }
 .well.landed .pebble { animation: land .3s ease-out; }
 @keyframes no { 50% { transform: scale(1.18); filter: drop-shadow(0 0 6px var(--no)); } }
+/* Its colour is being said: the pebble grows, and its light spot with it. */
+.well .pebble { transition: scale .25s ease-out; }
+.well.swell { z-index: 2; }
+.well.swell .pebble {
+  scale: 1.4;
+  background:
+    radial-gradient(ellipse 52% 38% at 34% 28%, rgb(255 255 255 / .8), transparent 72%),
+    radial-gradient(circle at 50% 70%, rgb(0 0 0 / .18), transparent 65%),
+    var(--c);
+  box-shadow: 0 4px 8px rgb(0 0 0 / .35);
+}
 @keyframes land { from { transform: scale(1.35) translateY(-8px); } to { transform: none; } }
 .board.wave .pebble { animation: wave 1.2s ease-in-out; }
 @keyframes wave { 40% { transform: translateY(-6px); } }

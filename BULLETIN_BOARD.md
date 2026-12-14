@@ -266,3 +266,19 @@ Entry signature format: `- [YYYY-MM-DD · agent-name] short description.`
   the CSV has a `path` column. Slim text unchanged (only its *when* notes). Rich: new `start.bed`, `stone.bed`,
   `colours.8`, `names.8`, `stone.line.8` (+ Munsell twins) in six languages; `start.rooms4` no longer introduces yellow
   `colours.9` says one new colour. Every board opens with "You know these colours now: …" (owner), with Munsell twins. Drafts for native review. The tour follows the new order.
+- [2026-12-14 · claude-opus-5.5] **Quiet when away; praise that says what was done; whole narrations only** (owner,
+  after the field test). A locked screen (often still "visible" on Linux) no longer hears the five-minute greeting: the
+  window losing focus counts as away, the clock stops, and the greeting waits for someone at the screen. Rich only:
+  three unspecific praises for the whole path (*Brilliant!* after the first colour list, *proud of yourself* at the first
+  4×4 stone, the last stone); a well with one colour left is explained by its colours (new `list.*` sentences: a frame
+  recorded whole, then each colour a list take, `{colour}`, the one exception to "never stitched"; owner's choice), the
+  first two times per kind of board and after wrong tries (*How do we know…?*), then shorter, then silence once the
+  child is sure (`progress.told`, `streak > 0`). Named pebbles swell (`.well.swell`). Stones: full sentence on the first
+  two of a board, then *You crossed a stone.* `Good.`/`Great!`/quick words removed. Studio: a narration recorded here
+  joins the game only when complete for the pebbles in use; then private/public, default voice on this device, delete
+  this narration. Privacy note updated. Slim text unchanged. New ru/fr/pl/es/zh texts are drafts for native review.
+- [2026-12-14 · claude-opus-5.5] **Hidden singles explained too; the swell on the word** (owner). New `why.hidden.*`,
+  `why.not.*`, `why.here` (six languages, drafts): the pebbles that shut the other wells of the row, column or bed are
+  named one sentence each (grouped, swelling; shut wells ringed, `.well.shut`), same policy as the colour lists
+  (`progress.told` "hidden:<board>"). A said item's `on` now fires when its colour is said: speech boundary events, or
+  the slot's place in the text × the recording's length. Sentences naming one colour stay whole recordings.

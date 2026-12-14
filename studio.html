@@ -11,7 +11,7 @@
       <h1>Recording studio</h1>
       <p>Each sentence the child hears, one at a time, for your own voice to say it. Read it slowly and warmly, as to a five-year-old, with a breath of silence before and after.
         Keys: <kbd>R</kbd> record / stop, <kbd>P</kbd> play, <kbd>↓</kbd> <kbd>↑</kbd> next / previous. <a href="./">Back to the game</a></p>
-      <p class="st-note">Your recordings stay in this browser, on this device, and the game here plays them: choose your narrator name in the supervisory controls, under <em>Language and narrator</em>. Nothing is sent anywhere. To give them to Pebble Sudoku for everyone, see <em>Share with the project</em> below.</p>
+      <p class="st-note">Your recordings stay in this browser, on this device. Nothing is sent anywhere. Record every sentence of a narration, at your own pace and over as many visits as you like: the game here starts using your voice once the narration is complete, so a child never hears two voices mixed. Then you choose whether it stays private or is shared with Pebble Sudoku for every child.</p>
       <div class="studio-controls">
         <label for="st-lang">Language
           <select id="st-lang"></select>
@@ -43,7 +43,21 @@
       </div>
     </section>
 
-    <section class="st-share">
+    <section id="st-finished" class="st-finished" hidden>
+      <h2>Your narration is complete</h2>
+      <p id="st-finished-what"></p>
+      <fieldset class="studio-controls">
+        <legend>Private or public?</legend>
+        <label><input type="radio" name="st-public" value="private" checked /> Private: it stays on this device, for the children here.</label>
+        <label><input type="radio" name="st-public" value="public" /> Public: give it to Pebble Sudoku for every child who plays.</label>
+      </fieldset>
+      <div class="studio-controls">
+        <label for="st-default"><input type="checkbox" id="st-default" /> Use it as the default voice of the game on this device</label>
+        <button id="st-delete">Delete this narration</button>
+      </div>
+    </section>
+
+    <section id="st-share" class="st-share" hidden>
       <h2>Share with the project</h2>
       <p>Pebble Sudoku would be glad of your voice for every child who plays it. The recordings are then published under the
         <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> licence, credited to your narrator name.
@@ -53,8 +67,13 @@
         <label for="st-agree"><input type="checkbox" id="st-agree" /> I recorded these myself, and I agree that they are published under CC BY-SA 4.0, credited to my narrator name.</label>
       </div>
       <div class="studio-controls">
-        <button id="st-zip">Download my recordings (.zip)</button>
-        <button id="st-forget">Delete my recordings from this device</button>
+        <button id="st-zip">Download this narration (.zip)</button>
+      </div>
+    </section>
+
+    <section class="st-mine">
+      <div class="studio-controls">
+        <button id="st-forget">Delete all my recordings from this device</button>
         <span id="st-own" class="st-note"></span>
       </div>
       <details>

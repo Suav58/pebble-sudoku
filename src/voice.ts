@@ -11,20 +11,33 @@
  * the same language; a grown-up picks one. The enriched narrative uses the
  * vanilla recording of any sentence it leaves unchanged.
  *
- * Recordings made in the studio on this device (ownVoices.ts) join them:
- * the game in this browser plays them as any other narrator's.
+ * Recordings made in the studio on this device (ownVoices.ts) join them
+ * once a narration is whole: every sentence, with the pebbles in use. The
+ * game then plays them as any other narrator's; a narration half recorded
+ * is never mixed with another voice.
  *
  * Browser voices are unreliable: Chrome on Linux has none unless
  * speech-dispatcher is installed, and some embedded pages refuse speech.
  */
-import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, text, vanillaText, withColour } from './words';
+import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, narrationTakes, slotAt, text, vanillaText, withColour } from './words';
+import type { PaletteName } from './palette';
 import { getTake, ownKeys } from './ownVoices';
 
 /** "<narrative>/<lang>/<narrator>" → sentence → file under audio/. */
 export type Manifest = Record<string, Record<string, string>>;
 
-/** A sentence from the catalogue, one with a colour in its slot, or a clip such as a child's own name. */
-export type Said = LineId | { line: LineId; colour: string | null } | { clip: string };
+/**
+ * A sentence from the catalogue, one with a colour in its slot, or a clip
+ * such as a child's own name. `on` runs as the colour is said (as the
+ * sentence starts, when it names none): its pebbles swell just then.
+ */
+export type Said = LineId | { line: LineId; colour: string | null; on?: () => void } | { clip: string };
+
+/** "The row has", "orange,": what a list of colours goes on from, said close to what follows. */
+const goesOn = (item: Said) => /^list\.(row|tower|room|on)$/.test(idOf(item));
+/** A colour in such a list: "orange,", "and black.", or the only one, "red.". */
+const listed = (item: Said) => /^list\.(on|end|one)$/.test(idOf(item));
+const idOf = (item: Said) => (typeof item === 'string' ? item : 'line' in item ? item.line : '');
 
 let enabled = true;
 let manifest: Manifest = {};
@@ -32,6 +45,8 @@ let manifest: Manifest = {};
 let narrator = '';
 let playing: HTMLAudioElement | null = null;
 let queue: { items: Said[]; lang: Lang; done: () => void } | null = null;
+/** The breath after the sentence being said, in ms: short inside a list of colours. */
+let breath = 350;
 
 /** The browser voice chosen for each language, by name; none: the first that fits. */
 let synthChoice: Partial<Record<Lang, string>> = {};
@@ -58,6 +73,14 @@ const ownUrls = new Map<string, string>();
 let here = new Set<string>();
 
 export const recordedHere = (name: string) => here.has(name);
+
+/** The pebbles in use: a narration is whole when it has their colour sentences. */
+let pebbleSet: PaletteName = 'okabe-ito';
+export function setPebbles(p: PaletteName) { pebbleSet = p; }
+
+/** Every sentence of the narrative in this language, recorded by this narrator. */
+export const whole = (lang: Lang, name: string) =>
+  narrationTakes(NARRATIVE, lang, pebbleSet).every(t => fileFor(t.key, lang, name));
 
 export async function loadManifest(): Promise<void> {
   let m: Manifest = {};
@@ -87,10 +110,10 @@ function normalise(m: Manifest): Manifest {
 
 export function setNarrator(name: string) { narrator = name; }
 
-/** The narrators who recorded anything in this language. */
+/** The narrators who recorded this language; one recorded on this device, once the narration is whole. */
 export function narrators(lang: Lang): string[] {
   const names = Object.keys(manifest).filter(k => k.split('/')[1] === lang && Object.keys(manifest[k]).length).map(k => k.split('/')[2]);
-  return [...new Set(names)];
+  return [...new Set(names)].filter(n => !here.has(n) || whole(lang, n));
 }
 
 function who(lang: Lang): string {
@@ -144,12 +167,16 @@ function next(): void {
   if (!q.items.length) { queue = null; q.done(); return; }
   const item = q.items.shift()!;
   const name = who(q.lang);
+  breath = goesOn(item) && q.items.length && listed(q.items[0]) ? 60 : 350;
   if (typeof item === 'object' && 'line' in item) {
     // A sentence with a colour is recorded whole, once for every colour; else the voice says it.
-    const whole = filled(text(item.line, q.lang), item.colour, q.lang);
-    const file = name && item.colour ? fileFor(withColour(item.line, item.colour), q.lang, name) : undefined;
-    if (file) { play(file, q, () => synth(whole, q)); return; }
-    synth(whole, q);
+    const raw = text(item.line, q.lang);
+    const whole = filled(raw, item.colour, q.lang);
+    const c = item.on ? cue(item.on, slotAt(raw), whole.length) : undefined;
+    // (Without a colour, the sentence's own recording: a slot left empty has none.)
+    const file = name ? fileFor(item.colour ? withColour(item.line, item.colour) : item.line, q.lang, name) : undefined;
+    if (file) { play(file, q, () => synth(whole, q, c), c); return; }
+    synth(whole, q, c);
     return;
   }
   const file = typeof item === 'string' && name ? fileFor(item, q.lang, name) : undefined;
@@ -158,16 +185,29 @@ function next(): void {
   synth(text(item as LineId, q.lang), q);
 }
 
+/** Something to do as a sentence reaches its colour: at `at` of its `length` characters. Done once. */
+interface Cue { at: number; length: number; fire: () => void }
+
+function cue(on: () => void, at: number, length: number): Cue {
+  let done = false;
+  return { at, length, fire: () => { if (!done) { done = true; on(); } } };
+}
+
+/** The cue, as far into something `seconds` long as its colour is into the text. */
+const cueIn = (c: Cue, seconds: number) => {
+  if (!c.at) c.fire(); else setTimeout(c.fire, (c.at / Math.max(1, c.length)) * seconds * 1000);
+};
+
 /** One recording (a file of the manifest, or a clip's URL); when it cannot be played, `fallBack`. */
-function play(file: string, q: NonNullable<typeof queue>, fallBack: () => void): void {
+function play(file: string, q: NonNullable<typeof queue>, fallBack: () => void, c?: Cue): void {
   if (file.startsWith(LOCAL)) {
     const k = file.slice(LOCAL.length);
-    if (ownUrls.has(k)) { play(ownUrls.get(k)!, q, fallBack); return; }
+    if (ownUrls.has(k)) { play(ownUrls.get(k)!, q, fallBack, c); return; }
     void getTake(k).then(b => {
       if (queue !== q) return;
       if (!b) { fallBack(); return; }
       ownUrls.set(k, URL.createObjectURL(b));
-      play(ownUrls.get(k)!, q, fallBack);
+      play(ownUrls.get(k)!, q, fallBack, c);
     });
     return;
   }
@@ -176,12 +216,14 @@ function play(file: string, q: NonNullable<typeof queue>, fallBack: () => void):
   playing = a;
   let fellBack = false;
   const fail = () => { if (!fellBack && queue === q) { fellBack = true; fallBack(); } };
-  a.onended = () => { if (queue === q) setTimeout(next, 350); };
+  a.onended = () => { if (queue === q) setTimeout(next, breath); };
+  // A recording's words are spread over it about as its letters are over the text.
+  if (c) a.onplaying = () => cueIn(c, Number.isFinite(a.duration) ? a.duration : c.length * 0.07);
   a.onerror = fail;
   a.play().catch(fail);
 }
 
-function synth(said: string, q: NonNullable<typeof queue>): void {
+function synth(said: string, q: NonNullable<typeof queue>, c?: Cue): void {
   // Some browsers never end an utterance they cannot say (no voices): move
   // on after a generous reading time all the same. Once the voice has
   // started, wait for its end instead: a slow voice (Piper loads its model
@@ -190,6 +232,8 @@ function synth(said: string, q: NonNullable<typeof queue>): void {
   const go = (after: number) => { if (!moved && queue === q) { moved = true; setTimeout(next, after); } };
   const reading = 2500 + said.length * 110;
   setTimeout(() => { if (!started) go(0); }, reading);
+  // No voice at all: the pebbles still swell, while the words are on screen.
+  if (c) setTimeout(() => { if (!started && queue === q) c.fire(); }, 1500);
   setTimeout(() => go(0), 4 * reading + 15000);
   try {
     const s = window.speechSynthesis;
@@ -199,8 +243,13 @@ function synth(said: string, q: NonNullable<typeof queue>): void {
     const v = fits.find(x => x.name === synthChoice[q.lang]) ?? fits[0];
     if (v) u.voice = v;
     u.rate = 0.82;
-    u.onstart = () => { started = true; };
-    u.onend = () => go(250);
+    u.onstart = () => {
+      started = true;
+      // The voice says which word it has reached; an estimate stands in where it does not.
+      if (c) cueIn(c, (said.length * 0.075) / u.rate);
+    };
+    if (c) u.onboundary = e => { if (e.charIndex >= c.at) c.fire(); };
+    u.onend = () => go(breath === 350 ? 250 : 0);
     u.onerror = () => go(0);
     // Chrome drops an utterance spoken in the same tick as cancel().
     // …and something else may have been said meanwhile: then this one is not.

@@ -25,6 +25,16 @@ describe('colours said inside a sentence', () => {
     }
   });
 
+  it('names every colour of both pebble sets alone, for a list, in every language', () => {
+    expect(filled('and {colour}.', 'sky blue', 'en')).toBe('and sky blue.');
+    expect(filled('et {colour}.', 'orange', 'fr')).toBe("et l'orange.");
+    expect(filled('和{colour}。', 'black', 'zh')).toBe('和黑色。');
+    for (const lang of langs) for (const c of colourNames('both')) {
+      const t = filled('{colour}', c, lang);
+      if (lang !== 'en') expect(`${lang} ${c}: ${t}`).not.toBe(`${lang} ${c}: ${c}`);
+    }
+  });
+
   it('says "this pebble" or "these pebbles" without a colour', () => {
     expect(filled('{Pebble}s in the bed', null, 'en')).toBe('These pebbles in the bed');
     expect(filled('{Pebbles} w grządce', null, 'pl')).toBe('Te kamyki w grządce');

@@ -53,8 +53,8 @@ import { type Attempt, type Limits, type PaceSignal, type Progress, type Progres
 import { type PaletteName, palette, pebble } from './palette';
 import type { Puzzle } from './puzzle';
 import { rng } from './random';
-import { type Move, type Technique, findMoves } from './solver';
-import { type Said, browserVoices, clack, loadManifest, narrators, recordedCount, recordedHere, setNarrator, setSynthVoices, setVoice, speak, synthVoiceNames } from './voice';
+import { type Move, type Technique, candidates, findMoves } from './solver';
+import { type Said, browserVoices, clack, loadManifest, narrators, recordedCount, recordedHere, setNarrator, setPebbles, setSynthVoices, setVoice, speak, synthVoiceNames } from './voice';
 import { type Lang, type LineId, LANGS, LINE_IDS, NARRATIVE, filled, forPalette, has, hasSlot, labels, text, variant } from './words';
 import { PRIVACY_NOTE } from './privacy';
 
@@ -128,6 +128,7 @@ let progress = guest;
 let current: Child | null = null;
 setVoice(settings.voice);
 setNarrator(settings.narrator);
+setPebbles(settings.palette);
 setSynthVoices(settings.synthVoice);
 document.documentElement.lang = settings.lang;
 
@@ -264,7 +265,7 @@ function talk(...items: Said[]): Promise<void> {
   const lines = items.flatMap(x => (typeof x === 'string' ? [{ id: x, t: text(x, settings.lang) }] : 'line' in x ? [{ id: x.line, t: filled(text(x.line, settings.lang), x.colour, settings.lang) }] : []));
   const ids = lines.map(x => x.id);
   lastSaid = items;
-  $('#bubble-text').textContent = lines.map(x => x.t).join(' ');
+  $('#bubble-text').textContent = shown(lines);
   $('#bubble-text').dataset.ids = ids.join(' ');
   const b = $('#bubble');
   b.classList.remove('pop');
@@ -279,6 +280,19 @@ function talk(...items: Said[]): Promise<void> {
     if (round) round.lastAction = Math.max(round.lastAction, performance.now());
   });
   return (saying = p);
+}
+
+/**
+ * The words on screen. A list of colours reads as one sentence: "The row has
+ * orange, yellow and black." (no comma before the last; in Chinese no spaces).
+ */
+function shown(lines: { id: LineId; t: string }[]): string {
+  const zh = settings.lang === 'zh';
+  return lines.map((x, j) => {
+    const t = x.id === 'list.on' && lines[j + 1]?.id === 'list.end' ? x.t.replace(/[,、]$/, '') : x.t;
+    const joined = j > 0 && /^list\.(on|end|one)$/.test(x.id);
+    return (j === 0 ? '' : zh && joined ? '' : ' ') + t;
+  }).join('');
 }
 
 let saying: Promise<void> = Promise.resolve();
@@ -314,9 +328,12 @@ async function quiet(): Promise<void> {
 
 const lesson = () => LESSONS[progress.lesson];
 
-/** A sentence about pebble k: its colour goes into the sentence's slot, if it has one. */
-function about(id: LineId, k: number): Said {
-  return hasSlot(text(id, settings.lang)) ? { line: id, colour: pebble(settings.palette, k).name } : id;
+/**
+ * A sentence about pebble k: its colour goes into the sentence's slot, if
+ * it has one. `on`: what to do as the colour is said (its pebbles swell).
+ */
+function about(id: LineId, k: number, on?: () => void): Said {
+  return hasSlot(text(id, settings.lang)) ? { line: id, colour: pebble(settings.palette, k).name, ...(on ? { on } : {}) } : id;
 }
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
@@ -633,7 +650,10 @@ async function placeAt(i: number, from?: DOMRect) {
   const target = cellEl(i).getBoundingClientRect();
   r.busy = true;
   if (r.puzzle.solution[i] === k) {
-    const move = findMoves(s, r.cells).find(m => m.cell === i);
+    // A well can be found more than one way: the lesson's own idea first, then the one colour that fits.
+    const easiest = findMoves(s, r.cells).find(m => m.cell === i);
+    const move: Move | undefined = easiest && easiest.technique !== lesson().focus && candidates(s, r.cells, i).length === 1
+      ? { cell: i, value: k, technique: 'naked' } : easiest;
     if (start) await fly(k, start, target, false);
     r.busy = false;
     if (round !== r) return;
@@ -645,7 +665,8 @@ async function placeAt(i: number, from?: DOMRect) {
     cellEl(i).classList.add('landed');
     if (isComplete(s, r.cells)) { finish(); return; }
     r.tries.push({ t: performance.now(), ok: true });
-    if (!touring && move?.technique === 'naked' && has('praise.see', settings.lang)) praiseWell(i, k);
+    if (!touring && move?.technique === 'naked' && has('list.row', settings.lang)) praiseWell(i, k);
+    else if (!touring && move && has('list.row', settings.lang)) praiseIdea(move, k);
     else if (!touring && move && (move.technique !== 'full-house' || Math.random() < 0.3) && Math.random() < 0.55) talk(about(variant(`praise.${ideaOf(move.technique)}`), k));
     maybeIntroduce();
     return;
@@ -703,22 +724,151 @@ function whyNot(r: Round, i: number, k: number, kind: UnitKind, index: number): 
   return [`no.but.${name}.${unitName(needs[0])}` as LineId];
 }
 
-/** Naked singles found: the praise grows shorter as they grow familiar, lesson by lesson. */
+/**
+ * The child is sure of this lesson: a garden of it without slips. Then the
+ * rich narrative says less: a pebble put in right gets only its click.
+ */
+const sure = () => progress.streak > 0;
+/** Whether the child was sure of the lesson before the garden just finished. */
+let wasSure = false;
+
+/** "4x4": a kind of board, for what has been told on it. */
+const boardKind = (s: Shape) => `${s.rows}x${s.cols}`;
+
+function tell(key: string) {
+  progress = { ...progress, told: { ...progress.told, [key]: (progress.told?.[key] ?? 0) + 1 } };
+}
+
+/** The right pebbles put in this garden, by idea: the praise for each is said twice at most. */
+let ideaPraise = { round: null as Round | null, said: new Map<string, number>() };
+
+/**
+ * Rich: the praise for an idea, specific and short, while the child is not
+ * yet sure of the lesson. A colour put in the one well of a row, column or
+ * bed left for it is explained instead, as a well with one colour is: the
+ * first two times on each kind of board, and after wrong tries.
+ */
+function praiseIdea(m: Move, k: number) {
+  if (!round) return;
+  const t = m.technique;
+  if ((t === 'hidden-box' || t === 'hidden-line') && m.unit) {
+    const key = `hidden:${boardKind(round.puzzle.shape)}`;
+    const unsure = (round.triesAt.get(m.cell) ?? 0) > 0;
+    if ((progress.told?.[key] ?? 0) < 2 || unsure) {
+      tell(key);
+      talk(...(unsure ? [about('list.why', k)] : []), ...onlyPlace(round, m.cell, k, m.unit));
+      return;
+    }
+  }
+  if (sure()) return;
+  if (ideaPraise.round !== round) ideaPraise = { round, said: new Map() };
+  const idea = ideaOf(t), n = ideaPraise.said.get(idea) ?? 0;
+  if (n >= 2) return;
+  ideaPraise.said.set(idea, n + 1);
+  talk(about(variant(`praise.${idea}`), k));
+}
+
+/** Naked singles found in this lesson without the colours named: "Row, column, bed…", then "Yes!". */
 let wellPraise = { lesson: '', n: 0 };
 
-/** "You looked at the row, the column and the bed…": each glows as it is named. */
+/**
+ * A well that could take only one colour, filled. The first two times on
+ * each kind of board, and whenever the child found it only after wrong
+ * tries ("How do we know it is the sky blue pebble?"), the colours are
+ * named: those of its row, then those of its column not named yet, then
+ * those of its bed, and the one left. Each colour's pebbles swell as it is
+ * said. Later: "Row, column, bed… only sky blue fits", then "Sky blue?
+ * Yes!", and nothing once the child is sure of the lesson.
+ */
 function praiseWell(i: number, k: number) {
   if (!round) return;
-  const s = round.puzzle.shape;
+  const r = round, s = r.puzzle.shape;
+  const key = `well:${boardKind(s)}`;
+  const told = progress.told?.[key] ?? 0;
+  const unsure = (r.triesAt.get(i) ?? 0) > 0;
+  if (told < 2 || unsure) {
+    const first = !progress.told?.brilliant && !unsure;
+    tell(key);
+    if (first) tell('brilliant');
+    talk(...(unsure ? [about('list.why', k)] : []), ...colourList(r, i, k, told === 0), ...(first ? ['list.brilliant' as LineId] : []));
+    return;
+  }
+  if (sure()) return;
   const l = lesson().id;
   if (wellPraise.lesson !== l) wellPraise = { lesson: l, n: 0 };
   const n = wellPraise.n++;
-  const id: LineId = n === 0 ? 'praise.see' : n === 1 ? 'praise.fits' : 'praise.yes';
-  talk(about(id, k));
-  if (n < 2) {
+  talk(about(n === 0 ? 'praise.fits' : 'praise.yes', k));
+  if (n === 0) {
     const parts = ([['row', rowOf(s, i)], ['col', colOf(s, i)], ['box', boxOf(s, i)]] as [UnitKind, number][]).filter(([u]) => u !== 'box' || s.boxH > 0);
     parts.forEach(([u, x], t) => setTimeout(() => spotlight(unitCells(s, u, x), 'lit', 1400), 600 + t * 1200));
   }
+}
+
+/**
+ * "The row has orange, yellow and black. Now I will name only the colours
+ * that are not in the row. The column has red and grey. … Only sky blue is
+ * left." Each part glows or swells as it is said. `note`: say which
+ * colours are left out (the first time on a kind of board).
+ */
+function colourList(r: Round, i: number, k: number, note: boolean): Said[] {
+  const s = r.puzzle.shape;
+  const name = (c: number) => pebble(settings.palette, c).name;
+  const mine = ([['row', rowOf(s, i)], ['col', colOf(s, i)], ['box', boxOf(s, i)]] as [UnitKind, number][])
+    .filter(([u]) => (u === 'box' ? s.boxH > 0 : u === 'row' ? s.cols === s.n : s.rows === s.n));
+  const named = new Set<number>([k]);
+  const before: UnitKind[] = [];
+  const out: Said[] = [];
+  for (const [u, x] of mine) {
+    const cells = unitCells(s, u, x).filter(c => c !== i && r.cells[c]);
+    const colours = [...new Set(cells.map(c => r.cells[c]))].filter(c => !named.has(c));
+    if (!colours.length) continue;
+    if (note && before.length) out.push(before.length === 2 ? 'list.new.both' : before[0] === 'row' ? 'list.new.row' : 'list.new.tower');
+    out.push({ line: `list.${unitName(u)}` as LineId, colour: null, on: () => spotlight(unitCells(s, u, x), 'lit', 2200) });
+    colours.forEach((c, j) => out.push({
+      line: colours.length === 1 ? 'list.one' : j === colours.length - 1 ? 'list.end' : 'list.on',
+      colour: name(c),
+      on: () => swell(cells.filter(w => r.cells[w] === c)),
+    }));
+    for (const c of colours) named.add(c);
+    before.push(u);
+  }
+  out.push(about('list.left', k, () => swell([i])));
+  return out;
+}
+
+/**
+ * "Where can the sky blue pebble go in this bed? Not here: the sky blue
+ * pebble is already in this column. Not here: … in this row. Only one well
+ * is left. The sky blue pebble goes here." Each pebble that shuts wells
+ * swells as it is named, and the wells it shuts are marked; one sentence
+ * for all the wells one pebble shuts.
+ */
+function onlyPlace(r: Round, i: number, k: number, u: { kind: UnitKind; index: number }): Said[] {
+  const s = r.puzzle.shape;
+  const unit = unitCells(s, u.kind, u.index);
+  let left = unit.filter(c => c !== i && !r.cells[c]);
+  const out: Said[] = [about(`why.hidden.${unitName(u.kind)}` as LineId, k, () => spotlight(unit, 'lit', 2600))];
+  const others = units(s).filter(v => v.kind !== u.kind);
+  while (left.length) {
+    let best: { kind: UnitKind; by: number; shut: number[] } | null = null;
+    for (const v of others) {
+      const by = v.cells.find(c => c !== i && r.cells[c] === k);
+      if (by === undefined) continue;
+      const shut = left.filter(c => v.cells.includes(c));
+      if (shut.length > (best?.shut.length ?? 0)) best = { kind: v.kind, by, shut };
+    }
+    if (!best) break;
+    const { kind, by, shut } = best;
+    out.push(about(`why.not.${unitName(kind)}` as LineId, k, () => { spotlight(shut, 'shut', 2400); swell([by], 2400); }));
+    left = left.filter(c => !shut.includes(c));
+  }
+  out.push(about('why.here', k, () => swell([i])));
+  return out;
+}
+
+/** The pebbles in these wells grow and shine for a moment: their colour is being said. */
+function swell(cells: number[], ms = 1300) {
+  spotlight(cells, 'swell', ms);
 }
 
 /** Racing: of the last five tries, three or more wrong, all within ten seconds. */
@@ -780,8 +930,14 @@ function lookHere(i?: number) {
     if (round.hints <= 2 && has(why, settings.lang)) {
       spotlight(unit, 'lit', 9000);
       spotlight([m.cell], 'target', 9000);
-      if (m.technique !== 'full-house') { spotlight(blockers(s, round.cells, unit, m), 'says-no', 9000); callPile(m.value, 9000); }
-      talk(about(why, m.value));
+      let no: number[] = [];
+      if (m.technique !== 'full-house') {
+        no = blockers(s, round.cells, unit, m);
+        spotlight(no, 'says-no', 9000);
+        callPile(m.value, 9000);
+      }
+      // "The sky blue pebbles in the rows and columns…": they swell as they are named.
+      talk(about(why, m.value, no.length ? () => swell(no, 2400) : undefined));
       return;
     }
     spotlight(unit, 'lit', 5000);
@@ -933,6 +1089,7 @@ function finish() {
   };
   const before = progress.lesson;
   const signal = walking() ? null : paceSignal({ ...progress, history: recent }, attempt, round.raced);
+  wasSure = sure();
   const r = record(progress, attempt);
   progress = r.progress;
   recent = [...recent, attempt].slice(-5);
@@ -999,9 +1156,12 @@ let hurried = 0;
 function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = lesson()) {
   const short = hurried >= 2;
   const s = round?.puzzle.shape;
-  // A line, in the enriched narrative: "Great! The orange pebble was missing, and you found it!"
+  // A line, in the rich narrative: "The orange pebble was missing, and you found it." Its praise is
+  // specific or none: nothing on a line once the child is sure of it, and no "Good!" for going on quickly.
   const last = round?.lastPut;
-  const lines: Said[] = [short ? variant('quick') : s?.rows === 1 && last && has('found', settings.lang) ? about('found', last) : variant('done')];
+  const rich = has('list.row', settings.lang);
+  const lines: Said[] = rich && s?.rows === 1 && last ? (wasSure ? [] : [about('found', last)])
+    : short ? (rich ? [] : [variant('quick')]) : [variant('done')];
   let magic = false, lookBack = false;
   for (const e of events) {
     // What is new is said in full all the same: a stone, a chapter, an old game.
@@ -1019,10 +1179,18 @@ function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = 
   setTimeout(() => (magic ? pebbleMagic(() => showNext(next), magicLine) : showNext(next)), short ? 600 : 2200);
 }
 
-/** "You crossed a stone!": in the enriched narrative, with how far: a line of five, a bed, a garden. */
+/**
+ * "You crossed a stone!": in the rich narrative, the first two stones of a
+ * board say what the child now manages (a line of five, a bed, a garden);
+ * later ones on the same board only "You crossed a stone."
+ */
 function stoneLine(l: Lesson): LineId {
-  const first4 = LESSONS.find(x => x.shape.rows === 4);
-  const ids: LineId[] = [`stone.line.${l.shape.n}` as LineId, 'stone.square', isBed(l) ? 'stone.bed' : l === first4 ? 'stone.rooms4.first' : 'stone.rooms4', 'stone.rooms6', 'stone.garden'];
+  const i = LESSONS.indexOf(l);
+  const same = (x: Lesson) => x.chapter === l.chapter && x.shape.rows === l.shape.rows && x.shape.cols === l.shape.cols;
+  let start = i;
+  while (start > 0 && same(LESSONS[start - 1])) start--;
+  if (i - start >= 2) return 'stone';
+  const ids: LineId[] = [`stone.line.${l.shape.n}` as LineId, 'stone.square', isBed(l) ? 'stone.bed' : i === start ? 'stone.rooms4.first' : 'stone.rooms4', 'stone.rooms6', 'stone.garden'];
   const id = ids[l.chapter];
   return has(id, settings.lang) ? id : 'stone';
 }
@@ -1211,7 +1379,7 @@ let unsaved = 0;
 setInterval(() => {
   const now = performance.now();
   // Only time with hands on the game counts: a minute without a touch stops the clock.
-  if (round && !round.finished && !document.hidden && !held() && Date.now() - lastTouch < 60000) {
+  if (round && !round.finished && atScreen() && !held() && Date.now() - lastTouch < 60000) {
     const dt = now - round.lastTick;
     round.activeMs += dt;
     if (!walking() && !touring) {
@@ -1223,8 +1391,7 @@ setInterval(() => {
   if (round) round.lastTick = now;
   $('#board').classList.toggle('idle', !!round && !round.finished && !round.busy && round.held > 0 && now - round.lastAction > 2500);
   // Five minutes without a touch: someone else may be here now.
-  if (round && !walking() && !touring && !asking && !document.hidden && settings.remember
-    && Date.now() - lastTouch > 5 * 60000 && $('#grownups').hidden) void login();
+  if (atScreen() && longAway()) void login();
   // Fifteen: the guest is forgotten.
   if (!current && !walking() && !touring && lastTouch > guestForgotAt && Date.now() - lastTouch > GUEST_FORGET_MS) guestGone();
 }, 500);
@@ -1253,9 +1420,22 @@ function guestGone() {
   started = false;
   hello.hidden = false;
 }
+/**
+ * The window has the screen: shown, and not behind a lock screen or another
+ * window. A locked screen often leaves the page "visible" (Linux), but the
+ * window loses focus all the same; a touch or a key gives it back.
+ */
+let away = false;
+const atScreen = () => !document.hidden && !away;
+/** Five minutes without a touch, in a game, with no grown-up in the panel. */
+const longAway = () => !!round && !walking() && !touring && !asking && settings.remember
+  && Date.now() - lastTouch > 5 * 60000 && $('#grownups').hidden;
+window.addEventListener('blur', () => { away = true; });
+// Back at the screen after a long while: now there is someone to greet.
+window.addEventListener('focus', () => { away = false; if (longAway() && !document.hidden) void login(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepGuestInTab(); });
-document.addEventListener('pointerdown', () => { lastTouch = Date.now(); $('#board').classList.remove('idle'); }, true);
-document.addEventListener('keydown', () => { lastTouch = Date.now(); }, true);
+document.addEventListener('pointerdown', () => { away = false; lastTouch = Date.now(); $('#board').classList.remove('idle'); }, true);
+document.addEventListener('keydown', () => { away = false; lastTouch = Date.now(); }, true);
 
 // ---------- the supervisor ----------
 
@@ -1708,7 +1888,7 @@ function wireGrownups() {
     renderGrownups();
   };
   $('#gu-pin-clear').onclick = () => { settings.pin = null; save(); renderGrownups(); };
-  $('#gu-palette').onchange = e => { settings.palette = (e.target as HTMLSelectElement).value as PaletteName; save(); renderBoard(); renderJar(); };
+  $('#gu-palette').onchange = e => { settings.palette = (e.target as HTMLSelectElement).value as PaletteName; setPebbles(settings.palette); save(); renderBoard(); renderJar(); renderNarrators(); };
   $('#gu-dots').onchange = e => { settings.dots = (e.target as HTMLInputElement).checked; save(); renderBoard(); renderJar(); };
   $('#gu-lang').onchange = e => {
     settings.lang = (e.target as HTMLSelectElement).value as Lang;
@@ -2135,6 +2315,14 @@ renderPath();
 renderScore();
 $('#hello-privacy').innerHTML = PRIVACY_NOTE;
 void loadManifest();
+// The studio made a narration recorded here the default on this device.
+window.addEventListener('storage', e => {
+  if (e.key !== STORE) return;
+  try {
+    const n = JSON.parse(e.newValue ?? '{}').settings?.narrator;
+    if (typeof n === 'string' && n !== settings.narrator) { settings.narrator = n; setNarrator(n); }
+  } catch { /* not ours */ }
+});
 // Back from the studio: what was just recorded can be chosen and heard.
 window.addEventListener('focus', () => {
   void loadManifest().then(() => { if (!$('#grownups').hidden) { renderNarrators(); renderVoices(); } });
@@ -2191,7 +2379,7 @@ if (deep && location.hash.length > 1) {
   started = true;
   hello.hidden = true;
   if (deep[2]) settings.dots = true;
-  if (deep[3]) settings.palette = 'munsell';
+  if (deep[3]) { settings.palette = 'munsell'; setPebbles('munsell'); }
   const at = deep[1] ? Math.min(LESSONS.length - 1, Number(deep[1])) : null;
   if (deep[4] === 'tour') {
     void startTour('hello');

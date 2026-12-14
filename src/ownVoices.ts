@@ -45,6 +45,8 @@ export async function takesOf(narrator: string): Promise<[string, Blob][]> {
   return out;
 }
 
+export const dropTake = (key: string) => takes('readwrite', s => s.delete(key));
+
 export async function forgetNarrator(narrator: string) {
   for (const k of (await ownKeys()).filter(k => k.split('/')[2] === narrator)) await takes('readwrite', s => s.delete(k));
 }

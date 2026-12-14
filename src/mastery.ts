@@ -76,6 +76,13 @@ export interface Progress {
   inChapter?: { chapter: number; rounds: number };
   /** The day the child was last asked about the pace. */
   paceAsked?: string;
+  /**
+   * How often the rich narrative has explained something to this child, so
+   * that it says less once it has been said: "well:4x4" the colours named
+   * for a well that could take only one colour, on a 4×4 board; "brilliant"
+   * the one "Brilliant!" of the whole game.
+   */
+  told?: Record<string, number>;
   /** The child's own seconds per well, per board size n (moving average). */
   pace: Record<number, number>;
   history: Attempt[];

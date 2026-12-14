@@ -44,7 +44,8 @@ async function fill() {
     await page.click(`#board .well[data-i="${move.hole}"]`);
     await wait(700);
   }
-  await page.waitForSelector('#next:not([hidden])', { timeout: 10000 });
+  // Pebble magic, when a lesson ends the board's run, comes before the forward pebble.
+  await page.waitForSelector('#next:not([hidden])', { timeout: 30000 });
 }
 /** Tap the forward pebble the moment it shows, while the praise is still being said. */
 async function hurry() {
