@@ -268,7 +268,11 @@ The panel folds into sections:
   that language (or the browser's voice). The computer voice, for sentences
   nobody has recorded, when the browser offers several for the language
   (on Linux these come from speech-dispatcher; Piper voices sound natural).
-  Pebble colours, dots.
+  Pebble colours, dots. *A picture at each stone crossed*: none (the
+  default) or one of twelve children, the same watercolour of a child
+  stepping onto the path. Chosen, it
+  shows at every stone, 350 ms in, 200 ms held, 900 ms out, over the garden
+  but never taking a tap, in both narratives alike.
 - **Lessons:** *Put one pebble in* (counted as help), *Walk through the
   lessons* (`#walk`, or `#l40walk`, at the end of the address), *Watch the
   tour*.
@@ -610,5 +614,7 @@ the browser they were made in (see *Privacy* in the supervisory controls).
 - **Mathematics**: Felgenhauer & Jarvis, *Mathematics of Sudoku I* (2005);
   Russell & Jarvis, *Mathematics of Sudoku II* (2006); Berthier, *The
   Hidden Logic of Sudoku*.
+- **Pictures** (`public/avatars/`, at the stones): first sketches made with
+  Gemini on Antigravity, for Suav.
 - **Colours**: Okabe & Ito, *Color Universal Design* (2002, extended);
   Munsell.

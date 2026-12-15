@@ -25,6 +25,7 @@
 
     <section class="garden">
       <div id="board" class="board"></div>
+      <img id="stone-picture" class="stone-picture" alt="" hidden />
       <button id="next" class="next" hidden aria-label="Next garden">
         <span class="pebble big" style="--c: #5E7D4A"></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z" /></svg>
@@ -199,6 +200,10 @@
           </label>
           <label for="gu-dots"><input type="checkbox" id="gu-dots" /> Dots on pebbles</label>
         </div>
+        <fieldset id="gu-avatars" class="gu-avatars">
+          <legend>A picture at each stone crossed</legend>
+          <label><input type="radio" name="gu-avatar" value="0" /> None</label>
+        </fieldset>
       </details>
 
       <details id="gu-sec-lessons">

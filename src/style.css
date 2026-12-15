@@ -402,3 +402,16 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .next.waiting { animation: none; opacity: .6; }
 /* OK: dark marine blue. */
 #pin-ok, #lookback-ok { background: #1F3A5F; border-color: #1F3A5F; color: #F4F0E8; }
+
+/* A stone crossed: the chosen picture over the garden, never in the way of a tap. */
+.stone-picture {
+  position: fixed; left: 50%; top: 50%; translate: -50% -50%; z-index: 20;
+  width: min(92vw, 720px); aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 18px; box-shadow: 0 8px 30px rgb(0 0 0 / .25);
+  pointer-events: none; opacity: 0;
+}
+.gu-avatars { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 10px 0 0; }
+.gu-avatars legend { padding: 0; margin-bottom: 6px; }
+.gu-avatars label { display: flex; align-items: center; gap: 4px; }
+.gu-avatars img { width: 60px; aspect-ratio: 3 / 4; object-fit: cover; object-position: 28% 40%; border-radius: 8px; border: 3px solid transparent; }
+.gu-avatars input:checked + img { border-color: var(--moss); }

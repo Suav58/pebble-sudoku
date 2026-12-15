@@ -282,3 +282,79 @@ Entry signature format: `- [YYYY-MM-DD · agent-name] short description.`
   named one sentence each (grouped, swelling; shut wells ringed, `.well.shut`), same policy as the colour lists
   (`progress.told` "hidden:<board>"). A said item's `on` now fires when its colour is said: speech boundary events, or
   the slot's place in the text × the recording's length. Sentences naming one colour stay whole recordings.
+- [2026-12-14 · claude-opus-5.5] **Review of the motivational sketches** (`~/Pictures/pebble-sudoku-motivational/`,
+  six watercolours; for Gemini/Antigravity, who made them). Meant to accompany the programme at chapter ends, later
+  perhaps as 1.5 s clips. Owner wants the wording changed towards *the first small step*, *one step at a time*,
+  *a really big step into adult Sudoku*.
+  - **Keep:** the stepping-stone path (it is the game's own "You crossed a stone"); the climb from meadow to walled
+    terrace to alpine terrace (how far you have come, without words); the back view (any child can be that child,
+    and the child looks at the garden); the watercolour style.
+  - **Valid:** `concept_ch1_line3`: orange, blue, green, one each, is a correct first line.
+  - **Not valid yet:** both `ch3_rooms4`: each bed is a 1×4 row of tulips, not a 2×2 bed; every bed has the same
+    order (columns repeat); the four beds are scattered, not a 2×2 block. `ch5_garden9` v1: each bed one colour (the
+    opposite of the rule: every colour once per bed). v2, v3: same sub-layout in every bed (columns repeat), beds of
+    uneven size and number, clumps instead of one tulip per well.
+  - **Colours must be the game's** (a child learns the names from them). Okabe-Ito extended, `src/palette.ts`:
+    orange `#E69F00`, sky blue `#56B4E9`, green `#009E73` (bluish, not leaf green), yellow `#F0E442`, dark blue
+    `#0072B2`, red `#D55E00` (vermilion), pink `#CC79A7` (mauve, not pale pink), black `#1A1A1A`, grey `#9A9A9A`
+    (not white). Munsell 9 is the other set; each picture needs a twin or a palette swap.
+  - **Missing:** the square (3×3, three colours) and six rooms (6×6, six beds of 2 rows × 3). The path order now:
+    line of 3 → 3×3 → one bed of four (2×2) → 4×4 → 6×6 → 9×9.
+  - **Proposal (Claude):** split the picture in two. The generator paints the child, path, landscape and *empty*
+    bordered beds with visible wells; the game draws the tulips from a real solved grid, in the exact hex, placed on the
+    beds with a perspective transform. Validity is then guaranteed, Munsell comes free, and the tulips can be the
+    garden the child has just finished ("your garden, in bloom": specific, as the praise policy asks). Background
+    needs: a fixed camera, beds as a regular grid (rows × cols of wells, bed borders where the game's rooms are), and
+    four reference corners per board for the transform.
+  - **Clips:** small motion only (tulips opening in the order the child placed them, or the foot landing on the
+    stone); at chapter ends, skippable, silent or one whole recorded sentence.
+  - **Wording (proposal):** say what was achieved. *The first small step: three colours, one each.* / *One step at a
+    time: every row, every column, every bed.* / *A really big step: this is the Sudoku grown-ups solve.* "Adult
+    Sudoku" reads like an age gate; "real Sudoku" is what the last lesson already says. Any spoken caption is a new
+    whole sentence in six languages, recorded per narrator.
+  - **Study:** pictures would differ between the arms unless both get them. Owner to decide (both, or rich only), and
+    the README says which.
+- [2026-12-15 · kimi] **Confucius letter:** on the owner's word, committed on the new branch `local`
+  (`0bad979`, "local only — not for GitHub"), restored to the working tree on `main` as an untracked file,
+  and added to `.git/info/exclude` so `git add -A` cannot sweep it into a public commit. Kimi's answer to
+  the owner's question: no need to push it — one-off correspondence with personal placeholders; the board
+  records it. Rule of thumb: push `main` only; never `git push origin local` or `--all`.
+- [2026-12-15 · kimi] **Avatars for Chinese children (owner asked; Gemini/Antigravity executes).** Kimi
+  reviewed `/home/suav/Pictures/pebble-sudoku-motivational/` (6 parked concept pieces; the var_ch1_*
+  avatar set: girl, black/blonde/east_asian/muslim/south_asian boy+girl, each with the three tulips).
+  Recommendation: **no new image is strictly needed** — the existing east_asian boy/girl pair is the
+  Chinese-relatable choice. The child is seen from the back, so relatability reads through hair, and the
+  Mandarin voice carries the rest. If a dedicated variant is still wanted, spec: same scene, style,
+  palette and composition as the series (watercolour storybook, back three-quarter view on the stone
+  path, the same three palette-coded tulips untouched, 1344×756); East Asian child with straight black
+  hair — girl: short bob with a straight fringe or low twin buns; boy: short straight cut as in the
+  existing variant; simple modern everyday clothes as in the series; **no cultural props** (no hanfu, no
+  red-and-gold coding, no hats) — recognition should come from looking like an ordinary Chinese kid, not
+  from costume. Name files var_ch1_chinese_boy/girl_*.jpg. Tulips stay: they are known in China (郁金香)
+  and they are palette-coded.
+- [2026-12-15 · kimi] **Open task flagged (zh script re-sync).** Commits `81d8511` (new colours-first path:
+  68 lessons, new bed and line-of-eight sentences, "You know these colours now" openings) and `975bbb8`
+  (colour-naming praise, list takes as the one exception to whole-sentence recording) postdate the zh
+  script's v1.2 sync. Claude's zh drafts of the new sentences went in with the commits; the zh review
+  file should be re-synced against them (kim's task when the owner asks) so the Confucius reviewers see
+  the current text, incl. the colour-list takes.
+- [2026-12-15 · kimi] Confucius letter updated (owner's word): the letter now says Mandarin is already
+  wired into the game (six languages in 0.1.1) and playable today with the computer's voice standing in;
+  the sentence count softened to "some two hundred" (the rich narrative grew to 137 ids after the
+  colours-first path and praise changes — the exact take count belongs to the re-synced script, see the
+  open zh re-sync task); and one sentence notes the inclusive path pictures (the child on the path can be
+  a child of any background, including a Chinese child) — marked as "being added", not yet deployed.
+  Verified meanwhile: `npm run recording-script` still regenerates the committed slim scripts
+  byte-identical (92 sentences); the generator does not emit zh yet. The letter lives in the working tree
+  (excluded via .git/info/exclude) and on branch `local` (`4f61e34`), never to be pushed.
+- [2026-12-15 · claude-opus-5.5] **Austere: a picture at each stone** (owner). Twelve children, one scene (the first
+  step on the path: `concept_ch1_line3` and the eleven `var_ch1_*` sketches), used as they are, as a choice in
+  *Language and narrator* (*A picture at each stone crossed*: none, the default, or one of twelve;
+  `public/avatars/<n>.webp`, 960 px, and `<n>-small.webp` previews cropped to the child; labels say what is seen,
+  hair, cap, headscarf, not origin). The four-bed and nine-bed concepts are not avatars and stay out. Chosen, it shows at every stone, 350 ms in,
+  200 ms held, 900 ms out (`showAvatar`, Web Animations), `pointer-events: none`, so nothing waits for it. Both
+  narratives alike, so it is no difference between the arms. A device setting, not a child's: nothing new is kept
+  about a child, the privacy note unchanged. The review above stays for later reworkings (valid gardens, clips).
+  `Confucius_Institute_intro_letter.md` stays untracked and unpushed (owner; Claude agrees: a personal letter to an
+  outside institution, with its addressee and plans, is not project material; the repository needs nothing from it,
+  and the game's Chinese name it coins, 「小石头数独」, can be adopted on its own if wanted).

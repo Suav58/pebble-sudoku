@@ -74,6 +74,8 @@ interface Settings {
   pin: string | null;
   /** When a supervisor agreed to the privacy note (ms since 1970). */
   privacy: number | null;
+  /** The picture shown at each stone crossed (public/avatars/<n>.webp); 0 none. */
+  avatar: number;
 }
 const STORE = 'pebble-sudoku-v1';
 /** The guest's garden, in this tab only, with when it was last touched. */
@@ -89,7 +91,7 @@ const clockPart = (p: Partial<Progress>): GuestClock => ({ today: p.today, sitti
 function load(): { progress: Progress; settings: Settings } {
   const settings: Settings = {
     palette: 'okabe-ito', dots: false, lang: 'en', voice: true, remember: null,
-    limits: { sitting: 'growing', daily: 0, rest: 60, endOfDay: 19, afterRest: 'child' }, narrator: '', synthVoice: {}, pin: null, privacy: null,
+    limits: { sitting: 'growing', daily: 0, rest: 60, endOfDay: 19, afterRest: 'child' }, narrator: '', synthVoice: {}, pin: null, privacy: null, avatar: 0,
   };
   const fallback = { progress: freshProgress(), settings };
   try {
@@ -1166,7 +1168,7 @@ function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = 
   for (const e of events) {
     // What is new is said in full all the same: a stone, a chapter, an old game.
     if (e.kind === 'again' && !short) lines.push(e.streak === 0 ? 'again.slip' : e.need - e.streak === 1 ? 'again.one' : e.need - e.streak === 2 ? 'again.two' : 'again.more');
-    if (e.kind === 'stone') lines.push(e.lesson === LESSONS.length - 1 ? 'last.stone' : stoneLine(passed));
+    if (e.kind === 'stone') { lines.push(e.lesson === LESSONS.length - 1 ? 'last.stone' : stoneLine(passed)); showAvatar(); }
     // "A new garden is waiting": not when a line comes next; the pebble magic all the same.
     if (e.kind === 'chapter') { if (e.chapter !== 0) lines.push('chapter'); magic = true; }
     if (e.kind === 'look-back') lookBack = true;
@@ -1177,6 +1179,37 @@ function tellEvents(events: ProgressEvent[], then: () => void, passed: Lesson = 
   const next = () => (lookBack ? showLookBack(then) : then());
   const magicLine: LineId = s?.rows === 1 && has('magic.line', settings.lang) ? 'magic.line' : 'magic';
   setTimeout(() => (magic ? pebbleMagic(() => showNext(next), magicLine) : showNext(next)), short ? 600 : 2200);
+}
+
+/** The children a grown-up can choose for the stones: one scene, the first step on the path (public/avatars/). */
+const AVATARS = [
+  'A child with short brown hair',
+  'A child with a brown plait',
+  'A child with short dark curls',
+  'A child with dark hair in two buns',
+  'A child with short fair hair',
+  'A child with a fair plait',
+  'A child with short black hair',
+  'A child with a black plait',
+  'A child with short black hair, darker skin',
+  'A child with a long black plait, darker skin',
+  'A child in a white cap and long shirt',
+  'A child in a white headscarf',
+];
+const avatarSrc = (n: number, small = false) => `${import.meta.env.BASE_URL}avatars/${n}${small ? '-small' : ''}.webp`;
+
+/**
+ * A stone crossed: the chosen picture, 350 ms in, 200 ms held, 900 ms out.
+ * It never takes a tap (pointer-events: none), so nothing waits for it.
+ */
+function showAvatar() {
+  if (!settings.avatar) return;
+  const img = $('#stone-picture') as HTMLImageElement;
+  img.src = avatarSrc(settings.avatar);
+  img.hidden = false;
+  const t = 350 + 200 + 900;
+  img.animate([{ opacity: 0 }, { opacity: 1, offset: 350 / t }, { opacity: 1, offset: 550 / t }, { opacity: 0 }], { duration: t, easing: 'linear' })
+    .finished.then(() => { img.hidden = true; }, () => {});
 }
 
 /**
@@ -1465,6 +1498,13 @@ function renderGrownups() {
   renderVoices();
   ($('#gu-palette') as HTMLSelectElement).value = settings.palette;
   ($('#gu-dots') as HTMLInputElement).checked = settings.dots;
+  const avatars = $('#gu-avatars');
+  if (avatars.querySelectorAll('input').length === 1) avatars.append(...AVATARS.map((what, i) => {
+    const label = document.createElement('label');
+    label.innerHTML = `<input type="radio" name="gu-avatar" value="${i + 1}" /><img src="${avatarSrc(i + 1, true)}" alt="${what}" />`;
+    return label;
+  }));
+  avatars.querySelectorAll<HTMLInputElement>('input').forEach(r => { r.checked = Number(r.value) === settings.avatar; });
   const lang = $('#gu-lang') as HTMLSelectElement;
   if (!lang.options.length) lang.replaceChildren(...LANGS.map(x => new Option(x.name, x.code)));
   lang.value = settings.lang;
@@ -1889,6 +1929,7 @@ function wireGrownups() {
   };
   $('#gu-pin-clear').onclick = () => { settings.pin = null; save(); renderGrownups(); };
   $('#gu-palette').onchange = e => { settings.palette = (e.target as HTMLSelectElement).value as PaletteName; setPebbles(settings.palette); save(); renderBoard(); renderJar(); renderNarrators(); };
+  $('#gu-avatars').onchange = e => { settings.avatar = Number((e.target as HTMLInputElement).value); save(); showAvatar(); };
   $('#gu-dots').onchange = e => { settings.dots = (e.target as HTMLInputElement).checked; save(); renderBoard(); renderJar(); };
   $('#gu-lang').onchange = e => {
     settings.lang = (e.target as HTMLSelectElement).value as Lang;
