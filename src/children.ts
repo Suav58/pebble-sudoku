@@ -198,14 +198,20 @@ export async function listenForName(stopEarly: Promise<void>, level?: (x: number
   }
 }
 
+/** Why the camera last failed to start (the error's name), or '' when it started. */
+export let cameraTrouble = '';
+
 /** Start the camera into a video element; null when there is none. */
 export async function openCamera(video: HTMLVideoElement): Promise<MediaStream | null> {
   try {
+    // Without a secure page (https, or this computer) there is no navigator.mediaDevices at all.
+    if (!navigator.mediaDevices) throw new DOMException('', 'SecurityError');
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 480, facingMode: 'user' } });
     video.srcObject = stream;
     await video.play();
+    cameraTrouble = '';
     return stream;
-  } catch { return null; }
+  } catch (e) { cameraTrouble = (e as Error)?.name || 'Error'; return null; }
 }
 
 /** A small square picture from the middle of the video. */

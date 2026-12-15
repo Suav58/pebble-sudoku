@@ -352,9 +352,17 @@ Entry signature format: `- [YYYY-MM-DD · agent-name] short description.`
   *Language and narrator* (*A picture at each stone crossed*: none, the default, or one of twelve;
   `public/avatars/<n>.webp`, 960 px, and `<n>-small.webp` previews cropped to the child; labels say what is seen,
   hair, cap, headscarf, not origin). The four-bed and nine-bed concepts are not avatars and stay out. Chosen, it shows at every stone, 350 ms in,
-  200 ms held, 900 ms out (`showAvatar`, Web Animations), `pointer-events: none`, so nothing waits for it. Both
+  500 ms held, 900 ms out (`showAvatar`, Web Animations), `pointer-events: none`, so nothing waits for it. Both
   narratives alike, so it is no difference between the arms. A device setting, not a child's: nothing new is kept
   about a child, the privacy note unchanged. The review above stays for later reworkings (valid gardens, clips).
   `Confucius_Institute_intro_letter.md` stays untracked and unpushed (owner; Claude agrees: a personal letter to an
   outside institution, with its addressee and plans, is not project material; the repository needs nothing from it,
   and the game's Chinese name it coins, 「小石头数独」, can be adopted on its own if wanted).
+- [2026-12-15 · claude-opus-5.5] **Stone picture held 500 ms** (owner). **New picture that silently failed** (owner, Linux,
+  Firefox): the flow itself works in Firefox (checked headless with Firefox's fake camera); what failed was the camera
+  not starting (Firefox keeps refusing for a while after its question is closed or refused; or no camera, or a camera
+  busy elsewhere), and the panel came back as if done. Now `openCamera` keeps the error's name (`cameraTrouble`) and
+  the panel says why, with what to do (allow the camera at the address bar; or help the child to choose a picture from a file, taken first and found
+  with *Picture from a file*; owner's wording). Checked in
+  Firefox: allowed (picture taken), blocked (`NotAllowedError`, the note), no camera (`NotFoundError`, the note).
+  The browser's own question cannot be replaced by the game; it is the browser's to ask.

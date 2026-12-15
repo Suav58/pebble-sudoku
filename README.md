@@ -239,7 +239,12 @@ The panel folds into sections:
   never by name; tap the face to hear the name), with *Plays now*, *New
   name* and *New picture* (the child speaks and smiles; the game asks them),
   *Picture from a file* (any format the browser shows, cut to a small
-  square), *A pebble instead*, *Erase progress* and *Delete*; the guest, with
+  square), *A pebble instead*, *Erase progress* and *Delete* (when the
+  camera does not start, the panel says why: not allowed, none found, busy,
+  or a page that is not secure; in Firefox a closed or refused question
+  keeps being refused until the camera is allowed at the address bar; or
+  the child chooses a picture taken first, found with *Picture from a
+  file*); the guest, with
   *End the guest's play*;
   *Add a child*; whether the game may offer to remember; and *When I close
   this panel*: ask the child who is playing (the default), go on as now, or
@@ -271,7 +276,7 @@ The panel folds into sections:
   Pebble colours, dots. *A picture at each stone crossed*: none (the
   default) or one of twelve children, the same watercolour of a child
   stepping onto the path. Chosen, it
-  shows at every stone, 350 ms in, 200 ms held, 900 ms out, over the garden
+  shows at every stone, 350 ms in, 500 ms held, 900 ms out, over the garden
   but never taking a tap, in both narratives alike.
 - **Lessons:** *Put one pebble in* (counted as help), *Walk through the
   lessons* (`#walk`, or `#l40walk`, at the end of the address), *Watch the
@@ -553,10 +558,24 @@ npx vite-node tools/colourCheck.ts  # one garden in all six languages: the colou
 `#l40` at the end of the address opens lesson 40 directly (`#l40-dots`,
 `#l40-munsell` for the dotted pebbles or the Munsell colours).
 
+## Known issues
+
+- **The camera in Firefox (Linux).** Firefox asks once for the camera; if
+  its question is closed or refused, it keeps refusing for a while without
+  asking again, and *New picture* fails at once. The panel now says why and
+  what to do (allow the camera at the left of the address bar, or help the
+  child to choose a picture from a file). Checked with Firefox's test
+  camera, allowed, blocked and absent; not yet with a real camera and the
+  real question. Windows and Edge, macOS and Safari: not tested.
+- **During the meeting** (a child met for the first time) a camera that does
+  not start is not explained: the game goes on to *a pebble instead*, as
+  it should for the child; a supervisor can add the picture later.
+
 ## Not done yet
 
 - The recordings themselves (92 vanilla sentences per language, and the enriched ones).
-- Chinese (planned, with Kimi).
+- Native review of the Russian, French, Polish, Spanish and Chinese drafts (Chinese
+  is wired in, from Kimi's drafts).
 - Saying yes or no aloud instead of tapping (possible offline, with a small
   on-device model, later).
 - A guided demonstration of each new idea; now the answering row, tower or

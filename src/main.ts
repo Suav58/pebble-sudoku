@@ -48,7 +48,7 @@ import { CHAPTERS, LESSONS, type Lesson, expectedSeconds } from './curriculum';
 import { type Cells, type Shape, type UnitKind, boxOf, colOf, conflicts, isComplete, rowOf, size, units } from './grid';
 import { swapColours } from './generate';
 import { puzzleFor } from './lessonPuzzle';
-import { type Child, NO_RECORD, type RecordPrefs, eraseRecords, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
+import { type Child, NO_RECORD, type RecordPrefs, cameraTrouble, eraseRecords, forgetChild, keepName, listenForName, loadChildProgress, loadChildren, nameUrl, openCamera, pictureFromFile, saveChildProgress, saveChildren, snap, updateChild } from './children';
 import { type Attempt, type Limits, type PaceSignal, type Progress, type ProgressEvent, PATH, freshProgress, need, ontoPath, nextSitting, paceSignal, predictedSeconds, record, sittingBudget, whenToRest } from './mastery';
 import { type PaletteName, palette, pebble } from './palette';
 import type { Puzzle } from './puzzle';
@@ -1199,7 +1199,7 @@ const AVATARS = [
 const avatarSrc = (n: number, small = false) => `${import.meta.env.BASE_URL}avatars/${n}${small ? '-small' : ''}.webp`;
 
 /**
- * A stone crossed: the chosen picture, 350 ms in, 200 ms held, 900 ms out.
+ * A stone crossed: the chosen picture, 350 ms in, 500 ms held, 900 ms out.
  * It never takes a tap (pointer-events: none), so nothing waits for it.
  */
 function showAvatar() {
@@ -1207,8 +1207,8 @@ function showAvatar() {
   const img = $('#stone-picture') as HTMLImageElement;
   img.src = avatarSrc(settings.avatar);
   img.hidden = false;
-  const t = 350 + 200 + 900;
-  img.animate([{ opacity: 0 }, { opacity: 1, offset: 350 / t }, { opacity: 1, offset: 550 / t }, { opacity: 0 }], { duration: t, easing: 'linear' })
+  const t = 350 + 500 + 900;
+  img.animate([{ opacity: 0 }, { opacity: 1, offset: 350 / t }, { opacity: 1, offset: 850 / t }, { opacity: 0 }], { duration: t, easing: 'linear' })
     .finished.then(() => { img.hidden = true; }, () => {});
 }
 
@@ -1842,6 +1842,7 @@ function switchTo(c: Child | null) {
 
 /** A supervisor changes a child's name or sign; the child does the speaking and smiling. */
 async function editChild(c: Child, what: 'name' | 'camera' | 'pebble') {
+  let trouble = '';
   closePanel();
   asking = true;
   $('#meet').hidden = false;
@@ -1852,6 +1853,7 @@ async function editChild(c: Child, what: 'name' | 'camera' | 'pebble') {
   } else if (what === 'camera') {
     const shot = await askPicture(false);
     if (shot) next = { ...next, photo: shot, pebble: undefined };
+    else trouble = cameraTrouble && cameraNote(cameraTrouble);
   } else {
     void talk('pebble.ask');
     next = { ...next, photo: undefined, pebble: await pickPebble() };
@@ -1862,6 +1864,21 @@ async function editChild(c: Child, what: 'name' | 'camera' | 'pebble') {
   $('#meet').hidden = true;
   asking = false;
   openPanel();
+  // Said in the panel, so a picture that was not taken does not look taken.
+  const note = $('#gu-children-note');
+  note.textContent = trouble;
+  note.hidden = !trouble;
+}
+
+/** Why the camera did not start, for the supervisor, by the browser's error. */
+function cameraNote(name: string): string {
+  const why =
+    name === 'NotAllowedError' ? 'the browser was not allowed to use it. Firefox asks once and, if the question is closed or refused, keeps refusing for a while: click the camera icon at the left of the address bar, allow the camera for this page, and try again (in Chrome or Edge, the icon is at the right of the address bar).'
+    : name === 'NotFoundError' || name === 'OverconstrainedError' ? 'the browser found no camera.'
+    : name === 'NotReadableError' || name === 'AbortError' ? 'the camera is busy or blocked: another programme may be using it, or the system has not given it to the browser.'
+    : name === 'SecurityError' ? 'this page is not secure (a camera needs https, or an address on this computer).'
+    : `the browser said: ${name}.`;
+  return `No new picture: the camera did not start, because ${why} Or help the child to choose a picture from a file: take the picture first (with a phone, or the computer's own camera programme), then find the file here, with Picture from a file.`;
 }
 
 function pictureFile(c: Child) {
